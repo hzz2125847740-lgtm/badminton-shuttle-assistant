@@ -168,11 +168,14 @@ const Decision = (() => {
   }
   /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
      [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
-  /* 量化指标（经验评分，非实验室实测），只留三项大白话：
-     耐打 / 飞行稳定：口碑分档(1-5)×20；
+  /* 量化指标（经验评分，非实验室实测），四项大白话：
+     耐打：口碑分档(1-5)×20；
+     打感：飞行稳不稳 + 击球感好不好，口碑分档(1-5)×20；
      性价比：实际打球贵不贵。由人均每小时球费估算换算
        （105−每小时球费×4，越省钱分越高），钳制 5–95、取整到 5 分，
-       无球费估算为 null（显「—」不编造）。 */
+       无球费估算为 null（显「—」不编造）；
+     均衡：综合分 = 耐打×35% + 打感×35% + 性价比×30%，取整；
+       性价比缺失时只按耐打/打感各 50% 合成，并在依据中注明。 */
   const round5 = n => Math.max(5, Math.min(95, Math.round(n / 5) * 5));
   function valueScore(hourMid) {
     return hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
@@ -181,10 +184,14 @@ const Decision = (() => {
   function metrics(product, hourMid) {
     const rec = product?.rec;
     if (!rec) return null;
-    const value = valueScore(hourMid);
+    const dur = rec.dur * 20, feel = rec.fly * 20, value = valueScore(hourMid);
+    const balanced = value === null ? Math.round((dur + feel) / 2)
+      : Math.round(dur * 0.35 + feel * 0.35 + value * 0.30);
     return [
-      { label: "耐打", score: rec.dur * 20, basis: "口碑分档 " + rec.dur + "/5" },
-      { label: "飞行稳定", score: rec.fly * 20, basis: "口碑分档 " + rec.fly + "/5" },
+      { label: "均衡", score: balanced, basis: value === null
+          ? "耐打 50% + 打感 50%（暂无球费估算）" : "耐打 35% + 打感 35% + 性价比 30%" },
+      { label: "耐打", score: dur, basis: "口碑分档 " + rec.dur + "/5" },
+      { label: "打感", score: feel, basis: "飞行+击球感口碑分档 " + rec.fly + "/5" },
       { label: "性价比", score: value, basis: value === null ? "暂无球费估算" : "按人均每小时球费估算，越省钱分越高" }
     ];
   }

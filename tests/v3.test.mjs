@@ -165,22 +165,25 @@ test("旧分享状态无 city 字段仍可恢复海拔，新状态含 city", () 
   assert.equal(Decision.readLegacy("#purchase?s=" + fresh).fields.city, "昆明");
 });
 
-test("经验评分：三项（耐打/飞行稳定/性价比）整数分、性价比随球费单调、无记录不编造", () => {
+test("经验评分：四项（均衡/耐打/打感/性价比）整数分、均衡公式、性价比随球费单调、无记录不编造", () => {
   const priced = products.filter(p => p.rec);
   for (const p of priced) {
     const list = Decision.metrics(p, 8);
-    assert.equal(list.length, 3);
-    assert.deepEqual(list.map(i => i.label), ["耐打", "飞行稳定", "性价比"]);
+    assert.equal(list.length, 4);
+    assert.deepEqual(list.map(i => i.label), ["均衡", "耐打", "打感", "性价比"]);
+    assert.equal(list[0].score, Math.round(list[1].score * 0.35 + list[2].score * 0.35 + list[3].score * 0.30));
     for (const item of list) {
       assert.ok(Number.isInteger(item.score) && item.score >= 0 && item.score <= 100);
       assert.ok(item.basis);
       assert.ok(!/省心|球费友好/.test(item.label));
     }
   }
-  const cheap = Decision.metrics(priced[0], 4)[2].score;
-  const dear = Decision.metrics(priced[0], 18)[2].score;
+  const cheap = Decision.metrics(priced[0], 4)[3].score;
+  const dear = Decision.metrics(priced[0], 18)[3].score;
   assert.ok(cheap > dear);
-  assert.equal(Decision.metrics(priced[0], null)[2].score, null);
+  assert.equal(Decision.metrics(priced[0], null)[3].score, null);
+  const noValue = Decision.metrics(priced[0], null);
+  assert.equal(noValue[0].score, Math.round((noValue[1].score + noValue[2].score) / 2));
   assert.equal(Decision.metrics(products.find(p => !p.rec), 8), null);
 });
 

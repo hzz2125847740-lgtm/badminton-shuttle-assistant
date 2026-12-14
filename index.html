@@ -132,7 +132,7 @@ td button { margin-bottom: 4px }
 .city-results .city-alt { color: var(--muted, #5b6b60); font-size: .82rem; font-weight: 500; white-space: nowrap }
 .city-results .city-empty { padding: 12px; font-size: .88rem; color: #5b6b60 }
 #city-quick button[aria-pressed="true"] { color: var(--green); border-color: #357a55; background: var(--pressed) }
-.scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0 6px }
+.scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 12px 0 6px }
 .score-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: .85rem; font-weight: 750; white-space: nowrap }
 .score-num { font-size: 1.9rem; font-weight: 850; color: var(--green); letter-spacing: -.03em; line-height: 1 }
 .score-bar { height: 12px; border-radius: 999px; background: #e2ece4; overflow: hidden; margin-top: 5px }
@@ -283,7 +283,7 @@ td .scores { grid-template-columns: 1fr; min-width: 130px }
     <div class="heading"><h2 id="sources-title">数据与依据</h2></div>
     <div class="panel source-panel">
       <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
-      <p><strong>经验评分。</strong> 只看三项：耐打、飞行稳定来自定位与口碑分档（1–5 档 ×20）；性价比看实际打球贵不贵，由人均每小时球费估算换算（越省钱分越高），取整到 5 分。都是经验判断，不是实验室实测，分数只帮你一眼比较，别当精确测量。</p>
+      <p><strong>经验评分。</strong> 四项：耐打、打感（飞行稳不稳 + 击球感好不好）来自定位与口碑分档（1–5 档 ×20）；性价比看实际打球贵不贵，由人均每小时球费估算换算（越省钱分越高），取整到 5 分；均衡是综合分 = 耐打×35% + 打感×35% + 性价比×30%（性价比缺失时耐打、打感各 50%）。都是经验判断，不是实验室实测，分数只帮你一眼比较，别当精确测量。</p>
       <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），价格类型、渠道与依据随卡展示，核查超过 45 天自动标过期。主力款按电商销量信号选定，证据见仓库 docs/HEROES.md。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
       <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
       <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
@@ -2407,11 +2407,14 @@ const Decision = (() => {
   }
   /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
      [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
-  /* 量化指标（经验评分，非实验室实测），只留三项大白话：
-     耐打 / 飞行稳定：口碑分档(1-5)×20；
+  /* 量化指标（经验评分，非实验室实测），四项大白话：
+     耐打：口碑分档(1-5)×20；
+     打感：飞行稳不稳 + 击球感好不好，口碑分档(1-5)×20；
      性价比：实际打球贵不贵。由人均每小时球费估算换算
        （105−每小时球费×4，越省钱分越高），钳制 5–95、取整到 5 分，
-       无球费估算为 null（显「—」不编造）。 */
+       无球费估算为 null（显「—」不编造）；
+     均衡：综合分 = 耐打×35% + 打感×35% + 性价比×30%，取整；
+       性价比缺失时只按耐打/打感各 50% 合成，并在依据中注明。 */
   const round5 = n => Math.max(5, Math.min(95, Math.round(n / 5) * 5));
   function valueScore(hourMid) {
     return hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
@@ -2420,10 +2423,14 @@ const Decision = (() => {
   function metrics(product, hourMid) {
     const rec = product?.rec;
     if (!rec) return null;
-    const value = valueScore(hourMid);
+    const dur = rec.dur * 20, feel = rec.fly * 20, value = valueScore(hourMid);
+    const balanced = value === null ? Math.round((dur + feel) / 2)
+      : Math.round(dur * 0.35 + feel * 0.35 + value * 0.30);
     return [
-      { label: "耐打", score: rec.dur * 20, basis: "口碑分档 " + rec.dur + "/5" },
-      { label: "飞行稳定", score: rec.fly * 20, basis: "口碑分档 " + rec.fly + "/5" },
+      { label: "均衡", score: balanced, basis: value === null
+          ? "耐打 50% + 打感 50%（暂无球费估算）" : "耐打 35% + 打感 35% + 性价比 30%" },
+      { label: "耐打", score: dur, basis: "口碑分档 " + rec.dur + "/5" },
+      { label: "打感", score: feel, basis: "飞行+击球感口碑分档 " + rec.fly + "/5" },
       { label: "性价比", score: value, basis: value === null ? "暂无球费估算" : "按人均每小时球费估算，越省钱分越高" }
     ];
   }
@@ -2524,7 +2531,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
 
   $("speed-model").insertAdjacentHTML("beforeend", options);
   $("purchase-model").insertAdjacentHTML("beforeend", options);
-  const cares = { balanced: "均衡", durable: "耐打", flight: "飞行", easy: "性价比" };
+  const cares = { balanced: "均衡", durable: "耐打", flight: "打感", easy: "性价比" };
   const uses = Object.fromEntries(Object.entries(Core.USES).map(([key, item]) => [key, item.label]));
   for (const [id, choices] of [["use", uses], ["care", cares]]) {
     $(id + "-options").innerHTML = Object.entries(choices).map(([key, label]) =>
@@ -2736,7 +2743,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
       '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
       '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
-      '<p class="scores-note">经验评分（耐打/飞行是口碑分档，性价比按人均每小时球费估算，非实验室实测）· <a href="#sources">依据</a></p>';
+      '<p class="scores-note">经验评分（均衡=耐打35%+打感35%+性价比30%，非实验室实测）· <a href="#sources">依据</a></p>';
   }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
@@ -2757,7 +2764,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
           " · " + item.offer.date + "核查 · 可信度" + item.offer.conf + "。" + item.offer.basis) + '</p>' : "") +
         (item.hero ? '<p class="meta">主力款销量信号：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
-        '<p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1].toFixed(1) + ' · 飞行 ' + parts[2].toFixed(1) +
+        '<p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1].toFixed(1) + ' · 打感 ' + parts[2].toFixed(1) +
         ' · 性价比 ' + parts[3].toFixed(1) + ' · 价格 ' + parts[4].toFixed(1) + '（主观分档）</p></details>' +
         '<div class="actions"><button type="button" class="primary" data-open="' + ball.id + '">选这款</button>' +
         compareButton(ball.id) + '</div></article>';
