@@ -607,7 +607,7 @@ test("购买链接（V4.0.7）：15款数据完整、亚5/亚7推广链接标注
   assert.ok(ui.includes("去拼多多核对规格") && ui.includes("查看同款"));
   // V4.0.7 推广链接：仅亚5/亚7，规格未核对不写查看同款，披露与价格口径
   const promo = Object.entries(links).filter(([, x]) => x.promoUrl);
-  assert.deepEqual(promo.map(([k]) => k).sort(), ["亚狮龙|5号", "亚狮龙|7号", "胜利|大师6号", "胜利|新碳音 NCS PRO"]);
+  assert.deepEqual(promo.map(([k]) => k).sort(), ["亚狮龙|5号", "亚狮龙|7号", "尤尼克斯|AS-05", "胜利|大师6号", "胜利|新碳音 NCS PRO"]);
   assert.equal(links["亚狮龙|5号"].goodsId, "995828310207");
   assert.equal(links["亚狮龙|7号"].goodsId, "1039367087292");
   for (const [, x] of promo) {
@@ -620,6 +620,7 @@ test("购买链接（V4.0.7）：15款数据完整、亚5/亚7推广链接标注
   assert.equal(links["胜利|新碳音 NCS PRO"].goodsId, "903160641619");
   assert.ok(links["胜利|新碳音 NCS PRO"].priceNote.includes("不是 PRO 价格"));
   assert.equal(links["胜利|大师6号"].goodsId, "1027040808698", "大师6号挂非X版MS6");
+  assert.equal(links["尤尼克斯|AS-05"].goodsId, "1037582442201");
   for (const token of ["推广链接，排序与佣金无关", "参考价不是售价", "球速选上面推荐的", "buyLinkHtml(current, searchTerm, speed.label)"])
     assert.ok(ui.includes(token), token);
 });
