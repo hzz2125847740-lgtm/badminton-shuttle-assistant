@@ -570,13 +570,16 @@
       ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
     const direct = link && (link.promoUrl || link.directUrl);
     if (direct) return '<p><a class="dc-buy-link" href="' + escape(direct) +
-      '" target="_blank" rel="noopener noreferrer">去拼多多看这款 ›</a></p>' +
+      '" target="_blank" rel="noopener noreferrer">' +
+      (link.specVerified ? "查看同款" : "去拼多多核对规格") + ' ›</a>' +
+      (link.specNote ? ' <span class="meta">' + escape(link.specNote) + '</span>' : "") + '</p>' +
       '<p class="meta">在售链接，非广告，排序与链接无关' +
       (link.promoUrl ? "；推广链接" : "；当前无佣金") + '。链接价格与参考价不一致时以证据卡为准，下单前核对型号、球速和单筒规格。</p>';
     return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
       ' 查聚合渠道，在售条目可见但公开页不暴露直达链接），不挂假链接。</p>' +
-      (link && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
-        '" target="_blank" rel="noopener noreferrer">看在售条目来源（中羽在线）›</a></p>' : "") +
+      (link && link.priority && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
+        '" target="_blank" rel="noopener noreferrer">去拼多多核对规格（在售条目来源）›</a>' +
+        (link.specNote ? ' <span class="meta">' + escape(link.specNote) + '</span>' : "") + '</p>' : "") +
       '<p class="meta">在售链接非广告，排序与链接无关，当前无佣金。微信里拼多多链接可能被拦，复制下面搜索词去拼多多搜，认准型号和球速，别买合并链接低配款：</p>';
   }
   function renderPurchase() {

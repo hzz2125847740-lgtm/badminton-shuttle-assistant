@@ -602,4 +602,7 @@ test("购买链接（V4.0.6）：15款数据完整、无假直达、标注与PID
   const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
   for (const token of ["buyLinkHtml", "不挂假链接", "排序与链接无关", "当前无佣金", "微信里拼多多链接可能被拦"])
     assert.ok(ui.includes(token), token);
+  assert.equal(Object.values(links).filter(x => x.priority).length, 5);
+  assert.ok(links["胜利|新碳音 NCS PRO"].specNote.includes("不是普通版"));
+  assert.ok(ui.includes("去拼多多核对规格") && ui.includes("查看同款"));
 });
