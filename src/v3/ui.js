@@ -571,20 +571,23 @@
     return product.rec && typeof BUY_LINKS !== "undefined"
       ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
   }
-  /* 参考价与推广链接抢购价并排明示：两者渠道/券/规格口径不同，差价说清，不让用户以为被骗。
-     NCS PRO 的 ¥92 是普通版价，与参考价不可比，单独说明。 */
+  /* 参考价与推广链接页面价并列标明来源：推广规格未核对时不算差价，
+     避免拿未确认球速/装量的页面价与单筒参考价比贵贱。NCS PRO 单独说明。 */
   function promoPriceNote(product, refTube) {
     const link = buyLinkFor(product);
     if (!link || !link.promoUrl || link.promoPrice == null) return "";
     if (product.rec.model.includes("NCS PRO"))
       return "PRO 价格待核实，进店选新碳音 PRO 后看价（" + link.checked + " 核查；页面默认价是普通版的，不能和上面参考价直接比）。";
+    if (!link.specVerified)
+      return "拼多多推广链接页面价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote +
+        "）；还没确认这个价对应推荐球速和 12 只装，所以不和上面参考价算差价。上面参考价是多渠道核查的单筒常见价，用来算预算和球费；下单时选对规格后以页面为准。";
     if (refTube == null)
-      return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "）；规格未核对，下单时以页面为准。";
+      return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "）；下单时以页面为准。";
     const diff = Math.round((link.promoPrice - refTube) * 100) / 100;
     const diffText = diff === 0 ? "和参考价一致"
       : diff > 0 ? "比参考价贵 ¥" + Math.abs(diff) : "比参考价便宜 ¥" + Math.abs(diff);
     return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "），" +
-      diffText + "。差价来自渠道、券和规格口径不同，规格未核对，下单时以页面为准；上面参考价是多渠道核查的单筒常见价，用来算预算和球费。";
+      diffText + "。上面参考价是多渠道核查的单筒常见价，用来算预算和球费；下单时以页面为准。";
   }
   function buyLinkHtml(product, searchTerm, speedLabel) {
     const link = buyLinkFor(product);

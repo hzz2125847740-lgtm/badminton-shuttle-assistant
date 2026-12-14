@@ -628,11 +628,28 @@ test("购买链接（V4.0.7）：15款数据完整、亚5/亚7推广链接标注
 test("V4.0.8 价格对齐与购买按钮显著化", () => {
   const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8"), css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
   assert.match(ui, /promoPriceNote/);
-  assert.match(ui, /差价来自渠道、券和规格口径不同/);
+  assert.match(ui, /不和上面参考价算差价/);
   assert.match(ui, /不能和上面参考价直接比/);
   assert.match(ui, /dc-buy-main/);
   assert.doesNotMatch(ui, /<details class="dc-buy">/);
   assert.match(css, /\.dc-buy-main \{/);
   // 购买区在为什么推荐之前（主区域直接可见，不藏折叠）
   assert.ok(ui.indexOf('class="dc-buy"') < ui.indexOf("为什么推荐它"));
+});
+
+test("V4.0.9 规格未核对不算差价", () => {
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const linksSrc = readFileSync(new URL("../src/v3/buy-links.js", import.meta.url), "utf8");
+  // 五款推广链接规格均未核对
+  assert.equal((linksSrc.match(/specVerified: false/g) || []).length >= 5, true);
+  // 未核对分支必须在差价计算之前返回，文案明说不算差价
+  const fn = ui.slice(ui.indexOf("function promoPriceNote"), ui.indexOf("function buyLinkHtml"));
+  assert.ok(fn.indexOf("!link.specVerified") > -1);
+  assert.ok(fn.indexOf("!link.specVerified") < fn.indexOf("const diff"));
+  assert.match(fn, /还没确认这个价对应推荐球速和 12 只装，所以不和上面参考价算差价/);
+  // 未核对分支内不得出现贵/便宜差价文案
+  const unverified = fn.slice(fn.indexOf("!link.specVerified"), fn.indexOf("if (refTube == null)"));
+  assert.doesNotMatch(unverified, /比参考价(贵|便宜)/);
+  // NCS PRO 保持不显示普通版价
+  assert.match(fn, /PRO 价格待核实，进店选新碳音 PRO 后看价/);
 });
