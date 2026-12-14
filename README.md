@@ -1,18 +1,20 @@
-# 羽毛球选球助手 V3 候选版
+# 羽毛球选球助手
 
-用球馆条件查球速，按打法筛选球款，对比实付价格和每场球费。当前 GitHub Pages 的 V2.1 稳定站点仍可使用。 [稳定站点](https://hzz2125847740-lgtm.github.io/badminton-shuttle-assistant/)
+独立、专业、可信、简洁的羽毛球消费决策工具：选对球速、买对型号、算清真实使用成本。
+当前公开站点运行 V3.2（基于 V3.1 分步基线修复发布）。[在线使用](https://hzz2125847740-lgtm.github.io/badminton-shuttle-assistant/)
 
 ## 使用
 
-- 打开构建好的 `index.html`，或在静态服务器上访问项目根目录。
-- 查球速只需选择球筒标法、填写馆内温度和海拔。选定型号后可使用对应规则，并记录现场试球。
-- 从推荐或球库选择型号，打开购买决策卡。记录含运费、扣除优惠后的订单总额、筒数、每筒只数、球速规格、核对日期和店铺。商品链接可选。
-- 加入最多三款对比。预算按实际下单总额判断，多筒均价仅用于折算。
-- 算球费时可填写自己记录的场均耗球数，也可以对有经验分档的型号查看估算区间。预算设置、对比、计算输入和报价保存在浏览器本机。
+- 首页一个主入口「下一筒买什么」：偏好（场景 / 最看重 / 每筒预算）→ 推荐 3 款 → 场馆 → 购买建议结论卡，可复制文本或链接分享到微信群。
+- 已知型号可走「快速查球速」：按城市海拔、馆温、标法给出试球起点，支持现场试球校准、国内/品牌口径、手感与湿度提示。
+- 价格：参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），类型/渠道/依据/可信度随卡展示，超 45 天自动标过期；可录入整笔实付修正，只填总额和筒数。
+- 预算按每筒口径判断；球费区分实测耗球与经验估算，给整场与人均每小时区间。
+- 主力款 15 款按电商销量信号选定，证据见 [docs/HEROES.md](docs/HEROES.md)。推荐独立于广告与佣金。
+- 偏好、报价、对比保存在浏览器本机。零外部依赖单文件，微信内置浏览器与离线打开均可。
 
 ## 构建与验证
 
-需要 Node.js 22 或更新版本。构建和单元测试无需安装依赖。
+需要 Node.js 22 或更新版本，无需安装依赖。
 
 ```bash
 node build.mjs
@@ -20,15 +22,14 @@ node --test --test-isolation=none tests/*.test.mjs
 python3 -m http.server 3000
 ```
 
-- 根目录 `index.html` 是 V3 单文件构建产物。
-- `archive/v2-index.html` 由旧源码构建，`archive/v1-index.html` 是 V1 历史版本。
-- 浏览器验收使用 Playwright，安装与复现命令见运维说明。 [部署、维护、回滚](docs/V3-OPERATIONS.md)
+- 根目录 `index.html` 是单文件构建产物；`archive/` 为 v1/v2 历史快照，构建不重写归档。
+- 浏览器验收使用 Playwright，见 `tests/browser.mjs` 与 [运维说明](docs/V3-OPERATIONS.md)。
 
 ## 文档
 
-- [项目接管、独立审查、设计与架构、V2/V3 对比](docs/V3-REVIEW.md)
-- [V3 数据证据和算法](docs/V3-EVIDENCE.md)
-- [验证结果与剩余问题](docs/V3-TESTS.md)
-- 历史资料见 [V2 数据](docs/DATA.md)、[V2 算法](docs/ALGORITHM.md)、[V1 审计](docs/AUDIT-v1.md)。
+- [V3.2 发布说明与修复清单](docs/V3.2.md)
+- [主力款名单与销量证据](docs/HEROES.md)
+- [V3.1 设计记录](docs/V3.1.md) · [V3 审查](docs/V3-REVIEW.md) · [V3 证据](docs/V3-EVIDENCE.md) · [V3 测试](docs/V3-TESTS.md)
+- 历史资料：[数据](docs/DATA.md) · [算法](docs/ALGORITHM.md) · [V1 审计](docs/AUDIT-v1.md)
 
 许可证为 MIT。

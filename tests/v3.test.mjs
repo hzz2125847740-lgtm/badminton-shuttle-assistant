@@ -11,11 +11,11 @@ const products = Decision.catalogue(sandbox.DATA);
 const play = Decision.scenario("duel", 2, 4, 3, false, Core);
 const offer = { total: 144, pack: 6, tubes: 2, date: "2025-02-28", variant: "蓝盖", source: "测试店", url: "https://example.test/sku" };
 
-test("33 条历史价格记录均连接到唯一商品，保留 97 个既有型号", () => {
+test("35 条价格记录均连接到唯一商品，保留 97 个既有型号", () => {
   const priced = products.filter(p => p.rec);
   assert.equal(products.length, 97);
-  assert.equal(priced.length, 33);
-  assert.equal(new Set(priced.map(p => p.rec)).size, 33);
+  assert.equal(priced.length, 35);
+  assert.equal(new Set(priced.map(p => p.rec)).size, 35);
   assert.equal(priced.find(p => p.ball.model === "红超").rec.single, 196);
 });
 
@@ -27,8 +27,8 @@ test("输入验证拒绝空值、伪日期、危险链接与原型属性", () =>
   assert.deepEqual(Decision.quote(offer), offer);
   for (const invalid of [
     { total: "" }, { pack: 0 }, { tubes: 1.5 }, { date: "2025-02-29" }, { date: "9999-01-01" },
-    { url: "javascript:alert(1)" }, { url: "https://user:pw@example.test" }, { variant: " " }
-  ]) assert.equal(Decision.quote({ ...offer, ...invalid }), null);
+    { url: "javascript:alert(1)" }, { url: "https://user:pw@example.test" }, { date: "2026-12-15" }
+  ]) assert.equal(Decision.quote({ ...offer, ...invalid }, "2026-12-14"), null);
   assert.equal(Decision.scenario("__proto__", 2, 4, 3, false, Core), null);
   assert.equal(Decision.speed("constructor", 18, 0, "", Core), null);
 });
@@ -45,16 +45,18 @@ test("球速分别处理经验起点、品牌温区重叠与超范围", () => {
   assert.match(Decision.speed("metric", 18, 1500, "", Core).warning, /高海拔/);
 });
 
-test("按结算总额分组，历史价不冒充可用报价", () => {
+test("预算为每筒口径：参考价与实付折算统一比较", () => {
   const product = products.find(({ ball }) => ball.model === "大师6号");
   const id = product.ball.id;
-  const noQuote = Decision.rank([product], play, "durable", 1000, {}, Core);
-  assert.equal(noQuote.unknown.length, 1);
-  const withQuote = Decision.rank([product], play, "durable", 100, { [id]: offer }, Core);
-  assert.equal(withQuote.over.length, 1);
-  assert.equal(withQuote.in.length, 0);
-  assert.equal(Decision.rank([product], play, "durable", 144, { [id]: offer }, Core).in.length, 1);
-  assert.equal(withQuote.over[0].parts.reduce((a, b) => a + b), withQuote.over[0].score);
+  // 无自录报价时用参考价（单筒常见价 142）进预算池，不再单列 unknown
+  assert.equal(Decision.rank([product], play, "durable", 150, {}, Core, "2026-12-14").in.length, 1);
+  assert.equal(Decision.rank([product], play, "durable", 100, {}, Core, "2026-12-14").over.length, 1);
+  // 实付 144 元 / 2 筒 = 72 元/筒，每筒预算 100 应在预算内（旧版按整单误判超预算）
+  const withQuote = Decision.rank([product], play, "durable", 100, { [id]: offer }, Core, "2026-12-14");
+  assert.equal(withQuote.in.length, 1);
+  assert.equal(withQuote.in[0].perTube, 72);
+  assert.equal(withQuote.in[0].parts.reduce((a, b) => a + b), withQuote.in[0].score);
+  assert.equal(withQuote.in[0].parts.length, 5);
 });
 
 test("实测球费支持多筒、六只装、半只平均值和零消耗", () => {
@@ -64,7 +66,8 @@ test("实测球费支持多筒、六只装、半只平均值和零消耗", () =>
   assert.deepEqual(Decision.cost(offer, [0, 0], play).hourly, [0, 0]);
   assert.equal(Decision.cost(offer, [4, 1], play), null);
   assert.equal(Decision.cost(null, [2, 3], play), null);
-  assert.equal(Decision.estimate({ mat: "尼龙" }, { dur: 5 }, play, Core), null);
+  assert.deepEqual(Decision.estimate({ mat: "尼龙" }, { dur: 5 }, play, Core).used, [0.2, 0.5]);
+  assert.ok(Decision.estimate({ mat: "鹅毛" }, null, play, Core).used[1] > 0);
 });
 
 test("V2 分享状态的 UTF-8 解码与畸形输入", () => {
@@ -73,4 +76,65 @@ test("V2 分享状态的 UTF-8 解码与畸形输入", () => {
   assert.deepEqual(Decision.readLegacy(hash), state);
   assert.equal(Decision.readLegacy("#result?s=__"), null);
   assert.equal(Decision.readLegacy("#result?s=" + "A".repeat(8193)), null);
+});
+
+test("参考价统一口径：单筒常见价全纳入，AS-05 不再被排除", () => {
+  const ref = m => Decision.reference(products.find(p => p.ball.model === m), "2026-12-14");
+  assert.equal(ref("大师7号").total, 91);
+  assert.match(ref("大师7号").basis, /直购101/);
+  assert.equal(ref("AS-05").total, 189);
+  assert.equal(ref("G100S").total, 85);
+  assert.equal(ref("AS-9").total, 153);
+  assert.equal(ref("4号").total, 147);
+  assert.equal(ref("Mavis 350"), null);
+  assert.equal(ref("AS-05").expired, false);
+  assert.equal(Decision.reference(products.find(p => p.ball.model === "AS-05"), "2027-02-01").expired, true);
+});
+
+test("报价日期按北京时间：凌晨当天日期不被拒绝", () => {
+  assert.equal(Decision.todayBeijing(new Date("2026-12-14T16:30:00Z")), "2026-12-15");
+  assert.equal(Decision.todayBeijing(new Date("2026-12-14T15:59:00Z")), "2026-12-14");
+  const q = Decision.quote({ total: 200, tubes: 2, pack: 12, date: "2026-12-15" }, "2026-12-15");
+  assert.equal(q.total, 200);
+  assert.equal(Decision.quote({ total: 200, tubes: 2, pack: 12, date: "2026-12-16" }, "2026-12-15"), null);
+  // 只填总额+筒数+装量即可，规格/店铺可选
+  assert.ok(Decision.quote({ total: 200, tubes: 2, pack: 12 }, "2026-12-15"));
+});
+
+test("排序含价格项：同分时便宜者靠前，改报价影响名次", () => {
+  const pool = Decision.rank(products, play, "balanced", null, {}, Core, "2026-12-14");
+  assert.ok(pool.in.length >= 3);
+  assert.ok(pool.in.every(x => x.parts[4] <= 0));
+  const cheap = pool.in[pool.in.length - 1];
+  const boosted = Decision.rank(products, play, "balanced", null,
+    { [cheap.ball.id]: { total: 60, tubes: 1, pack: 12, source: "", variant: "", date: "2026-12-14", url: "" } },
+    Core, "2026-12-14");
+  const before = pool.in.findIndex(x => x.ball.id === cheap.ball.id);
+  const after = boosted.in.findIndex(x => x.ball.id === cheap.ball.id);
+  assert.ok(after < before, "降价后名次应提前");
+});
+
+test("极端温度与临界指导、湿度提示", () => {
+  assert.match(Decision.speed("metric", -10, 0, "", Core).warning, /极端/);
+  assert.match(Decision.speed("metric", 40, 0, "", Core).warning, /极端/);
+  assert.match(Decision.speed("yonex", 18, 0, "", Core, { hum: 90 }).warning, /湿度/);
+});
+
+test("主力款名单 15 款且全部有价格记录", async () => {
+  const vm2 = await import("node:vm");
+  const box = {};
+  vm2.runInNewContext(readFileSync(new URL("../src/v3/heroes.js", import.meta.url), "utf8"), box);
+  assert.equal(box.HEROES.length, 15);
+  for (const h of box.HEROES) {
+    const p = products.find(x => x.rec?.brand === h.brand && x.rec?.model === h.model);
+    assert.ok(p, h.brand + h.model + " 应有价格记录");
+    assert.ok(h.signal && h.checked && h.conf);
+  }
+});
+
+test("构建不重写归档、主产物零外部依赖", () => {
+  const build = readFileSync(new URL("../build.mjs", import.meta.url), "utf8");
+  assert.ok(!build.includes('writeFileSync(join(root, "archive/'));
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(!/<(script|link|img)[^>]+(src|href)="https?:\/\//.test(html));
 });

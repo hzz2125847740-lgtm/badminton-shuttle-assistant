@@ -7,18 +7,26 @@ const Decision = (() => {
     return Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n)) ? n : null;
   }
 
-  function quote(raw) {
+  function todayBeijing(now = new Date()) {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai",
+      year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  }
+  function daysBetween(from, to) {
+    const a = Date.parse(from + "T00:00:00Z"), b = Date.parse(to + "T00:00:00Z");
+    return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 86400000) : null;
+  }
+  function quote(raw, today = todayBeijing()) {
     if (!raw || typeof raw !== "object") return null;
     const total = number(raw.total, 0.01, 100000);
     const tubes = number(raw.tubes, 1, 100, true);
     const pack = number(raw.pack, 1, 100, true);
     const source = typeof raw.source === "string" ? raw.source.trim().slice(0, 80) : "";
     const variant = typeof raw.variant === "string" ? raw.variant.trim().slice(0, 50) : "";
-    const date = typeof raw.date === "string" ? raw.date : "";
+    const date = typeof raw.date === "string" && raw.date ? raw.date : today;
     const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T00:00:00Z") : null;
-    if (total === null || tubes === null || pack === null || !source || !variant ||
+    if (total === null || tubes === null || pack === null ||
         !day || !Number.isFinite(+day) || day.toISOString().slice(0, 10) !== date ||
-        date > new Date().toISOString().slice(0, 10)) return null;
+        date > today) return null;
     const url = typeof raw.url === "string" ? raw.url.trim() : "";
     if (url) {
       try {
@@ -34,28 +42,56 @@ const Decision = (() => {
     return data.balls.map(ball => ({ ball, rec: records.get(ball.brand.split(" ")[0] + "|" + ball.model) }));
   }
 
+  /* 参考价统一口径：rec.single（单筒常见价），33 款有记录者全部纳入；
+     类型/渠道/依据/可信度随卡展示，核查超 45 天标过期。预算为每筒口径。 */
+  const REFERENCE_TTL_DAYS = 45;
+  function heroes() { return typeof HEROES !== "undefined" && Array.isArray(HEROES) ? HEROES : []; }
+  function heroFor(product) {
+    if (!product?.rec) return null;
+    return heroes().find(h => h.brand === product.rec.brand && h.model === product.rec.model) || null;
+  }
+  function reference(product, today = todayBeijing()) {
+    const rec = product?.rec;
+    if (!rec || !(rec.single > 0)) return null;
+    const age = daysBetween(rec.checked, today);
+    return { total: rec.single, tubes: 1, pack: rec.pack, date: rec.checked,
+      source: rec.chan, basis: rec.basis, ptype: rec.ptype, conf: rec.conf,
+      lo: rec.lo, hi: rec.hi, expired: age !== null && age > REFERENCE_TTL_DAYS, age };
+  }
+  const perTube = offer => offer ? offer.total / offer.tubes : null;
+
   const publishedRanges = {
     "Mavis 350": { system: "nylon", ranges: [[0, 22, 33], [1, 12, 23], [2, 0, 13]] },
     "AS-10": { system: "yonex", ranges: [[1, 33, Infinity], [2, 27, 33], [3, 22, 28], [4, 17, 23], [5, -Infinity, 18]] }
   };
-  function speed(system, temp, alt, model = "", core = Core) {
+  function speed(system, temp, alt, model = "", core = Core, opts = {}) {
     if (!owns(core.SYSTEMS, system) || number(temp, -10, 45) === null || number(alt, 0, 5000) === null) return null;
     temp = Number(temp);
     alt = Number(alt);
+    const extreme = temp <= 0 || temp >= 35
+      ? "馆温极端，推算档位在零售渠道可能买不到，先问球馆常用规格再下单。" : "";
+    const humNote = number(opts.hum, 5, 100) !== null && Number(opts.hum) >= 80
+      ? "湿度很高：羽毛吸湿增重、射程略远（实验约 +5%），试球偏长时优先慢一档。" : "";
     if (alt >= 2500) return { options: [], grade: "超出经验适用范围", warning: "海拔达到 2,500 米，请先询问球馆当地常用规格。" };
     const reference = owns(publishedRanges, model) ? publishedRanges[model] : null;
     if (reference?.system === system) {
       const options = reference.ranges.filter(([, low, high]) => temp >= low && temp <= high).map(([n]) => n);
       return { options, grade: "品牌温度表",
-        warning: alt >= 1500 ? "品牌温度表未提供高海拔修正，先向球馆确认并试球。" :
-          options.length ? "" : "馆温超出已公布温区，请先向球馆确认。" };
+        warning: [extreme, humNote, alt >= 1500 ? "品牌温度表未提供高海拔修正，先向球馆确认并试球。" :
+          options.length ? "" : "馆温超出已公布温区，请先向球馆确认。",
+          options.length > 1 ? "两档都在官方温区内：怕出界选慢一档，怕落点短选快一档，试球定。" : ""]
+          .filter(Boolean).join(" ") };
     }
-    const result = core.recommendSpeed(system, { t: temp, h: alt }, "cn", 0);
+    const mode = opts.mode === "brand" ? "brand" : "cn";
+    const pref = [-1, 0, 1].includes(opts.pref) ? opts.pref : 0;
+    const result = core.recommendSpeed(system, { t: temp, h: alt }, mode, pref);
     const options = result.clamped ? [] : [result.n, result.other].filter(n => n !== null);
     return {
-      options, grade: "经验试球起点",
-      warning: [result.clamped ? "估算超出档位范围，请核对当地可购规格。" : "",
-        result.highAlt ? "高海拔修正缺少实测校准，请先问球馆并试球。" : ""].filter(Boolean).join(" ")
+      options, grade: mode === "brand" ? "品牌温度表口径（经验换算）" : "国内球馆口径（经验）",
+      warning: [extreme, humNote, result.clamped ? "估算超出档位范围，请核对当地可购规格。" : "",
+        result.highAlt ? "高海拔修正缺少实测校准，请先问球馆并试球。" : "",
+        options.length > 1 ? "处在两档临界：怕出界选慢一档，怕落点短选快一档，试球定。" : ""]
+        .filter(Boolean).join(" ")
     };
   }
 
@@ -66,8 +102,10 @@ const Decision = (() => {
   }
 
   function estimate(ball, rec, play, core = Core) {
-    if (!play || !rec || ball.mat === "尼龙") return null;
-    return core.consumption(ball, rec, play.use, { hours: play.hours, players: play.people, singles: play.singles }).perSession;
+    if (!play || !ball) return null;
+    const cons = core.consumption(ball, rec || null, play.use,
+      { hours: play.hours, players: play.people, singles: play.singles });
+    return { used: cons.perSession, kind: cons.kind, graded: !!rec };
   }
 
   function cost(offer, used, play) {
@@ -81,27 +119,37 @@ const Decision = (() => {
     };
   }
 
-  function rank(products, play, care, budget, quotes, core = Core) {
+  function rank(products, play, care, budget, quotes, core = Core, today = todayBeijing()) {
     const useIndex = core.USES[play.use].i;
     const weights = {
-      balanced: [3, 3, 1], durable: [5, 2, 0], flight: [2, 5, 0], easy: [2, 1, 5]
+      balanced: [3, 3, 1, 1.4], durable: [5, 2, 0, 1], flight: [2, 5, 0, 1], easy: [2, 1, 5, 1]
     };
-    const [dur, fly, easy] = owns(weights, care) ? weights[care] : weights.balanced;
+    const [dur, fly, easy, priceW] = owns(weights, care) ? weights[care] : weights.balanced;
     const groups = { in: [], unknown: [], over: [] };
     for (const product of products) {
       const { ball, rec } = product;
       if (!rec || rec.uses[useIndex] < 3 || (care === "flight" && rec.fly < 3)) continue;
-      const offer = quotes[ball.id];
-      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, rec.easy * easy];
-      const group = !offer ? "unknown" : budget !== null && offer.total > budget ? "over" : "in";
-      groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0) });
+      const quoteOffer = quotes[ball.id] || null;
+      const offer = quoteOffer || reference(product, today);
+      const est = estimate(ball, rec, play, core);
+      const costs = offer && est ? cost(offer, est.used, play) : null;
+      const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
+      const pricePart = hourMid === null ? 0 : -Math.min(18, hourMid * 1.6) * priceW;
+      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, rec.easy * easy, pricePart];
+      const tube = perTube(offer);
+      const group = !offer ? "unknown" : budget !== null && tube > budget ? "over" : "in";
+      groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0),
+        offer, isQuote: !!quoteOffer, perTube: tube, hourMid, hero: heroFor(product) });
     }
-    for (const list of Object.values(groups)) list.sort((a, b) => b.score - a.score || a.ball.id - b.ball.id);
+    for (const list of Object.values(groups)) {
+      list.sort((a, b) => b.score - a.score ||
+        (a.perTube ?? Infinity) - (b.perTube ?? Infinity) || a.ball.id - b.ball.id);
+    }
     return groups;
   }
 
   function readLegacy(hash) {
-    const match = /^#(?:home|picks|place|result)\?s=([A-Za-z0-9_+/=-]{1,8192})$/.exec(hash);
+    const match = /^#(?:home|picks|place|result|purchase)\?s=([A-Za-z0-9_+/=-]{1,8192})$/.exec(hash);
     if (!match) return null;
     try {
       const bytes = Uint8Array.from(atob(match[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -110,6 +158,13 @@ const Decision = (() => {
     } catch { return null; }
   }
 
-  return { number, quote, catalogue, speed, scenario, estimate, cost, rank, readLegacy };
+  function encodeState(state) {
+    const bytes = new TextEncoder().encode(JSON.stringify(state));
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  return { number, quote, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
+    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
