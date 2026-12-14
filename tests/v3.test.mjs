@@ -367,3 +367,31 @@ test("排序权重公开口径：预算权重、对数压缩、定位与主力�
     Decision.rank(products, scene, "unknown-care", null, {}, Core, "2026-12-14").in.map(x => x.ball.id),
     Decision.rank(products, scene, "balanced", null, {}, Core, "2026-12-14").in.map(x => x.ball.id));
 });
+
+test("全站视觉系统 C+ 羽毛工坊（V4.0）：页面齐全、统一语言、无旧绿残留", () => {
+  const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  // 全站页面/状态齐全：首页/流程四步/查球速/对比/依据/菜单
+  for (const id of ["home", "preferences", "picks", "place", "purchase", "speed", "compare", "sources", "menu"])
+    assert.ok(tpl.includes('id="' + id + '"'), id);
+  for (const text of ["羽毛工坊", "下一筒买什么", "快速查球速", "大家都在打",
+    "数据与依据", "对比这几款", "1 / 4", "2 / 4", "3 / 4", "4 / 4"])
+    assert.ok(tpl.includes(text), text);
+  // C+ 设计语言：纸色/墨蓝/印章红/宋体/印章徽标/分享卡/进度条/选项勾选
+  for (const token of ["#f6f0e2", "#243447", "#b3402a", "Songti SC", ".badge.hero",
+    ".sharecard", ".progress", ".choice-grid button .tick", ".dc-grid", ".empty", ".menu nav"])
+    assert.ok(css.includes(token), token);
+  // 旧墨绿体系清零，不割裂
+  assert.ok(!/#155c43|#103c30|#57b877/.test(css));
+  // 首页真实数据接入、分享卡预览、空状态、菜单收起
+  for (const expr of ["renderHome", "home-heroes", "sharecard", "分享方案预览",
+    "还没有要对比的球", "这个预算内暂时没有匹配款", '$("menu").open = false'])
+    assert.ok(ui.includes(expr), expr);
+  // 零外部依赖、无占位球筒图
+  assert.ok(!/<(script|link|img)[^>]+(src|href)="https?:\/\//.test(html));
+  assert.ok(!ui.includes("暂无产品图") && !css.includes("dc-art-ph"));
+  // 移动端：无宽表格、对比纵向卡片、窄屏断点
+  assert.ok(!ui.includes("<table") && css.includes("@media (max-width: 370px)"));
+});

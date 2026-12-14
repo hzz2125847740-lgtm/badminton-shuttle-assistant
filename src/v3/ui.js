@@ -37,9 +37,16 @@
   $("purchase-model").insertAdjacentHTML("beforeend", options);
   const cares = { balanced: "均衡", durable: "耐打", flight: "打感", easy: "性价比" };
   const uses = Object.fromEntries(Object.entries(Core.USES).map(([key, item]) => [key, item.label]));
+  const choiceNotes = {
+    beginner: "刚入门，球别太贵、别太飘", training: "固定球局，多球与对抗都有",
+    duel: "日常双打对抗，飞行要稳", match: "正式比赛，状态优先",
+    balanced: "耐打、打感、性价比都别太差", durable: "一筒打得久，少换球",
+    flight: "飞行稳、击球脆，对抗局不飘", easy: "人均每小时球费尽量低"
+  };
   for (const [id, choices] of [["use", uses], ["care", cares]]) {
     $(id + "-options").innerHTML = Object.entries(choices).map(([key, label]) =>
-      '<button type="button" data-choice="' + id + '" data-value="' + key + '">' + escape(label) + '</button>').join("");
+      '<button type="button" data-choice="' + id + '" data-value="' + key + '"><span class="tick" aria-hidden="true">✓</span><b>' +
+      escape(label) + '</b><small>' + escape(choiceNotes[key] || "") + '</small></button>').join("");
   }
   const cities = DATA.cities.flatMap(([, entries]) => entries);
   const cityByName = new Map(cities.map(city => [city[0], city]));
@@ -212,6 +219,22 @@
         String(ball?.id ?? "") !== $("speed-model").value) return null;
     return Core.applyTest(system, tested, landing);
   }
+  function renderHome() {
+    const result = speedFor("metric", null);
+    const city = $("city").value || "自填海拔";
+    $("home-where").textContent = city + " · 馆温 " + $("temp").value + "°C";
+    $("home-speed-note").textContent = "海拔约 " + $("alt").value + " 米 · 落点校验后再微调";
+    $("home-speed").innerHTML = result && result.options.length
+      ? escape(result.options.join(" / ")) + "<small> 速</small>" : "—";
+    const heroes = products.filter(product => Decision.heroFor(product)).slice(0, 4);
+    $("home-heroes").innerHTML = heroes.map(product => {
+      const price = Decision.reference(product);
+      return '<a class="listitem" href="#preferences"><span><b>' + escape(name(product.ball)) +
+        '</b> <span class="badge hero">主力款</span><small>' + escape(product.ball.mat + " · " +
+        product.ball.use + "定位 · 单筒参考价") + '</small></span><span class="price num">' +
+        (price ? escape(displayPrice(price.total)) : "待核实") + '</span></a>';
+    }).join("");
+  }
   function renderSpeed() {
     const system = $("system").value;
     const ball = byId.get($("speed-model").value)?.ball;
@@ -285,7 +308,7 @@
     const rest = pool.in.slice(3);
     $("picks-result").innerHTML =
       (top.length ? top.map((item, i) => card(item, roles[i])).join("")
-        : '<p class="notice">每筒预算内暂时没有匹配款。放宽预算，或从下面超预算候选里看。</p>') +
+        : '<div class="panel empty"><p class="serif">这个预算内暂时没有匹配款</p><p class="muted">把预算滑杆往右放宽一点，或从下面超预算候选里看。</p><a href="#preferences">回去调预算 ›</a></div>') +
       (rest.length ? '<details class="panel"><summary>更多预算内候选（' + rest.length + '）</summary>' +
         rest.map(item => card(item, "")).join("") + '</details>' : "") +
       (pool.over.length ? '<details class="panel"><summary>超每筒预算（' + pool.over.length + '）</summary>' +
@@ -331,7 +354,7 @@
         metrics(fields.map((field, i) => [field, c.values[i]])) +
         '<div class="actions"><button type="button" class="primary" data-open="' + c.id +
         '">选这款</button>' + compareButton(c.id) + '</div></article>').join("") + '</div>' :
-      '<div class="panel"><p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a></div>';
+      '<div class="panel empty"><p class="serif">还没有要对比的球</p><p class="muted">在推荐结果或购买建议里点「加入对比」，最多三款，放在一起看价格、球费和分档。</p><a href="#picks">去挑球 ›</a></div>';
   }
 
   function purchaseSpeed(ball) {
@@ -374,7 +397,7 @@
     $("quote-panel").hidden = !current;
     $("cost-panel").hidden = !current;
     if (!current) {
-      $("purchase-result").innerHTML = '<p>先选一款球。</p><a href="#preferences">去挑球</a>';
+      $("purchase-result").innerHTML = '<div class="empty"><p class="serif">先选一款球</p><p class="muted">选好型号后，这里会给出球速、参考价、球费和先买几筒。</p><a href="#preferences">去挑球 ›</a></div>';
       return;
     }
     const { ball, rec } = current;
@@ -449,7 +472,7 @@
         escape(Decision.heroFor(current).signal + "（" + Decision.heroFor(current).channel + "，" +
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
       '</details>' +
-      '<details class="dc-buy"><summary class="dc-buy-btn">🛍 查看购买渠道</summary><div class="dc-buy-body">' +
+      '<details class="dc-buy"><summary class="dc-buy-btn">查看购买渠道</summary><div class="dc-buy-body">' +
       (rec ? '<p>参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
         escape(rec.checked) + ' 核查（可信度' + escape(rec.conf) + '）。' + escape(rec.basis) + '。</p>'
         : '<p>这款暂时没有核实过的价格记录。</p>') +
@@ -458,7 +481,14 @@
       '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
       '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +
       '</div></details>' +
-      '<div class="dc-secondary"><a class="button" href="#picks">↻ 更换推荐</a>' +
+      '<div class="sharecard" aria-label="分享结果卡预览"><p class="eyebrow">分享方案预览</p>' +
+      '<div class="row"><div><p class="model">' + escape(name(ball)) + " · " + escape(speed.label) + '</p>' +
+      '<p class="sub">' + escape(place) + " · " + (isQuote(current) ? "实付 " : "参考价 ") +
+      escape(priceBig) + "/筒" + (costs ? "<br>人均每小时约 " +
+        escape(range(costs.hourly, v => "¥" + Number(v.toFixed(1)))) : "") + '</p></div>' +
+      '<div class="bignum num">' + escape(speed.label.replace(/[^0-9]/g, "") || "—") +
+      "<small> 速</small></div></div></div>" +
+      '<div class="dc-secondary"><a class="button" href="#picks">更换推荐</a>' +
       '<button type="button" data-share="text">分享方案</button>' +
       '<button type="button" data-share="link">复制链接</button>' + compareButton(ball.id) + '</div>' +
       '<p class="status" id="share-status" role="status"></p>' +
@@ -533,7 +563,7 @@
     if (location.hash !== "#" + section) location.hash = section;
     showRoute();
   }
-  window.addEventListener("hashchange", () => showRoute());
+  window.addEventListener("hashchange", () => { $("menu").open = false; showRoute(); });
   document.querySelector(".skip").addEventListener("click", e => {
     e.preventDefault();
     const heading = $(active + "-title");
@@ -618,6 +648,7 @@
 
   function updateSpeed() {
     clearTrial();
+    renderHome();
     renderSpeed();
     renderPurchase();
     persist();
@@ -706,6 +737,7 @@
   $("purchase-model").value = selected;
   clearTrial();
   loadQuoteForm();
+  renderHome();
   renderSpeed();
   refresh();
   syncChoices();
