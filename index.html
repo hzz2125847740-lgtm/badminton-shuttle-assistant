@@ -141,8 +141,8 @@ details[open] > summary { margin-bottom: 2px }
 .score-bar { height: 12px; border-radius: 999px; background: #e2ece4; overflow: hidden; margin-top: 5px }
 .score-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2e7d4f, #57b877) }
 .score-fill.low { background: linear-gradient(90deg, #b7791f, #d9a441) }
-.scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
-.scores-note a { color: var(--green) }
+.scores-detail summary { font-size: .8rem; color: var(--muted); min-height: 36px; padding-block: 7px }
+.scores-detail .meta { font-size: .8rem }
 .budget-box { display: grid; gap: 4px }
 .budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
 .budget-head span { font-size: .9rem; font-weight: 700 }
@@ -285,7 +285,7 @@ details[open] > summary { margin-bottom: 2px }
     <div class="heading"><h2 id="sources-title">数据与依据</h2></div>
     <div class="panel source-panel">
       <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
-      <p><strong>经验评分。</strong> 四项：耐打、打感（飞行稳不稳 + 击球感好不好）来自定位与口碑分档（1–5 档 ×20）；性价比看实际打球贵不贵，由人均每小时球费估算换算（越省钱分越高），取整到 5 分；均衡是综合分 = 耐打×35% + 打感×35% + 性价比×30%（性价比缺失时耐打、打感各 50%）。都是经验判断，不是实验室实测，分数只帮你一眼比较，别当精确测量。</p>
+      <p><strong>经验评分。</strong> 四项：均衡 / 耐打 / 打感 / 性价比。耐打、打感是口碑分档（显示 x/5 档，无逐款实测来源，可信度低；尼龙/人造与羽毛球耐打跨材质不可直接比）；性价比是相对指数，以主力 15 款同一场景人均每小时球费中位数为 100，越省钱越高，含耗球估算、与耐打不独立；均衡按你的偏好加权合成，与单项重复、仅作快速参考。每张卡可点开「评分依据与可信度」。调研与定义见仓库 docs/METRICS.md。不是实验室实测，别当精确测量。</p>
       <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），价格类型、渠道与依据随卡展示，核查超过 45 天自动标过期。主力款按电商销量信号选定，证据见仓库 docs/HEROES.md。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
       <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
       <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
@@ -2379,6 +2379,7 @@ const Decision = (() => {
       balanced: [3, 3, 2, 1.4], durable: [5, 2, 1, 1], flight: [2, 5, 1, 1], easy: [2, 1, 5, 1]
     };
     const [dur, fly, valueW, priceW] = owns(weights, care) ? weights[care] : weights.balanced;
+    const anchor = heroAnchor(products, play, core, today);
     const groups = { in: [], unknown: [], over: [] };
     for (const product of products) {
       const { ball, rec } = product;
@@ -2389,7 +2390,7 @@ const Decision = (() => {
       const costs = offer && est ? cost(offer, est.used, play) : null;
       const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
       const pricePart = hourMid === null ? 0 : -Math.min(18, hourMid * 1.6) * priceW;
-      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, (valueScore(hourMid) ?? 50) / 20 * valueW, pricePart];
+      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, Math.min(valueScore(hourMid, anchor) ?? 80, 120) / 24 * valueW, pricePart];
       const tube = perTube(offer);
       const group = !offer ? "unknown" : budget !== null && tube > budget ? "over" : "in";
       groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0),
@@ -2420,31 +2421,60 @@ const Decision = (() => {
   }
   /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
      [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
-  /* 量化指标（经验评分，非实验室实测），四项大白话：
-     耐打：口碑分档(1-5)×20；
-     打感：飞行稳不稳 + 击球感好不好，口碑分档(1-5)×20；
-     性价比：实际打球贵不贵。由人均每小时球费估算换算
-       （105−每小时球费×4，越省钱分越高），钳制 5–95、取整到 5 分，
-       无球费估算为 null（显「—」不编造）；
-     均衡：综合分 = 耐打×35% + 打感×35% + 性价比×30%，取整；
-       性价比缺失时只按耐打/打感各 50% 合成，并在依据中注明。 */
-  const round5 = n => Math.max(5, Math.min(95, Math.round(n / 5) * 5));
-  function valueScore(hourMid) {
-    return hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
-      : round5(105 - hourMid * 4);
+  /* 量化指标严谨性（V3.8 审计后）：
+     耐打/打感是口碑分档 1–5，无逐款实测来源（数据里的 conf 是价格可信度，
+     不是评分可信度），故只显示「x/5 档」、标低可信，不换算成百分制满分；
+     尼龙/人造与羽毛球耐打跨材质不可直接比，界面明示。
+     性价比是相对指数：以主力 15 款在同一场景的人均每小时球费中位数为锚点 100，
+     指数 = 100 × 锚点 ÷ 本款球费，钳制 40–150。它含耗球估算（已按耐打分档修正），
+     与耐打指标不独立，依据中明示，不冒充独立测量。
+     均衡是主观权重合成，按用户「最看重什么」加权（均衡偏好时三项等权），
+     与单项重复呈现仅作快速参考，标低可信。 */
+  function valueScore(hourMid, anchor) {
+    if (!Number.isFinite(hourMid) || hourMid <= 0 || !Number.isFinite(anchor) || anchor <= 0) return null;
+    return Math.max(40, Math.min(150, Math.round(100 * anchor / hourMid)));
   }
-  function metrics(product, hourMid) {
+  function heroAnchor(products, play, core = Core, today = todayBeijing()) {
+    const vals = [];
+    for (const product of products || []) {
+      if (!heroFor(product)) continue;
+      const est = estimate(product.ball, product.rec, play, core);
+      const costs = est ? cost(reference(product, today), est.used, play) : null;
+      if (costs) vals.push((costs.hourly[0] + costs.hourly[1]) / 2);
+    }
+    if (!vals.length) return null;
+    vals.sort((a, b) => a - b);
+    const mid = Math.floor(vals.length / 2);
+    return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+  }
+  function metrics(product, hourMid, opts = {}) {
     const rec = product?.rec;
     if (!rec) return null;
-    const dur = rec.dur * 20, feel = rec.fly * 20, value = valueScore(hourMid);
-    const balanced = value === null ? Math.round((dur + feel) / 2)
-      : Math.round(dur * 0.35 + feel * 0.35 + value * 0.30);
+    const anchor = opts.anchor ?? null;
+    const value = valueScore(hourMid, anchor);
+    const durN = rec.dur / 5, feelN = rec.fly / 5;
+    const valueN = value === null ? null : Math.min(value, 120) / 120;
+    const weights = { balanced: [1, 1, 1], durable: [2, 1, 1], flight: [1, 2, 1], easy: [1, 1, 2] }[opts.care]
+      || [1, 1, 1];
+    const parts = [[durN, weights[0]], [feelN, weights[1]]];
+    if (valueN !== null) parts.push([valueN, weights[2]]);
+    const balanced = Math.round(100 * parts.reduce((a, [v, w]) => a + v * w, 0) /
+      parts.reduce((a, [, w]) => a + w, 0));
+    const crossMat = ["尼龙", "人造"].includes(product.ball?.mat);
     return [
-      { label: "均衡", score: balanced, basis: value === null
-          ? "耐打 50% + 打感 50%（暂无球费估算）" : "耐打 35% + 打感 35% + 性价比 30%" },
-      { label: "耐打", score: dur, basis: "口碑分档 " + rec.dur + "/5" },
-      { label: "打感", score: feel, basis: "飞行+击球感口碑分档 " + rec.fly + "/5" },
-      { label: "性价比", score: value, basis: value === null ? "暂无球费估算" : "按人均每小时球费估算，越省钱分越高" }
+      { label: "均衡", score: balanced, display: String(balanced), bar: balanced, conf: "低",
+        basis: "综合参考：按你的偏好给耐打/打感/性价比加权合成（权重 " + weights.join(":") +
+          (value === null ? "，性价比缺失时只算耐打与打感" : "") + "），主观权重，与单项重复，仅作快速参考" },
+      { label: "耐打", score: rec.dur, display: rec.dur + "/5档", bar: rec.dur * 20, conf: "低",
+        basis: "口碑分档 " + rec.dur + "/5，无逐款实测来源" +
+          (crossMat ? "；" + product.ball.mat + "球与羽毛球耐打跨材质不可直接比" : "") },
+      { label: "打感", score: rec.fly, display: rec.fly + "/5档", bar: rec.fly * 20, conf: "低",
+        basis: "飞行+击球感口碑分档 " + rec.fly + "/5，无逐款实测来源" },
+      { label: "性价比", score: value, display: value === null ? "—" : String(value),
+        bar: value === null ? 0 : Math.round(value / 150 * 100), conf: value === null ? "—" : "中",
+        basis: value === null ? "暂无球费估算" :
+          "相对指数：主力款球费中位数为 100，本款人均每小时约 ¥" + hourMid.toFixed(2) +
+          "；含耗球估算（已按耐打修正），与耐打不独立" }
     ];
   }
 
@@ -2503,7 +2533,7 @@ const Decision = (() => {
   }
 
   return { number, quote, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
-    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics };
+    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics, heroAnchor, valueScore };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
 </script>
@@ -2749,14 +2779,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
   function scoreBars(product, hourMid) {
-    const list = Decision.metrics(product, hourMid);
+    const context = play();
+    const anchor = context ? Decision.heroAnchor(products, context) : null;
+    const list = Decision.metrics(product, hourMid, { anchor, care: $("care").value });
     if (!list) return "";
     return '<div class="scores" aria-label="经验评分">' + list.map(item =>
       '<div><div class="score-head"><span>' + escape(item.label) + '</span>' +
-      '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
-      '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
-      '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
-      '<p class="scores-note">经验评分（均衡=耐打35%+打感35%+性价比30%，性价比缺失时耐打/打感各50%，非实验室实测）· <a href="#sources">依据</a></p>';
+      '<span class="score-num">' + escape(item.display) + '</span></div>' +
+      '<div class="score-bar"><div class="score-fill' + (item.bar < 50 ? " low" : "") +
+      '" style="width:' + item.bar + '%"></div></div></div>').join("") + '</div>' +
+      '<details class="scores-detail"><summary>评分依据与可信度</summary>' +
+      list.map(item => '<p class="meta">' + escape(item.label) + '（可信度' + escape(item.conf) + '）：' +
+        escape(item.basis) + '</p>').join("") +
+      '<p class="meta">耐打/打感为口碑分档、非实验室实测；性价比为相对指数（主力款球费中位数=100）。</p></details>';
   }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);

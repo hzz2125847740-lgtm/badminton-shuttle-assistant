@@ -133,8 +133,8 @@ details[open] > summary { margin-bottom: 2px }
 .score-bar { height: 12px; border-radius: 999px; background: #e2ece4; overflow: hidden; margin-top: 5px }
 .score-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2e7d4f, #57b877) }
 .score-fill.low { background: linear-gradient(90deg, #b7791f, #d9a441) }
-.scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
-.scores-note a { color: var(--green) }
+.scores-detail summary { font-size: .8rem; color: var(--muted); min-height: 36px; padding-block: 7px }
+.scores-detail .meta { font-size: .8rem }
 .budget-box { display: grid; gap: 4px }
 .budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
 .budget-head span { font-size: .9rem; font-weight: 700 }

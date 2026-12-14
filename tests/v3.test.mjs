@@ -7,6 +7,8 @@ import Decision from "../src/v3/model.js";
 
 const sandbox = {};
 vm.runInNewContext(readFileSync(new URL("../src/data.js", import.meta.url), "utf8"), sandbox);
+vm.runInNewContext(readFileSync(new URL("../src/v3/heroes.js", import.meta.url), "utf8"), sandbox);
+globalThis.HEROES = sandbox.HEROES;
 const products = Decision.catalogue(sandbox.DATA);
 const play = Decision.scenario("duel", 2, 4, 3, false, Core);
 const offer = { total: 144, pack: 6, tubes: 2, date: "2025-02-28", variant: "蓝盖", source: "测试店", url: "https://example.test/sku" };
@@ -165,26 +167,35 @@ test("旧分享状态无 city 字段仍可恢复海拔，新状态含 city", () 
   assert.equal(Decision.readLegacy("#purchase?s=" + fresh).fields.city, "昆明");
 });
 
-test("经验评分：四项（均衡/耐打/打感/性价比）整数分、均衡公式、性价比随球费单调、无记录不编造", () => {
+test("经验评分严谨性：分档文字、相对指数锚点、偏好加权、无记录不编造", () => {
   const priced = products.filter(p => p.rec);
+  const anchor = Decision.heroAnchor(products, play, Core, "2026-12-14");
+  assert.ok(anchor > 0);
   for (const p of priced) {
-    const list = Decision.metrics(p, 8);
-    assert.equal(list.length, 4);
+    const list = Decision.metrics(p, 8, { anchor, care: "balanced" });
     assert.deepEqual(list.map(i => i.label), ["均衡", "耐打", "打感", "性价比"]);
-    assert.equal(list[0].score, Math.round(list[1].score * 0.35 + list[2].score * 0.35 + list[3].score * 0.30));
-    for (const item of list) {
-      assert.ok(Number.isInteger(item.score) && item.score >= 0 && item.score <= 100);
-      assert.ok(item.basis);
-      assert.ok(!/省心|球费友好/.test(item.label));
-    }
+    // 耐打/打感只显示 x/5 档，不换算百分制满分
+    assert.equal(list[1].display, p.rec.dur + "/5档");
+    assert.equal(list[2].display, p.rec.fly + "/5档");
+    assert.equal(list[1].conf, "低");
+    assert.ok(list.every(i => i.basis && i.conf));
+    assert.ok(!/省心|球费友好/.test(list.map(i => i.label).join()));
   }
-  const cheap = Decision.metrics(priced[0], 4)[3].score;
-  const dear = Decision.metrics(priced[0], 18)[3].score;
-  assert.ok(cheap > dear);
-  assert.equal(Decision.metrics(priced[0], null)[3].score, null);
-  const noValue = Decision.metrics(priced[0], null);
-  assert.equal(noValue[0].score, Math.round((noValue[1].score + noValue[2].score) / 2));
-  assert.equal(Decision.metrics(products.find(p => !p.rec), 8), null);
+  // 性价比相对指数：锚点处为 100，球费越低指数越高，钳制 40–150
+  assert.equal(Decision.valueScore(anchor, anchor), 100);
+  assert.ok(Decision.valueScore(4, anchor) > Decision.valueScore(18, anchor));
+  assert.equal(Decision.valueScore(0.1, anchor), 150);
+  assert.equal(Decision.valueScore(null, anchor), null);
+  assert.equal(Decision.metrics(priced[0], null, { anchor })[3].score, null);
+  // 均衡按偏好加权：看重耐打时耐打权重更高
+  const durHeavy = priced.find(p => p.rec.dur === 5 && p.rec.fly <= 2);
+  if (durHeavy) assert.ok(
+    Decision.metrics(durHeavy, 8, { anchor, care: "durable" })[0].score >=
+    Decision.metrics(durHeavy, 8, { anchor, care: "flight" })[0].score);
+  // 尼龙跨材质提示
+  const nylon = priced.find(p => p.ball.mat === "尼龙");
+  assert.match(Decision.metrics(nylon, 1, { anchor })[1].basis, /跨材质不可直接比/);
+  assert.equal(Decision.metrics(products.find(p => !p.rec), 8, { anchor }), null);
 });
 
 test("全部源码脚本语法合法（防文案替换破坏引号）", async () => {

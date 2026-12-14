@@ -240,14 +240,19 @@
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
   function scoreBars(product, hourMid) {
-    const list = Decision.metrics(product, hourMid);
+    const context = play();
+    const anchor = context ? Decision.heroAnchor(products, context) : null;
+    const list = Decision.metrics(product, hourMid, { anchor, care: $("care").value });
     if (!list) return "";
     return '<div class="scores" aria-label="经验评分">' + list.map(item =>
       '<div><div class="score-head"><span>' + escape(item.label) + '</span>' +
-      '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
-      '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
-      '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
-      '<p class="scores-note">经验评分（均衡=耐打35%+打感35%+性价比30%，性价比缺失时耐打/打感各50%，非实验室实测）· <a href="#sources">依据</a></p>';
+      '<span class="score-num">' + escape(item.display) + '</span></div>' +
+      '<div class="score-bar"><div class="score-fill' + (item.bar < 50 ? " low" : "") +
+      '" style="width:' + item.bar + '%"></div></div></div>').join("") + '</div>' +
+      '<details class="scores-detail"><summary>评分依据与可信度</summary>' +
+      list.map(item => '<p class="meta">' + escape(item.label) + '（可信度' + escape(item.conf) + '）：' +
+        escape(item.basis) + '</p>').join("") +
+      '<p class="meta">耐打/打感为口碑分档、非实验室实测；性价比为相对指数（主力款球费中位数=100）。</p></details>';
   }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
