@@ -57,8 +57,8 @@ test("预算为每筒口径：参考价与实付折算统一比较", () => {
   const withQuote = Decision.rank([product], play, "durable", 100, { [id]: offer }, Core, "2026-12-14");
   assert.equal(withQuote.in.length, 1);
   assert.equal(withQuote.in[0].perTube, 72);
-  assert.equal(withQuote.in[0].parts.reduce((a, b) => a + b), withQuote.in[0].score);
-  assert.equal(withQuote.in[0].parts.length, 5);
+  assert.equal(Object.values(withQuote.in[0].parts).reduce((a, b) => a + b), withQuote.in[0].score);
+  assert.deepEqual(Object.keys(withQuote.in[0].parts), ["scene", "dur", "fly", "value", "position"]);
 });
 
 test("实测球费支持多筒、六只装、半只平均值和零消耗", () => {
@@ -103,17 +103,25 @@ test("报价日期按北京时间：凌晨当天日期不被拒绝", () => {
   assert.ok(Decision.quote({ total: 200, tubes: 2, pack: 12 }, "2026-12-15"));
 });
 
-test("排序含价格项：同分时便宜者靠前，改报价影响名次", () => {
+test("预算不限不奖励便宜：降价不改名次，性价比优先才按球费排", () => {
   const pool = Decision.rank(products, play, "balanced", null, {}, Core, "2026-12-14");
   assert.ok(pool.in.length >= 3);
-  assert.ok(pool.in.every(x => x.parts[4] <= 0));
-  const cheap = pool.in[pool.in.length - 1];
+  // 预算不限时性价比项权重为 0，没有价格惩罚也没有便宜奖励
+  assert.ok(pool.in.every(x => x.parts.value === 0));
+  const last = pool.in[pool.in.length - 1];
   const boosted = Decision.rank(products, play, "balanced", null,
-    { [cheap.ball.id]: { total: 60, tubes: 1, pack: 12, source: "", variant: "", date: "2026-12-14", url: "" } },
+    { [last.ball.id]: { total: 60, tubes: 1, pack: 12, source: "", variant: "", date: "2026-12-14", url: "" } },
     Core, "2026-12-14");
-  const before = pool.in.findIndex(x => x.ball.id === cheap.ball.id);
-  const after = boosted.in.findIndex(x => x.ball.id === cheap.ball.id);
-  assert.ok(after < before, "降价后名次应提前");
+  assert.equal(boosted.in.findIndex(x => x.ball.id === last.ball.id),
+    pool.in.findIndex(x => x.ball.id === last.ball.id), "预算不限时单纯降价不应提前名次");
+  // 性价比优先时降价应提前
+  const easyPool = Decision.rank(products, play, "easy", null, {}, Core, "2026-12-14");
+  const easyLast = easyPool.in[easyPool.in.length - 1];
+  const easyBoosted = Decision.rank(products, play, "easy", null,
+    { [easyLast.ball.id]: { total: 60, tubes: 1, pack: 12, source: "", variant: "", date: "2026-12-14", url: "" } },
+    Core, "2026-12-14");
+  assert.ok(easyBoosted.in.findIndex(x => x.ball.id === easyLast.ball.id) <
+    easyPool.in.findIndex(x => x.ball.id === easyLast.ball.id), "性价比优先时降价应提前");
 });
 
 test("极端温度与临界指导、湿度提示", () => {
@@ -283,4 +291,79 @@ test("决策卡版式与数据完整性（V3.9 理想版式）", () => {
   assert.ok(ui.includes("PRODUCT_IMAGES"));
   assert.ok(!ui.includes("暂无产品图") && !ui.includes("dc-art-ph") && !css.includes("dc-art-ph"));
   assert.ok(ui.includes('if (!img) return "";'));
+});
+
+test("偏好优先排序回归（V3.11）：打感/耐打先比档位，性价比才推低球费", () => {
+  const top3 = (use, care, budget) => Decision.rank(products,
+    Decision.scenario(use, 2, 4, 3, false, Core), care, budget, {}, Core, "2026-12-14")
+    .in.slice(0, 3).map(x => x.ball.model);
+  // 用户实测场景：日常训练 + 打感优先 + 预算不限，旧版首选训练球大师7号、备选 F9；
+  // 新版首选必须是打感最高档的主力/对抗款，训练定位低档球不得靠便宜反超
+  assert.deepEqual(top3("training", "flight", null), ["大师6号", "AS-9", "F6"]);
+  assert.deepEqual(top3("training", "durable", null), ["新碳音 NCS PRO", "黄超", "新碳音 NCS MAX"]);
+  assert.deepEqual(top3("training", "easy", null), ["新碳音 NCS PRO", "66号", "大师7号"]);
+  assert.deepEqual(top3("training", "balanced", null), ["F9", "新碳音 NCS PRO", "大师6号"]);
+  assert.deepEqual(top3("training", "flight", 120), ["F6", "C50", "新碳音 NCS PRO"]);
+  assert.deepEqual(top3("training", "durable", 100), ["新碳音 NCS PRO", "大师7号", "66号"]);
+  // 默认场景业余对抗六组合
+  assert.deepEqual(top3("duel", "flight", null), ["3号", "AS-05", "大师3号"]);
+  assert.deepEqual(top3("duel", "durable", null), ["红超", "新碳音 NCS PRO", "黄超"]);
+  assert.deepEqual(top3("duel", "easy", null), ["新碳音 NCS PRO", "F6", "大师6号"]);
+  assert.deepEqual(top3("duel", "balanced", null), ["红超", "大师6号", "AS-9"]);
+  assert.deepEqual(top3("duel", "flight", 120), ["F6", "C50", "新碳音 NCS PRO"]);
+  assert.deepEqual(top3("duel", "durable", 100), ["新碳音 NCS PRO", "66号", "G200"]);
+  // 字典序不变量：打感优先时档位严格不增，耐打优先同理（两场景全表）
+  for (const use of ["training", "duel", "match", "beginner"]) {
+    const scene = Decision.scenario(use, 2, 4, 3, false, Core);
+    const fly = Decision.rank(products, scene, "flight", null, {}, Core, "2026-12-14").in;
+    for (let i = 1; i < fly.length; i++) assert.ok(fly[i - 1].rec.fly >= fly[i].rec.fly);
+    const dur = Decision.rank(products, scene, "durable", null, {}, Core, "2026-12-14").in;
+    for (let i = 1; i < dur.length; i++) assert.ok(dur[i - 1].rec.dur >= dur[i].rec.dur);
+    // 预算不限时打感/耐打/均衡的性价比项恒为 0
+    for (const care of ["flight", "durable", "balanced"])
+      assert.ok(Decision.rank(products, scene, care, null, {}, Core, "2026-12-14")
+        .in.every(x => x.parts.value === 0));
+  }
+  // 首选打感为候选最高档且非训练定位（训练/对抗两场景）
+  for (const use of ["training", "duel"]) {
+    const first = Decision.rank(products, Decision.scenario(use, 2, 4, 3, false, Core),
+      "flight", null, {}, Core, "2026-12-14").in[0];
+    assert.ok(first.rec.fly >= 4 && first.ball.use !== "训练" && first.hero);
+  }
+});
+
+test("排序权重公开口径：预算权重、对数压缩、定位与主力信号幅度、理由对应偏好", () => {
+  assert.equal(Decision.budgetValueWeight(null), 0);
+  assert.equal(Decision.budgetValueWeight(200), 0);
+  assert.equal(Decision.budgetValueWeight(160), 1);
+  assert.equal(Decision.budgetValueWeight(120), 2);
+  assert.equal(Decision.budgetValueWeight(80), 3);
+  assert.equal(Decision.budgetValueWeight(75), 3);
+  // 对数压缩钳制 ±1.5，极端便宜不无限加分
+  assert.equal(Decision.logValue(0.01, 10), 1.5);
+  assert.equal(Decision.logValue(1000, 10), -1.5);
+  assert.equal(Decision.logValue(null, 10), 0);
+  assert.ok(Math.abs(Decision.logValue(5, 10) - 1) < 1e-9);
+  // 定位调整：打感/对抗场景训练降权、比赛升权；主力信号固定有限幅度
+  assert.equal(Decision.positionScore({ use: "训练" }, "flight", "training"), -2);
+  assert.equal(Decision.positionScore({ use: "比赛" }, "flight", "training"), 2);
+  assert.equal(Decision.positionScore({ use: "训练" }, "balanced", "duel"), -2);
+  assert.equal(Decision.positionScore({ use: "多球耐打" }, "durable", "training"), 1.5);
+  assert.equal(Decision.HERO_BONUS, 1.5);
+  assert.equal(Decision.RANK_WEIGHTS.easy.value, 10);
+  // 理由按偏好生成：打感优先先讲档位与定位，不以划算为首选理由
+  const scene = Decision.scenario("training", 2, 4, 3, false, Core);
+  const flightFirst = Decision.rank(products, scene, "flight", null, {}, Core, "2026-12-14").in[0];
+  assert.match(flightFirst.reason, /^打感 4\/5 档/);
+  assert.match(flightFirst.reason, /预算不限，不按便宜排序/);
+  assert.ok(!/划算|便宜/.test(flightFirst.reason.replace("不按便宜排序", "")));
+  const easyFirst = Decision.rank(products, scene, "easy", null, {}, Core, "2026-12-14").in[0];
+  assert.match(easyFirst.reason, /性价比指数/);
+  const durFirst = Decision.rank(products, scene, "durable", null, {}, Core, "2026-12-14").in[0];
+  assert.match(durFirst.reason, /^耐打 5\/5 档/);
+  assert.match(durFirst.reason, /跨材质不可直接比/); // 人造球耐打明示不可直接比
+  // 旧偏好键 easy 仍兼容，未知 care 回退均衡
+  assert.deepEqual(
+    Decision.rank(products, scene, "unknown-care", null, {}, Core, "2026-12-14").in.map(x => x.ball.id),
+    Decision.rank(products, scene, "balanced", null, {}, Core, "2026-12-14").in.map(x => x.ball.id));
 });

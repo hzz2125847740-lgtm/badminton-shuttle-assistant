@@ -266,6 +266,7 @@
         (role ? '<span class="badge role">' + role + '</span> ' : "") + escape(name(ball)) + " " + heroBadge(item) +
         '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div>' +
         '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' + scoreBars(item, item.hourMid) +
+        '<p class="meta">为什么排这里：' + escape(item.reason) + '</p>' +
         '<p class="meta">' + escape(rec.why) + '</p><p class="meta">不足：' + escape(rec.caveat) + '</p>' +
         (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + money(item.hourMid) + '（估算）</p>' : "") +
         '<details><summary>依据与分项</summary>' +
@@ -273,8 +274,10 @@
           " · " + item.offer.date + "核查 · 可信度" + item.offer.conf + "。" + item.offer.basis) + '</p>' : "") +
         (item.hero ? '<p class="meta">主力款销量信号：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
-        '<p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1].toFixed(1) + ' · 打感 ' + parts[2].toFixed(1) +
-        ' · 性价比 ' + parts[3].toFixed(1) + ' · 价格 ' + parts[4].toFixed(1) + '（主观分档）</p></details>' +
+        '<p class="meta">同档内分项：场景适配 ' + parts.scene.toFixed(1) + ' · 耐打 ' + parts.dur.toFixed(1) +
+        ' · 打感 ' + parts.fly.toFixed(1) + ' · 性价比 ' + parts.value.toFixed(1) +
+        ' · 定位与主力信号 ' + parts.position.toFixed(1) +
+        '。打感/耐打优先时先比档位，价格只在完全同分时作最后参考（主观分档）。</p></details>' +
         '<div class="actions"><button type="button" class="primary" data-open="' + ball.id + '">选这款</button>' +
         compareButton(ball.id) + '</div></article>';
     };
@@ -410,6 +413,9 @@
     const priceBig = !offer ? "价格待核实" : isQuote(current)
       ? displayPrice(offer.total / offer.tubes) : displayPrice(offer.total);
     const searchTerm = name(ball) + " " + speed.label.replace(/\s*\/\s*/g, " ");
+    const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
+    const rankReason = Decision.reasonFor(current, { care: $("care").value, budget,
+      hourMid, anchor: context ? Decision.heroAnchor(products, context) : null });
     $("purchase-result").innerHTML = '<article class="decision-card">' +
       '<header class="dc-head"><div class="dc-title"><p class="dc-eyebrow">你的推荐球款 ' + heroBadge(current) +
       '</p><h3>' + escape(name(ball)) + '</h3><p class="dc-scene">' + escape(scene) + '</p></div>' +
@@ -428,7 +434,8 @@
       (tubes ? tubes.first + " 筒" : "1 筒") + '</p><p class="dc-sub">试打后再补货' +
       (tubes ? " · 月均约 " + escape(range(tubes.monthly, count)) + " 筒" : "") + '</p></div></div>' +
       warnings.map(w => '<p class="notice">' + escape(w) + '</p>').join("") +
-      (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rec.why) +
+      (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rankReason) +
+        '</p><p>' + escape(rec.why) +
         '</p><p class="dc-caveat">不足：' + escape(rec.caveat) + '</p></div>' : "") +
       scoreBars(current, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) +
       '<details class="dc-evidence"><summary>查看推荐依据及价格来源</summary>' +

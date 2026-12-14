@@ -327,7 +327,7 @@ details[open] > summary { margin-bottom: 2px }
       <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
       <p><strong>经验评分。</strong> 四项：均衡 / 耐打 / 打感 / 性价比。耐打、打感是口碑分档（显示 x/5 档，无逐款实测来源，可信度低；尼龙/人造与羽毛球耐打跨材质不可直接比）；性价比是相对指数，以主力 15 款同一场景人均每小时球费中位数为 100，越省钱越高，含耗球估算、与耐打不独立；均衡按你的偏好加权合成，与单项重复、仅作快速参考。每张卡可点开「评分依据与可信度」。调研与定义见仓库 docs/METRICS.md。不是实验室实测，别当精确测量。</p>
       <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），价格类型、渠道与依据随卡展示，核查超过 45 天自动标过期。主力款按电商销量信号选定，证据见仓库 docs/HEROES.md。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
-      <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
+      <p><strong>推荐排序。</strong> 先看你最看重什么，再看别的：选「打感」就先按打感档位排，档位高的在前，便宜的训练球不会因为便宜排到前面；选「耐打」同理先按耐打档位排。同档位时再比场景适配（×3）、另一项分档（×1.5）、定位（打感优先或对抗/比赛场景时比赛定位 +2、对抗 +1.5、训练 −2、入门 −3；耐打优先时多球耐打 +1.5、对抗 +1、训练 +0.5）和主力款销量信号（固定 +1.5，只在同档内起作用）。选「性价比」时才按球费排：性价比项权重 10，按人均每小时球费与主力款中位数的比值取对数压缩，再加场景适配×1、耐打×1、打感×2。选「均衡」按场景适配×4 + 耐打×3 + 打感×3 + 定位与主力信号综合。预算不限时不奖励便宜（性价比权重为 0）；预算有限时性价比权重 = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧越看性价比（每筒 ¥160 时权重 1、¥120 时 2、¥80 时 3）。价格只在档位和综合分完全相同时作最后参考。用途和材质来自已有球库，目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/main/docs/ALGORITHM.md">算法依据（仓库）</a></p>
       <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
     </div>
   </section>
@@ -2411,33 +2411,114 @@ const Decision = (() => {
     };
   }
 
+  /* 推荐排序（V3.11，权重公开，依据页与 docs/ALGORITHM.md 同步）：
+     旧版把打感每档只算 5 分、价格惩罚最高差 18 分且性价比再叠一份，
+     便宜的训练球能反超打感高档款（日常训练+打感优先+预算不限时
+     首选训练定位的大师7号）。新版改为偏好优先：
+     - 打感优先：先按打感档位排（档位不同不比价格），同档再比
+       场景适配×3 + 耐打×1.5 + 定位调整 + 主力信号 1.5 + 性价比项。
+     - 耐打优先：先按耐打档位排，同档再比场景适配×3 + 打感×1.5
+       + 定位调整 + 主力信号 1.5 + 性价比项。
+     - 性价比优先：性价比项权重 10（对数压缩后的球费比），
+       再加场景适配×1 + 耐打×1 + 打感×2 + 定位调整 + 主力信号 1.5；
+       只有这种偏好允许低球费排第一。
+     - 均衡：场景适配×4 + 耐打×3 + 打感×3 + 定位调整 + 主力信号 1.5
+       + 性价比项，不再叠加绝对价格惩罚。
+     性价比项 = 权重 × log2(主力款球费中位数 ÷ 本款人均每小时球费)，
+     对数压缩并钳制在 ±1.5，避免极端便宜/极端贵主导排序；
+     与旧价格惩罚只算一份，不重复奖励便宜。
+     预算不限时性价比权重为 0（不奖励便宜）；预算有限时权重
+     = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧权重越高
+     （¥160→1、¥120→2、¥80→3）。性价比优先时权重恒为 10，
+     因为那是用户明确选的偏好，预算只做筛选。
+     定位调整：打感优先或对抗/比赛场景时，比赛定位 +2、对抗 +1.5、
+       训练 −2、入门 −3、多球耐打 −2；耐打优先时多球耐打 +1.5、
+       对抗 +1、训练 +0.5、比赛 +0.5、入门 −1；其余情况
+       比赛/对抗 +0.5、入门 −0.5、训练/多球耐打 0。
+     主力款（15 款销量信号）固定 +1.5，只在同档内起作用，
+     压不过明确偏好的档位差。价格只在档位与综合分完全相同时
+     作最后参考（便宜靠前），其余时候不参与排序。
+     care 的 easy 是旧版偏好的内部键（兼容旧偏好/链接），界面称「性价比」。 */
+  const RANK_WEIGHTS = {
+    flight: { primary: "fly", scene: 3, dur: 1.5, fly: 0 },
+    durable: { primary: "dur", scene: 3, dur: 0, fly: 1.5 },
+    easy: { primary: null, scene: 1, dur: 1, fly: 2, value: 10 },
+    balanced: { primary: null, scene: 4, dur: 3, fly: 3 }
+  };
+  const HERO_BONUS = 1.5;
+  function budgetValueWeight(budget) {
+    if (budget === null || budget === undefined || !Number.isFinite(Number(budget))) return 0;
+    return Math.min(3, Math.max(0, (200 - Number(budget)) / 40));
+  }
+  function positionScore(ball, care, use) {
+    const kind = ball?.use;
+    if (care === "flight" || use === "duel" || use === "match")
+      return { "比赛": 2, "对抗": 1.5, "训练": -2, "入门": -3, "多球耐打": -2 }[kind] ?? 0;
+    if (care === "durable")
+      return { "多球耐打": 1.5, "对抗": 1, "训练": 0.5, "比赛": 0.5, "入门": -1 }[kind] ?? 0;
+    return { "比赛": 0.5, "对抗": 0.5, "入门": -0.5 }[kind] ?? 0;
+  }
+  function logValue(hourMid, anchor) {
+    if (!Number.isFinite(hourMid) || hourMid <= 0 || !Number.isFinite(anchor) || anchor <= 0) return 0;
+    return Math.max(-1.5, Math.min(1.5, Math.log2(anchor / hourMid)));
+  }
+  function reasonFor(product, opts = {}) {
+    const { ball, rec } = product || {};
+    if (!ball || !rec) return "";
+    const care = owns(RANK_WEIGHTS, opts.care) ? opts.care : "balanced";
+    const hero = heroFor(product) ? " · 主力款（有销量信号）" : "";
+    const crossMat = ["尼龙", "人造"].includes(ball.mat)
+      ? "（" + ball.mat + "球耐打与羽毛球跨材质不可直接比）" : "";
+    const value = valueScore(opts.hourMid, opts.anchor);
+    if (care === "flight")
+      return "打感 " + rec.fly + "/5 档排在前面 · " + ball.use + "定位" + hero +
+        " · 耐打 " + rec.dur + "/5 档" +
+        (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算内再参考性价比");
+    if (care === "durable")
+      return "耐打 " + rec.dur + "/5 档排在前面" + crossMat + " · " + ball.use + "定位" + hero +
+        " · 打感 " + rec.fly + "/5 档" +
+        (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算内再参考性价比");
+    if (care === "easy")
+      return (value === null ? "性价比优先" : "性价比指数 " + value + "（主力款中位数=100）") +
+        (Number.isFinite(opts.hourMid) ? " · 人均每小时球费约 ¥" + opts.hourMid.toFixed(2) : "") +
+        " · 耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档" + hero;
+    return "均衡综合：场景适配、耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档与" +
+      ball.use + "定位一起算" + hero +
+      (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算越紧越看性价比");
+  }
   function rank(products, play, care, budget, quotes, core = Core, today = todayBeijing()) {
     const useIndex = core.USES[play.use].i;
-    /* care 的 easy 是旧版偏好的内部键（兼容旧偏好/链接），
-       界面已改称「性价比」，权重第三项即性价比权重。 */
-    const weights = {
-      balanced: [3, 3, 2, 1.4], durable: [5, 2, 1, 1], flight: [2, 5, 1, 1], easy: [2, 1, 5, 1]
-    };
-    const [dur, fly, valueW, priceW] = owns(weights, care) ? weights[care] : weights.balanced;
+    const key = owns(RANK_WEIGHTS, care) ? care : "balanced";
+    const w = RANK_WEIGHTS[key];
+    const valueW = key === "easy" ? w.value : budgetValueWeight(budget);
     const anchor = heroAnchor(products, play, core, today);
     const groups = { in: [], unknown: [], over: [] };
     for (const product of products) {
       const { ball, rec } = product;
-      if (!rec || rec.uses[useIndex] < 3 || (care === "flight" && rec.fly < 3)) continue;
+      if (!rec || rec.uses[useIndex] < 3 || (key === "flight" && rec.fly < 3)) continue;
       const quoteOffer = quotes[ball.id] || null;
       const offer = quoteOffer || reference(product, today);
       const est = estimate(ball, rec, play, core);
       const costs = offer && est ? cost(offer, est.used, play) : null;
       const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
-      const pricePart = hourMid === null ? 0 : -Math.min(18, hourMid * 1.6) * priceW;
-      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, Math.min(valueScore(hourMid, anchor) ?? 80, 120) / 24 * valueW, pricePart];
+      const hero = heroFor(product);
+      const parts = {
+        scene: rec.uses[useIndex] * w.scene,
+        dur: rec.dur * w.dur,
+        fly: rec.fly * w.fly,
+        value: valueW * logValue(hourMid, anchor),
+        position: positionScore(ball, key, play.use) + (hero ? HERO_BONUS : 0)
+      };
       const tube = perTube(offer);
       const group = !offer ? "unknown" : budget !== null && tube > budget ? "over" : "in";
-      groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0),
-        offer, isQuote: !!quoteOffer, perTube: tube, hourMid, hero: heroFor(product) });
+      groups[group].push({ ...product, parts,
+        score: Object.values(parts).reduce((a, b) => a + b, 0),
+        primary: w.primary ? rec[w.primary] : null,
+        reason: reasonFor(product, { care: key, budget, hourMid, anchor }),
+        offer, isQuote: !!quoteOffer, perTube: tube, hourMid, hero });
     }
     for (const list of Object.values(groups)) {
-      list.sort((a, b) => b.score - a.score ||
+      list.sort((a, b) => (b.primary ?? 0) - (a.primary ?? 0) || b.score - a.score ||
         (a.perTube ?? Infinity) - (b.perTube ?? Infinity) || a.ball.id - b.ball.id);
     }
     return groups;
@@ -2573,6 +2654,7 @@ const Decision = (() => {
   }
 
   return { number, quote, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
+    RANK_WEIGHTS, HERO_BONUS, budgetValueWeight, positionScore, logValue, reasonFor,
     readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics, heroAnchor, valueScore };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
@@ -2845,6 +2927,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         (role ? '<span class="badge role">' + role + '</span> ' : "") + escape(name(ball)) + " " + heroBadge(item) +
         '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div>' +
         '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' + scoreBars(item, item.hourMid) +
+        '<p class="meta">为什么排这里：' + escape(item.reason) + '</p>' +
         '<p class="meta">' + escape(rec.why) + '</p><p class="meta">不足：' + escape(rec.caveat) + '</p>' +
         (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + money(item.hourMid) + '（估算）</p>' : "") +
         '<details><summary>依据与分项</summary>' +
@@ -2852,8 +2935,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
           " · " + item.offer.date + "核查 · 可信度" + item.offer.conf + "。" + item.offer.basis) + '</p>' : "") +
         (item.hero ? '<p class="meta">主力款销量信号：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
-        '<p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1].toFixed(1) + ' · 打感 ' + parts[2].toFixed(1) +
-        ' · 性价比 ' + parts[3].toFixed(1) + ' · 价格 ' + parts[4].toFixed(1) + '（主观分档）</p></details>' +
+        '<p class="meta">同档内分项：场景适配 ' + parts.scene.toFixed(1) + ' · 耐打 ' + parts.dur.toFixed(1) +
+        ' · 打感 ' + parts.fly.toFixed(1) + ' · 性价比 ' + parts.value.toFixed(1) +
+        ' · 定位与主力信号 ' + parts.position.toFixed(1) +
+        '。打感/耐打优先时先比档位，价格只在完全同分时作最后参考（主观分档）。</p></details>' +
         '<div class="actions"><button type="button" class="primary" data-open="' + ball.id + '">选这款</button>' +
         compareButton(ball.id) + '</div></article>';
     };
@@ -2989,6 +3074,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     const priceBig = !offer ? "价格待核实" : isQuote(current)
       ? displayPrice(offer.total / offer.tubes) : displayPrice(offer.total);
     const searchTerm = name(ball) + " " + speed.label.replace(/\s*\/\s*/g, " ");
+    const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
+    const rankReason = Decision.reasonFor(current, { care: $("care").value, budget,
+      hourMid, anchor: context ? Decision.heroAnchor(products, context) : null });
     $("purchase-result").innerHTML = '<article class="decision-card">' +
       '<header class="dc-head"><div class="dc-title"><p class="dc-eyebrow">你的推荐球款 ' + heroBadge(current) +
       '</p><h3>' + escape(name(ball)) + '</h3><p class="dc-scene">' + escape(scene) + '</p></div>' +
@@ -3007,7 +3095,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       (tubes ? tubes.first + " 筒" : "1 筒") + '</p><p class="dc-sub">试打后再补货' +
       (tubes ? " · 月均约 " + escape(range(tubes.monthly, count)) + " 筒" : "") + '</p></div></div>' +
       warnings.map(w => '<p class="notice">' + escape(w) + '</p>').join("") +
-      (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rec.why) +
+      (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rankReason) +
+        '</p><p>' + escape(rec.why) +
         '</p><p class="dc-caveat">不足：' + escape(rec.caveat) + '</p></div>' : "") +
       scoreBars(current, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) +
       '<details class="dc-evidence"><summary>查看推荐依据及价格来源</summary>' +

@@ -130,33 +130,114 @@ const Decision = (() => {
     };
   }
 
+  /* 推荐排序（V3.11，权重公开，依据页与 docs/ALGORITHM.md 同步）：
+     旧版把打感每档只算 5 分、价格惩罚最高差 18 分且性价比再叠一份，
+     便宜的训练球能反超打感高档款（日常训练+打感优先+预算不限时
+     首选训练定位的大师7号）。新版改为偏好优先：
+     - 打感优先：先按打感档位排（档位不同不比价格），同档再比
+       场景适配×3 + 耐打×1.5 + 定位调整 + 主力信号 1.5 + 性价比项。
+     - 耐打优先：先按耐打档位排，同档再比场景适配×3 + 打感×1.5
+       + 定位调整 + 主力信号 1.5 + 性价比项。
+     - 性价比优先：性价比项权重 10（对数压缩后的球费比），
+       再加场景适配×1 + 耐打×1 + 打感×2 + 定位调整 + 主力信号 1.5；
+       只有这种偏好允许低球费排第一。
+     - 均衡：场景适配×4 + 耐打×3 + 打感×3 + 定位调整 + 主力信号 1.5
+       + 性价比项，不再叠加绝对价格惩罚。
+     性价比项 = 权重 × log2(主力款球费中位数 ÷ 本款人均每小时球费)，
+     对数压缩并钳制在 ±1.5，避免极端便宜/极端贵主导排序；
+     与旧价格惩罚只算一份，不重复奖励便宜。
+     预算不限时性价比权重为 0（不奖励便宜）；预算有限时权重
+     = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧权重越高
+     （¥160→1、¥120→2、¥80→3）。性价比优先时权重恒为 10，
+     因为那是用户明确选的偏好，预算只做筛选。
+     定位调整：打感优先或对抗/比赛场景时，比赛定位 +2、对抗 +1.5、
+       训练 −2、入门 −3、多球耐打 −2；耐打优先时多球耐打 +1.5、
+       对抗 +1、训练 +0.5、比赛 +0.5、入门 −1；其余情况
+       比赛/对抗 +0.5、入门 −0.5、训练/多球耐打 0。
+     主力款（15 款销量信号）固定 +1.5，只在同档内起作用，
+     压不过明确偏好的档位差。价格只在档位与综合分完全相同时
+     作最后参考（便宜靠前），其余时候不参与排序。
+     care 的 easy 是旧版偏好的内部键（兼容旧偏好/链接），界面称「性价比」。 */
+  const RANK_WEIGHTS = {
+    flight: { primary: "fly", scene: 3, dur: 1.5, fly: 0 },
+    durable: { primary: "dur", scene: 3, dur: 0, fly: 1.5 },
+    easy: { primary: null, scene: 1, dur: 1, fly: 2, value: 10 },
+    balanced: { primary: null, scene: 4, dur: 3, fly: 3 }
+  };
+  const HERO_BONUS = 1.5;
+  function budgetValueWeight(budget) {
+    if (budget === null || budget === undefined || !Number.isFinite(Number(budget))) return 0;
+    return Math.min(3, Math.max(0, (200 - Number(budget)) / 40));
+  }
+  function positionScore(ball, care, use) {
+    const kind = ball?.use;
+    if (care === "flight" || use === "duel" || use === "match")
+      return { "比赛": 2, "对抗": 1.5, "训练": -2, "入门": -3, "多球耐打": -2 }[kind] ?? 0;
+    if (care === "durable")
+      return { "多球耐打": 1.5, "对抗": 1, "训练": 0.5, "比赛": 0.5, "入门": -1 }[kind] ?? 0;
+    return { "比赛": 0.5, "对抗": 0.5, "入门": -0.5 }[kind] ?? 0;
+  }
+  function logValue(hourMid, anchor) {
+    if (!Number.isFinite(hourMid) || hourMid <= 0 || !Number.isFinite(anchor) || anchor <= 0) return 0;
+    return Math.max(-1.5, Math.min(1.5, Math.log2(anchor / hourMid)));
+  }
+  function reasonFor(product, opts = {}) {
+    const { ball, rec } = product || {};
+    if (!ball || !rec) return "";
+    const care = owns(RANK_WEIGHTS, opts.care) ? opts.care : "balanced";
+    const hero = heroFor(product) ? " · 主力款（有销量信号）" : "";
+    const crossMat = ["尼龙", "人造"].includes(ball.mat)
+      ? "（" + ball.mat + "球耐打与羽毛球跨材质不可直接比）" : "";
+    const value = valueScore(opts.hourMid, opts.anchor);
+    if (care === "flight")
+      return "打感 " + rec.fly + "/5 档排在前面 · " + ball.use + "定位" + hero +
+        " · 耐打 " + rec.dur + "/5 档" +
+        (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算内再参考性价比");
+    if (care === "durable")
+      return "耐打 " + rec.dur + "/5 档排在前面" + crossMat + " · " + ball.use + "定位" + hero +
+        " · 打感 " + rec.fly + "/5 档" +
+        (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算内再参考性价比");
+    if (care === "easy")
+      return (value === null ? "性价比优先" : "性价比指数 " + value + "（主力款中位数=100）") +
+        (Number.isFinite(opts.hourMid) ? " · 人均每小时球费约 ¥" + opts.hourMid.toFixed(2) : "") +
+        " · 耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档" + hero;
+    return "均衡综合：场景适配、耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档与" +
+      ball.use + "定位一起算" + hero +
+      (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算越紧越看性价比");
+  }
   function rank(products, play, care, budget, quotes, core = Core, today = todayBeijing()) {
     const useIndex = core.USES[play.use].i;
-    /* care 的 easy 是旧版偏好的内部键（兼容旧偏好/链接），
-       界面已改称「性价比」，权重第三项即性价比权重。 */
-    const weights = {
-      balanced: [3, 3, 2, 1.4], durable: [5, 2, 1, 1], flight: [2, 5, 1, 1], easy: [2, 1, 5, 1]
-    };
-    const [dur, fly, valueW, priceW] = owns(weights, care) ? weights[care] : weights.balanced;
+    const key = owns(RANK_WEIGHTS, care) ? care : "balanced";
+    const w = RANK_WEIGHTS[key];
+    const valueW = key === "easy" ? w.value : budgetValueWeight(budget);
     const anchor = heroAnchor(products, play, core, today);
     const groups = { in: [], unknown: [], over: [] };
     for (const product of products) {
       const { ball, rec } = product;
-      if (!rec || rec.uses[useIndex] < 3 || (care === "flight" && rec.fly < 3)) continue;
+      if (!rec || rec.uses[useIndex] < 3 || (key === "flight" && rec.fly < 3)) continue;
       const quoteOffer = quotes[ball.id] || null;
       const offer = quoteOffer || reference(product, today);
       const est = estimate(ball, rec, play, core);
       const costs = offer && est ? cost(offer, est.used, play) : null;
       const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
-      const pricePart = hourMid === null ? 0 : -Math.min(18, hourMid * 1.6) * priceW;
-      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, Math.min(valueScore(hourMid, anchor) ?? 80, 120) / 24 * valueW, pricePart];
+      const hero = heroFor(product);
+      const parts = {
+        scene: rec.uses[useIndex] * w.scene,
+        dur: rec.dur * w.dur,
+        fly: rec.fly * w.fly,
+        value: valueW * logValue(hourMid, anchor),
+        position: positionScore(ball, key, play.use) + (hero ? HERO_BONUS : 0)
+      };
       const tube = perTube(offer);
       const group = !offer ? "unknown" : budget !== null && tube > budget ? "over" : "in";
-      groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0),
-        offer, isQuote: !!quoteOffer, perTube: tube, hourMid, hero: heroFor(product) });
+      groups[group].push({ ...product, parts,
+        score: Object.values(parts).reduce((a, b) => a + b, 0),
+        primary: w.primary ? rec[w.primary] : null,
+        reason: reasonFor(product, { care: key, budget, hourMid, anchor }),
+        offer, isQuote: !!quoteOffer, perTube: tube, hourMid, hero });
     }
     for (const list of Object.values(groups)) {
-      list.sort((a, b) => b.score - a.score ||
+      list.sort((a, b) => (b.primary ?? 0) - (a.primary ?? 0) || b.score - a.score ||
         (a.perTube ?? Infinity) - (b.perTube ?? Infinity) || a.ball.id - b.ball.id);
     }
     return groups;
@@ -292,6 +373,7 @@ const Decision = (() => {
   }
 
   return { number, quote, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
+    RANK_WEIGHTS, HERO_BONUS, budgetValueWeight, positionScore, logValue, reasonFor,
     readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics, heroAnchor, valueScore };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
