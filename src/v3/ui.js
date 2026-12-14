@@ -342,7 +342,7 @@
         offer ? money(offer.total / offer.tubes) : "暂无", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无",
         used ? range(used, count) + " 只" + (est.graded ? "" : "（材质估算）") : "暂无",
         costs ? range(costs.hourly, money) : "暂无",
-        rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
+        rec ? "耐打 " + rec.dur + "/5 · 打感 " + rec.fly + "/5" : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
       ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
     const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "日期 / 自录渠道"];
