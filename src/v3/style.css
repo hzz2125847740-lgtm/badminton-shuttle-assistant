@@ -1,4 +1,4 @@
-/* 羽毛球选球助手 V4.0 整站视觉系统「C+ 羽毛工坊」
+/* 羽毛球选球助手 V4.0.1 整站视觉系统「C+ 羽毛工坊」（含移动端大数字布局防护）
    纸色底 / 墨蓝 / 印章红 / 标题宋体正文黑体；借 A 线条秩序与数据网格，借 B 大数字冲击。
    印章只给信任标记；深色只用于球速卡与分享卡；零外部依赖。 */
 :root {
@@ -11,6 +11,12 @@
   background: #e7ddc8; color: var(--ink);
 }
 * { box-sizing: border-box }
+html, body { max-width: 100%; overflow-x: clip }
+img, svg { max-width: 100% }
+p, h1, h2, h3, h4, li, dd, dt, summary, label, code { overflow-wrap: break-word }
+.speedrow > *, .sharecard .row > *, .listitem > *, .dc-head > *, .secthead > *,
+.budget-head > *, .score-head > *, .mast-inner > *, .menu nav a > *,
+.launcher > *, .pick-tools > *, .city-results button > * { min-width: 0 }
 [hidden] { display: none !important }
 body { margin: 0; line-height: 1.55; -webkit-font-smoothing: antialiased;
   background: #e7ddc8; }
@@ -51,7 +57,7 @@ h1:focus, h2:focus { outline: none }
   padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,253,246,.7);
   font-size: .86rem; font-weight: 750; color: var(--navy); cursor: pointer }
 .menu > summary::-webkit-details-marker { display: none }
-.menu nav { position: absolute; right: 0; top: calc(100% + 8px); width: 230px; padding: 8px;
+.menu nav { position: absolute; right: 0; top: calc(100% + 8px); width: min(230px, calc(100vw - 28px)); padding: 8px;
   background: var(--paper2); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow);
   display: grid; z-index: 6 }
 .menu nav a { display: flex; justify-content: space-between; align-items: center; min-height: 48px;
@@ -80,13 +86,17 @@ main section { padding: 26px 0 max(34px, env(safe-area-inset-bottom)); animation
 .speedcard { margin: 22px 0; padding: 20px; background: var(--paper2); border: 1px solid var(--line);
   border-radius: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden }
 .speedcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--red) }
-.speedrow { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px }
-.speedcard .where { margin: 10px 0 4px; font-weight: 850; font-size: 1.05rem }
-.bignum { font-size: clamp(4rem, 20vw, 5.5rem); line-height: .92; font-weight: 900;
-  letter-spacing: -.045em; color: var(--navy); white-space: nowrap }
+.speedrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px }
+.speed-info { min-width: 0 }
+.speedcard .where { margin: 10px 0 4px; font-weight: 850; font-size: 1.05rem; line-height: 1.45 }
+.bignum { font-size: clamp(3.2rem, 16vw, 4.8rem); line-height: .95; font-weight: 900;
+  letter-spacing: -.045em; color: var(--navy); white-space: nowrap; max-width: 100% }
+@media (min-width: 560px) {
+  .speedrow { grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 18px }
+}
 .bignum small { font-size: 1.15rem; letter-spacing: 0; color: var(--red); font-weight: 900 }
 .launchers { display: grid; gap: 11px }
-.launcher { display: grid; grid-template-columns: 45px 1fr 14px; gap: 13px; align-items: center; min-height: 78px;
+.launcher { display: grid; grid-template-columns: 45px minmax(0, 1fr) 14px; gap: 13px; align-items: center; min-height: 78px;
   text-decoration: none; background: var(--paper2); border: 1px solid var(--line); color: var(--ink);
   border-radius: 18px; padding: 14px 16px; transition: transform .15s }
 .launcher:active { transform: scale(.99) }
@@ -170,7 +180,7 @@ button[aria-pressed="true"] { color: var(--navy); border-color: var(--navy); bac
 .result .meta { color: rgba(246,240,226,.75) }
 .result a { color: #e8a08d; font-weight: 700; display: inline-flex; width: fit-content;
   align-items: center; min-height: 44px }
-.result-value { color: var(--paper); font-size: clamp(2.6rem, 13vw, 4rem); line-height: 1.05;
+.result-value { color: var(--paper); font-size: clamp(2.1rem, 10.5vw, 3.6rem); max-width: 100%; overflow-wrap: anywhere; line-height: 1.05;
   font-weight: 900; letter-spacing: -.04em }
 .notice { border-left: 3px solid var(--red); background: rgba(255,253,246,.75); color: #6e3a2a;
   padding: 10px 14px; border-radius: 0 12px 12px 0; font-size: .9rem; line-height: 1.7; margin-block: 10px }
@@ -222,7 +232,7 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin: 14px 0 8px }
 .score-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px;
   font-size: .86rem; font-weight: 800; white-space: nowrap }
-.score-num { font-size: 1.55rem; font-weight: 900; color: var(--navy); letter-spacing: -.02em; line-height: 1 }
+.score-num { font-size: clamp(1.25rem, 6vw, 1.55rem); font-weight: 900; color: var(--navy); letter-spacing: -.02em; line-height: 1 }
 .score-bar { height: 7px; border-radius: 99px; background: #eadfc6; overflow: hidden; margin-top: 7px }
 .score-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--navy), var(--red));
   transform-origin: left; animation: grow .7s cubic-bezier(.2,.8,.2,1) }
@@ -235,7 +245,7 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .budget-box { display: grid; gap: 5px; border-top: 1px dashed #cfc0a2; padding-top: 16px }
 .budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
 .budget-head span { font-size: .95rem; font-weight: 850; color: var(--navy) }
-#budget-display { font-size: 1.9rem; font-weight: 900; color: var(--navy); letter-spacing: -.02em }
+#budget-display { font-size: clamp(1.45rem, 7vw, 1.9rem); white-space: nowrap; font-weight: 900; color: var(--navy); letter-spacing: -.02em }
 #budget-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 48px; min-height: 48px;
   border: 0; padding: 0; background: transparent; cursor: pointer }
 #budget-slider::-webkit-slider-runnable-track { height: 8px; border-radius: 999px;
@@ -271,9 +281,9 @@ details.panel > summary, details.card > summary { list-style-position: outside }
   margin-top: 22px }
 .dc-grid > div { background: var(--paper2); padding: 18px; min-width: 0 }
 .dc-label { color: var(--muted); font-size: .8rem; font-weight: 650; margin-bottom: 7px }
-.dc-speed { color: var(--red); font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -.03em }
-.dc-price { color: var(--navy); font-size: 2.6rem; font-weight: 900; line-height: 1; letter-spacing: -.03em }
-.dc-num { color: var(--navy); font-size: 1.6rem; font-weight: 900; line-height: 1.2; letter-spacing: -.02em }
+.dc-speed { color: var(--red); font-size: clamp(1.85rem, 8.5vw, 2.6rem); overflow-wrap: anywhere; font-weight: 900; line-height: 1; letter-spacing: -.03em }
+.dc-price { color: var(--navy); font-size: clamp(1.85rem, 8.5vw, 2.6rem); overflow-wrap: anywhere; font-weight: 900; line-height: 1; letter-spacing: -.03em }
+.dc-num { color: var(--navy); font-size: clamp(1.3rem, 6vw, 1.6rem); overflow-wrap: anywhere; font-weight: 900; line-height: 1.2; letter-spacing: -.02em }
 .dc-sub { color: var(--muted); font-size: .83rem; margin-top: 7px; line-height: 1.6 }
 .dc-why { margin-top: 22px }
 .dc-why h4 { margin: 0 0 8px; font-family: var(--serif); font-size: 1.2rem }
@@ -302,10 +312,13 @@ details.panel > summary, details.card > summary { list-style-position: outside }
   background: radial-gradient(420px 220px at 90% -10%, rgba(179,64,42,.55), transparent 60%),
     linear-gradient(145deg, #1d2c3f, var(--navy)) }
 .sharecard .eyebrow { color: #e8a08d }
-.sharecard .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; margin-top: 12px }
+.sharecard .row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 12px }
+@media (min-width: 560px) {
+  .sharecard .row { grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 18px }
+}
 .sharecard .model { font-family: var(--serif); font-size: 1.5rem; font-weight: 900; line-height: 1.3 }
 .sharecard .sub { color: rgba(246,240,226,.75); font-size: .88rem; line-height: 1.7; margin-top: 6px }
-.sharecard .bignum { color: var(--paper); font-size: clamp(3.2rem, 16vw, 4.5rem) }
+.sharecard .bignum { color: var(--paper); font-size: clamp(2.7rem, 13vw, 4.2rem) }
 .sharecard .bignum small { color: #e8a08d }
 
 /* 对比页：纵向逐款卡片，桌面三列 */
@@ -343,7 +356,7 @@ details.panel > summary, details.card > summary { list-style-position: outside }
   .panel, .card { padding: 16px }
   .decision-card { padding: 18px 16px 14px }
   .dc-art { flex-basis: 68px; width: 68px; height: 88px }
-  .dc-speed, .dc-price { font-size: 2.1rem }
+  .dc-speed, .dc-price { font-size: clamp(1.7rem, 8.5vw, 2.1rem) }
   .dc-grid > div { padding: 14px }
   .chips { gap: 5px }
   .chips button { padding-inline: 8px }

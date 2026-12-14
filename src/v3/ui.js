@@ -486,7 +486,7 @@
       '<p class="sub">' + escape(place) + " · " + (isQuote(current) ? "实付 " : "参考价 ") +
       escape(priceBig) + "/筒" + (costs ? "<br>人均每小时约 " +
         escape(range(costs.hourly, v => "¥" + Number(v.toFixed(1)))) : "") + '</p></div>' +
-      '<div class="bignum num">' + escape(speed.label.replace(/[^0-9]/g, "") || "—") +
+      '<div class="bignum num">' + escape(speed.label.replace(/\s*\/\s*/g, "/").replace(/\s*速$/, "") || "—") +
       "<small> 速</small></div></div></div>" +
       '<div class="dc-secondary"><a class="button" href="#picks">更换推荐</a>' +
       '<button type="button" data-share="text">分享方案</button>' +

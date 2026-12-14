@@ -395,3 +395,23 @@ test("全站视觉系统 C+ 羽毛工坊（V4.0）：页面齐全、统一语言
   // 移动端：无宽表格、对比纵向卡片、窄屏断点
   assert.ok(!ui.includes("<table") && css.includes("@media (max-width: 370px)"));
 });
+
+test("移动端大数字布局防护（V4.0.1）：双档球速不挤压信息区、不溢出", () => {
+  const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  // 首页球速卡：信息区独立容器，移动端上下布局，宽屏才分栏且信息区有最小宽
+  assert.ok(tpl.includes('class="speed-info"'));
+  assert.ok(css.includes(".speedrow { display: grid; grid-template-columns: minmax(0, 1fr)"));
+  assert.ok(css.includes("grid-template-columns: minmax(180px, 1fr) auto"));
+  assert.ok(!css.includes("clamp(4rem, 20vw, 5.5rem)"), "旧超大字号不得回归");
+  // 大数字一律 clamp 屏宽适配 + max-width，不溢出卡片
+  for (const token of ["clamp(3.2rem, 16vw, 4.8rem)", "clamp(2.1rem, 10.5vw, 3.6rem)",
+    "clamp(1.85rem, 8.5vw, 2.6rem)", "clamp(2.7rem, 13vw, 4.2rem)",
+    "overflow-x: clip", "min-width: 0", "overflow-wrap: break-word"])
+    assert.ok(css.includes(token), token);
+  // 分享卡同样上下布局，且双档标签保留斜杠（不得变成 7677）
+  assert.ok(css.includes(".sharecard .row { display: grid; grid-template-columns: minmax(0, 1fr)"));
+  assert.ok(!ui.includes('replace(/[^0-9]/g, "")'), "分享卡不得剥掉球速斜杠");
+  assert.ok(ui.includes('replace(/\\s*\\/\\s*/g, "/")'));
+});
