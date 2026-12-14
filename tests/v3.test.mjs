@@ -181,3 +181,9 @@ test("经验评分：四项整数分、性价比随球费单调、无记录不�
   assert.equal(Decision.metrics(priced[0], null)[2].score, null);
   assert.equal(Decision.metrics(products.find(p => !p.rec), 8), null);
 });
+
+test("全部源码脚本语法合法（防文案替换破坏引号）", async () => {
+  const { Script } = await import("node:vm");
+  for (const f of ["src/data.js", "src/core.js", "src/v3/heroes.js", "src/v3/model.js", "src/v3/ui.js"])
+    new Script(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
+});

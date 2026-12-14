@@ -55,7 +55,7 @@
   function cityNote(city) {
     $("city-note").textContent = city
       ? city[0] + "（" + city[4] + "）海拔约 " + city[1] + " 米，已填入下方，可再改。"
-      : "已收录全国 " + cities.length + " 个城市。找不到就选邻近城市，或直接在下面填海拔。";
+      : "已收录 " + cities.length + " 个城市（含常去的国外城市）。找不到就选邻近城市，或直接在下面填海拔。";
   }
   function selectCity(name, announce = true) {
     const city = cityByName.get(name);
@@ -349,10 +349,10 @@
       { hours: context.hours, players: context.people, singles: context.singles }) : null;
     const warnings = [];
     if (quote && rec && quote.pack !== rec.pack)
-      warnings.push(你填的每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
+      warnings.push("你填的每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
     const variantNum = quote?.variant.match(/\d{2}/)?.[0];
     if (variantNum && speed.label.includes("速") && !speed.label.includes(variantNum))
-      warnings.push(你填的规格是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
+      warnings.push("你填的规格是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
     if (quote && Decision.daysBetween(quote.date, Decision.todayBeijing()) >= 30)
       warnings.push("你填的价格已经超过 30 天了，建议再看一眼现在的价格。");
     if (offer && !quote && offer.expired)
