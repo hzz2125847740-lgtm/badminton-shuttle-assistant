@@ -2743,7 +2743,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
       '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
       '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
-      '<p class="scores-note">经验评分（均衡=耐打35%+打感35%+性价比30%，非实验室实测）· <a href="#sources">依据</a></p>';
+      '<p class="scores-note">经验评分（均衡=耐打35%+打感35%+性价比30%，性价比缺失时耐打/打感各50%，非实验室实测）· <a href="#sources">依据</a></p>';
   }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
