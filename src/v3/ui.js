@@ -31,7 +31,7 @@
       if (previous && typeof previous === "object" && !Array.isArray(previous)) legacy = previous;
     } catch {}
   }
-  const fieldIds = ["temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used", "mode", "pref", "hum"];
+  const fieldIds = ["city", "temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used", "mode", "pref", "hum"];
 
   $("speed-model").insertAdjacentHTML("beforeend", options);
   $("purchase-model").insertAdjacentHTML("beforeend", options);
@@ -42,8 +42,45 @@
       '<button type="button" data-choice="' + id + '" data-value="' + key + '">' + escape(label) + '</button>').join("");
   }
   const cities = DATA.cities.flatMap(([, entries]) => entries);
-  $("city").insertAdjacentHTML("beforeend", cities.map(([city, altitude], i) =>
-    '<option value="' + i + '">' + escape(city) + ' · 约 ' + altitude + ' 米</option>').join(""));
+  const cityByName = new Map(cities.map(city => [city[0], city]));
+  let recentCities = Array.isArray(saved.recentCities)
+    ? [...new Set(saved.recentCities.filter(name => cityByName.has(name)))].slice(0, 4) : [];
+  function renderCityQuick() {
+    const quick = [...new Set([...recentCities, "广州", "深圳", "北京", "上海", "成都", "杭州", "武汉", "西安"])]
+      .filter(name => cityByName.has(name)).slice(0, 8);
+    $("city-quick").innerHTML = quick.map(name =>
+      '<button type="button" data-city="' + escape(name) + '" aria-pressed="' +
+      String($("city").value === name) + '">' + escape(name) + '</button>').join("");
+  }
+  function cityNote(city) {
+    $("city-note").textContent = city
+      ? city[0] + "（" + city[4] + "）海拔约 " + city[1] + " 米，已填入下方，可再改。"
+      : "已收录全国 " + cities.length + " 个城市。找不到就选邻近城市，或直接在下面填海拔。";
+  }
+  function selectCity(name, announce = true) {
+    const city = cityByName.get(name);
+    if (!city) return;
+    $("city").value = city[0];
+    $("city-search").value = city[0];
+    $("alt").value = city[1];
+    $("city-results").hidden = true;
+    recentCities = [city[0], ...recentCities.filter(item => item !== city[0])].slice(0, 4);
+    renderCityQuick();
+    cityNote(city);
+    if (announce) updateSpeed();
+  }
+  function renderCityResults() {
+    const query = $("city-search").value.trim();
+    const box = $("city-results");
+    if (!query || query === $("city").value) { box.hidden = true; box.innerHTML = ""; return; }
+    const found = Decision.searchCities(cities, query);
+    box.innerHTML = found.length ? found.map(city =>
+      '<button type="button" role="option" data-city="' + escape(city[0]) + '"><span>' +
+      escape(city[0]) + ' · ' + escape(city[4]) + '</span><span class="city-alt">约 ' + city[1] + ' 米</span></button>').join("")
+      : '<p class="city-empty">没找到「' + escape(query) + '」。试试拼音或首字母，或选邻近城市、直接填海拔。</p>';
+    box.hidden = false;
+  }
+  renderCityQuick();
 
   function restore(id, value) {
     const field = $(id);
@@ -93,6 +130,11 @@
     }
   }
 
+  if (cityByName.has($("city").value)) {
+    $("city-search").value = $("city").value;
+    cityNote(cityByName.get($("city").value));
+    renderCityQuick();
+  } else $("city").value = "";
   const pick = () => byId.get(selected);
   const play = () => Decision.scenario($("use").value, $("hours").value, $("people").value,
     $("sessions").value, $("format").value === "singles");
@@ -101,7 +143,7 @@
   function persist() {
     try {
       for (const id of fieldIds) if ($(id).validity.valid) lastValid[id] = $(id).value;
-      localStorage.setItem(settingsKey, JSON.stringify({ fields: { ...lastValid }, comparisons, selected, speedModel: $("speed-model").value, quotes }));
+      localStorage.setItem(settingsKey, JSON.stringify({ fields: { ...lastValid }, comparisons, selected, speedModel: $("speed-model").value, quotes, recentCities }));
       return true;
     } catch { return false; }
   }
@@ -505,12 +547,26 @@
     $("speed-model").value = "";
     updateSpeed();
   });
-  $("city").addEventListener("change", () => {
-    if ($("city").value !== "") $("alt").value = cities[Number($("city").value)][1];
-    updateSpeed();
+  $("city-search").addEventListener("input", () => {
+    if ($("city-search").value.trim() !== $("city").value) {
+      $("city").value = "";
+      renderCityQuick();
+      cityNote(null);
+    }
+    renderCityResults();
+  });
+  $("city-search").addEventListener("focus", renderCityResults);
+  document.addEventListener("click", e => {
+    const button = e.target.closest?.("[data-city]");
+    if (button) selectCity(button.dataset.city);
+    else if (!e.target.closest?.(".city-picker")) $("city-results").hidden = true;
   });
   for (const id of ["temp", "alt"]) $(id).addEventListener("input", () => {
-    if (id === "alt") $("city").value = "";
+    if (id === "alt" && $("city").value) {
+      $("city").value = "";
+      renderCityQuick();
+      $("city-note").textContent = "已按自填海拔计算。想换城市就在上面搜索。";
+    }
     updateSpeed();
   });
   for (const id of ["mode", "pref", "hum"]) $(id).addEventListener("input", updateSpeed);

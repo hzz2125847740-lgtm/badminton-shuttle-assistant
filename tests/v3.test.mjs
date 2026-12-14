@@ -138,3 +138,29 @@ test("构建不重写归档、主产物零外部依赖", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.ok(!/<(script|link|img)[^>]+(src|href)="https?:\/\//.test(html));
 });
+
+test("城市搜索：中文/拼音/首字母/省份/无结果", () => {
+  const cities = sandbox.DATA.cities.flatMap(([, entries]) => entries);
+  assert.ok(cities.length >= 300);
+  assert.equal(Decision.searchCities(cities, "广州")[0][0], "广州");
+  assert.equal(Decision.searchCities(cities, "guangzhou")[0][0], "广州");
+  assert.equal(Decision.searchCities(cities, "gz")[0][0], "广州");
+  assert.equal(Decision.searchCities(cities, "shunde")[0][0], "顺德");
+  assert.equal(Decision.searchCities(cities, "中山")[0][0], "中山");
+  assert.ok(Decision.searchCities(cities, "广东").length > 0);
+  assert.ok(Decision.searchCities(cities, "guangdong").length > 0);
+  assert.deepEqual(Decision.searchCities(cities, "不存在的城市xyz"), []);
+  assert.deepEqual(Decision.searchCities(cities, ""), []);
+  for (const [, alt] of cities) assert.ok(Number.isFinite(alt) && alt >= 0 && alt <= 5000);
+  const names = cities.map(c => c[0]);
+  assert.equal(new Set(names).size, names.length);
+});
+
+test("旧分享状态无 city 字段仍可恢复海拔，新状态含 city", () => {
+  const old = Decision.encodeState({ v: 32, selected: "1", fields: { temp: "18", alt: "1895" } });
+  const read = Decision.readLegacy("#purchase?s=" + old);
+  assert.equal(read.fields.alt, "1895");
+  assert.equal(read.fields.city, undefined);
+  const fresh = Decision.encodeState({ v: 32, selected: "1", fields: { city: "昆明", alt: "1895" } });
+  assert.equal(Decision.readLegacy("#purchase?s=" + fresh).fields.city, "昆明");
+});

@@ -13,7 +13,7 @@ test("数据完整性：球库/推荐/城市", () => {
   assert.ok(DATA.balls.length >= 90);
   assert.ok(DATA.recs.length >= 30);
   const cityCount = DATA.cities.reduce((n, g) => n + g[1].length, 0);
-  assert.equal(cityCount, 62);
+  assert.ok(cityCount >= 300, `城市覆盖 ${cityCount}`);
   const ids = new Set(DATA.balls.map((b) => b.id));
   assert.equal(ids.size, DATA.balls.length);
   for (const r of DATA.recs) {

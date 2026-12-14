@@ -31,7 +31,13 @@
     <div id="quick-conditions">
       <form id="speed-form" class="panel fields">
         <label>球筒标法<select id="system"><option value="metric">数字速号（如 77）</option><option value="yonex">尤尼克斯 1–5 号</option><option value="nylon">尼龙盖色</option><option value="smf">慢 / 中 / 快</option><option value="old">旧标 · 如 50</option></select></label>
-        <label class="wide">球馆所在城市<select id="city"><option value="">自填海拔</option></select></label>
+        <div class="wide city-picker">
+          <label>球馆所在城市<input id="city-search" type="search" maxlength="30" autocomplete="off" placeholder="搜城市：广州 / guangzhou / gz"></label>
+          <input id="city" type="hidden" value="">
+          <div class="chips" id="city-quick" aria-label="常用城市"></div>
+          <div id="city-results" class="city-results" role="listbox" aria-label="城市搜索结果" hidden></div>
+          <p class="muted" id="city-note">已收录全国 378 个城市。找不到就选邻近城市，或直接在下面填海拔。</p>
+        </div>
         <label>馆内温度（°C）<input id="temp" type="number" min="-10" max="45" step="0.1" required value="18"></label>
         <label>球馆海拔（米）<input id="alt" type="number" min="0" max="5000" step="1" required value="0"></label>
         <div class="wide chips" id="temp-presets" aria-label="常见馆温">

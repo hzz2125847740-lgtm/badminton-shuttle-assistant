@@ -164,7 +164,34 @@ const Decision = (() => {
     for (const b of bytes) bin += String.fromCharCode(b);
     return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
+  /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
+     [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
+  function searchCities(cities, query, limit = 12) {
+    const q = String(query ?? "").trim().toLowerCase().replace(/\s+/g, "");
+    if (!q || !Array.isArray(cities)) return [];
+    const scored = [];
+    for (const city of cities) {
+      if (!Array.isArray(city)) continue;
+      const [name, , pinyin = "", initials = "", region = "", extra = ""] = city;
+      const py = String(pinyin).toLowerCase().replace(/\s+/g, "");
+      let score = -1;
+      if (name === q) score = 0;
+      else if (name.startsWith(q)) score = 1;
+      else if (py.startsWith(q) || initials === q) score = 2;
+      else if (initials.startsWith(q)) score = 3;
+      else if (name.includes(q)) score = 4;
+      else if (py.includes(q)) score = 5;
+      else if (region.includes(q) || String(extra).toLowerCase().replace(/\s+/g, "").includes(q)) score = 6;
+      if (score >= 0) scored.push([score, city]);
+    }
+    const popular = ["广州", "深圳", "北京", "上海", "成都", "杭州", "武汉", "西安", "重庆", "南京", "苏州", "天津", "长沙", "郑州", "东莞", "佛山", "中山", "顺德"];
+    const rank = city => { const i = popular.indexOf(city[0]); return i < 0 ? popular.length : i; };
+    return scored.sort((a, b) => a[0] - b[0] || rank(a[1]) - rank(b[1]) ||
+      String(a[1][2]).localeCompare(String(b[1][2])))
+      .slice(0, limit).map(([, city]) => city);
+  }
+
   return { number, quote, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
-    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS };
+    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;

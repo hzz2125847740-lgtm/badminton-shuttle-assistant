@@ -116,3 +116,11 @@ td button { margin-bottom: 4px }
 .badge.hero { background: #f3e9c8; color: #6e5a14 }
 .badge.role { background: #103c30; color: #cef2af }
 .result .badge.hero { background: #bcebc9; color: #133d30 }
+.city-picker { display: grid; gap: 7px }
+.city-picker .muted { margin: 0; font-size: .8rem }
+.city-results { display: grid; border: 1px solid #b9c9bd; border-radius: 12px; overflow: hidden; background: white }
+.city-results button { justify-content: space-between; border: 0; border-radius: 0; min-height: 48px; text-align: left; font-weight: 600 }
+.city-results button + button { border-top: 1px solid var(--line) }
+.city-results .city-alt { color: var(--muted, #5b6b60); font-size: .82rem; font-weight: 500; white-space: nowrap }
+.city-results .city-empty { padding: 12px; font-size: .88rem; color: #5b6b60 }
+#city-quick button[aria-pressed="true"] { color: var(--green); border-color: #357a55; background: var(--pressed) }
