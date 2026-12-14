@@ -34,6 +34,25 @@ const Decision = (() => {
     return data.balls.map(ball => ({ ball, rec: records.get(ball.brand.split(" ")[0] + "|" + ball.model) }));
   }
 
+  // Explicit single-tube amounts supported by the inherited case notes.
+  // These historical observations are not current quotes and do not imply stock.
+  const referencePrices = {
+    "尤尼克斯|Mavis 600": 75, "尤尼克斯|AS-30": 238,
+    "威肯|黑威肯": 77, "威肯|红威肯": 125, "威肯|粉威肯": 87.49, "威肯|黄威肯": 82.7,
+    "胜利|金黄3号 GD3": 102, "胜利|大师7号": 101, "胜利|大师6号": 142,
+    "胜利|新碳音 NCS PRO": 95, "胜利|新碳音 NCS MAX": 139,
+    "亚狮龙|7号": 125, "亚狮龙|5号": 129, "亚狮龙|3号": 161, "亚狮龙|Ultimate": 210,
+    "翎美|F9": 100.9, "翎美|F7": 109.9, "翎美|F6": 117, "翎美|F8": 109.3,
+    "超牌|黄超": 125.9, "超牌|红超": 196,
+    "李宁|G200": 95, "李宁|G300": 136, "李宁|G600": 206, "李宁|C50": 118
+  };
+  function reference(product) {
+    const rec = product?.rec;
+    const total = rec && referencePrices[rec.brand + "|" + rec.model];
+    if (!total) return null;
+    return { total, tubes: 1, pack: rec.pack, date: rec.checked, source: rec.source, basis: rec.basis };
+  }
+
   const publishedRanges = {
     "Mavis 350": { system: "nylon", ranges: [[0, 22, 33], [1, 12, 23], [2, 0, 13]] },
     "AS-10": { system: "yonex", ranges: [[1, 33, Infinity], [2, 27, 33], [3, 22, 28], [4, 17, 23], [5, -Infinity, 18]] }
@@ -110,6 +129,6 @@ const Decision = (() => {
     } catch { return null; }
   }
 
-  return { number, quote, catalogue, speed, scenario, estimate, cost, rank, readLegacy };
+  return { number, quote, catalogue, reference, speed, scenario, estimate, cost, rank, readLegacy };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;

@@ -9,6 +9,7 @@
   const name = ball => ball.brand.split(" ")[0] + " " + ball.model;
   const options = products.map(({ ball }) => '<option value="' + ball.id + '">' + escape(name(ball)) + '</option>').join("");
   const money = value => "¥" + value.toFixed(2);
+  const displayPrice = value => Number.isInteger(value) ? "¥" + value : money(value);
   const range = (values, format) => values[0] === values[1] ? format(values[0]) : values.map(format).join("–");
   const count = value => String(Number(value.toFixed(2)));
   const settingsKey = "shuttle-assistant-v3";
@@ -30,13 +31,17 @@
       if (previous && typeof previous === "object" && !Array.isArray(previous)) legacy = previous;
     } catch {}
   }
-  const fieldIds = ["temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used"];
+  const fieldIds = ["temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used", "cost-price", "cost-pack"];
 
+  $("cost-model").insertAdjacentHTML("beforeend", options);
   $("speed-model").insertAdjacentHTML("beforeend", options);
   $("purchase-model").insertAdjacentHTML("beforeend", options);
-  $("use").innerHTML = Object.entries(Core.USES).map(([key, use]) =>
-    '<option value="' + key + '">' + escape(use.label) + '</option>').join("");
-  $("use").value = "duel";
+  const cares = { balanced: "均衡", durable: "耐打", flight: "飞行", easy: "省心" };
+  const uses = Object.fromEntries(Object.entries(Core.USES).map(([key, item]) => [key, item.label]));
+  for (const [id, choices] of [["use", uses], ["care", cares]]) {
+    $(id + "-options").innerHTML = Object.entries(choices).map(([key, label]) =>
+      '<button type="button" data-choice="' + id + '" data-value="' + key + '">' + escape(label) + '</button>').join("");
+  }
   const cities = DATA.cities.flatMap(([, entries]) => entries);
   $("city").insertAdjacentHTML("beforeend", cities.map(([city, altitude], i) =>
     '<option value="' + i + '">' + escape(city) + ' · 约 ' + altitude + ' 米</option>').join(""));
@@ -44,11 +49,16 @@
   function restore(id, value) {
     const field = $(id);
     if (typeof value !== "string" && typeof value !== "number") return;
+    if ((id === "use" && !Object.hasOwn(uses, value)) || (id === "care" && !Object.hasOwn(cares, value))) return;
     const previous = field.value;
     field.value = value;
     if (!field.validity.valid || (field.tagName === "SELECT" && !field.value)) field.value = previous;
   }
   for (const id of fieldIds) restore(id, saved.fields?.[id]);
+  for (const [id, values] of [["use", uses], ["care", cares]]) {
+    if (!Object.hasOwn(values, $(id).value)) $(id).value = id === "use" ? "duel" : "balanced";
+  }
+  if (byId.has(String(saved.costId ?? saved.selected))) $("cost-model").value = String(saved.costId ?? saved.selected);
   if (byId.has(String(saved.speedModel))) $("speed-model").value = String(saved.speedModel);
 
   if (legacy) {
@@ -83,11 +93,21 @@
   function persist() {
     try {
       const fields = Object.fromEntries(fieldIds.filter(id => $(id).validity.valid).map(id => [id, $(id).value]));
-      localStorage.setItem(settingsKey, JSON.stringify({ fields, comparisons, selected, speedModel: $("speed-model").value, quotes }));
+      localStorage.setItem(settingsKey, JSON.stringify({ fields, comparisons, selected, costId: $("cost-model").value, speedModel: $("speed-model").value, quotes }));
       return true;
     } catch { return false; }
   }
 
+  function priceFor(product) {
+    return product && (quotes[product.ball.id] || Decision.reference(product));
+  }
+  const isQuote = product => !!quotes[product?.ball.id];
+  const priceLine = product => {
+    const price = priceFor(product);
+    if (!price) return "价格待核实";
+    return isQuote(product) ? money(price.total) + " / " + price.tubes + " 筒 · 自录实付"
+      : "约 " + displayPrice(price.total) + " / 筒 · 历史参考";
+  };
   function speedFor(system, ball) {
     if (!$("temp").validity.valid || !$("alt").validity.valid) return null;
     return Decision.speed(system, $("temp").value, $("alt").value, ball?.model);
@@ -117,15 +137,16 @@
       return;
     }
     const trial = trialFor(system, ball);
+    for (const button of $("temp-presets").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.temp === $("temp").value));
+    }
     const label = trial ? (trial.atLimit ? "" : systems[system].label(trial.n)) : speedLabels(system, result);
     const warning = trial?.atLimit ? "试球结果超出档位范围，请核对实际可购规格。" : result.warning;
     root.innerHTML = '<p class="meta">' + (trial ? "现场试球结果" : result.grade) + '</p>' +
       '<p class="result-value">' + escape(label || "先确认当地规格") + '</p>' +
       '<p class="meta">' + escape((ball ? name(ball) + ' · ' : '') + $("temp").value + '°C · 海拔 ' + $("alt").value + ' 米') + '</p>' +
       (warning ? '<p class="notice">' + escape(warning) + '</p>' : "") +
-      '<p class="meta">' + (trial ? "请在同型号、同场地复测。" : result.options.length > 1
-        ? "两个档位相邻或温区重叠，可向球馆确认后试球。" : "先核对球筒可选档位，再到场试落点。") + '</p>' +
-      '<a href="#sources">查看试球规则与依据</a>';
+      '<a href="#sources">试球规则</a>';
   }
 
   function compareButton(id) {
@@ -134,40 +155,44 @@
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
   function renderPicks() {
-    const current = play();
-    const query = $("search").value;
-    const balls = new Set(Core.searchBalls(DATA, query).map(ball => ball.id));
-    const list = products.filter(p => balls.has(p.ball.id));
-    const context = current || Decision.scenario($("use").value, 2, 4, 2.5, false);
-    const result = Decision.rank(list, context, $("care").value, prefsBudget(), quotes);
-    const card = ({ ball, rec, parts, score }) => {
-      const offer = quotes[ball.id];
-      return '<article class="card"><h3>' + escape(name(ball)) + '</h3><p class="meta">' +
-        escape(ball.mat + " · " + ball.use) + '</p><p>' + (offer ? money(offer.total) + " / " + offer.tubes + " 筒结算" : "结算价待记录") +
-        '</p><details><summary>推荐理由 · ' + score + ' 分</summary><p class="meta">用途 ' + parts[0] +
-        ' · 耐打 ' + parts[1] + ' · 飞行 ' + parts[2] + ' · 省心 ' + parts[3] +
-        '。用途与偏好分来自 V2 主观分档。</p><p class="meta">' + escape(rec.caveat) +
-        '</p></details><div class="actions"><button type="button" data-open="' + ball.id +
-        '">查看购买卡</button>' + compareButton(ball.id) + '</div></article>';
+    const matches = new Set(Core.searchBalls(DATA, $("search").value).map(ball => ball.id));
+    const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
+    const budget = prefsBudget();
+    const limit = $("budget").validity.valid ? budget : null;
+    const pool = Decision.rank(products, context, $("care").value, limit, quotes);
+    const reference = { inside: [], outside: [], missing: [] };
+    for (const item of pool.unknown) {
+      const price = Decision.reference(item);
+      reference[!price ? "missing" : limit === null || price.total <= limit ? "inside" : "outside"].push(item);
+    }
+    const card = (item, first) => {
+      const { ball, rec, parts } = item;
+      return '<article class="card' + (first ? ' first' : '') + '"><div class="card-head"><div><h3>' + escape(name(ball)) +
+        '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div><p class="card-price">' +
+        escape(priceLine(item)) + '</p><details><summary>推荐理由</summary><p class="meta">' +
+        escape(rec.why) + '</p><p class="meta">' + escape(rec.caveat) +
+        '</p><p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1] + ' · 飞行 ' + parts[2] +
+        ' · 省心 ' + parts[3] + '（主观分档）</p></details><div class="actions"><button type="button" class="primary" data-open="' +
+        ball.id + '">选这款</button>' + compareButton(ball.id) + '</div></article>';
     };
-    const group = (label, entries, first) => {
+    const group = (label, entries, count, featured = false) => {
       if (!entries.length) return "";
-      const rest = entries.slice(first);
-      return '<h3 class="group-title">' + label + ' · ' + entries.length + ' 款</h3><div class="card-grid">' +
-        entries.slice(0, first).map(card).join("") + '</div>' +
-        (rest.length ? '<details><summary>展开其余 ' + rest.length + ' 款</summary><div class="card-grid">' +
-          rest.map(card).join("") + '</div></details>' : "");
+      const more = entries.slice(count);
+      return '<div class="pick-group">' + (count ? '<h3 class="group-title">' + label + '</h3>' +
+        entries.slice(0, count).map((item, i) => card(item, featured && i === 0)).join("") : "") +
+        (more.length ? '<details class="panel"><summary>' + (count ? "更多" + label : label) + '（' + more.length +
+          '）</summary>' + more.map(item => card(item, false)).join("") + '</details>' : "") + '</div>';
     };
-    const validBudget = $("budget").validity.valid;
-    $("picks-result").innerHTML = (!validBudget ? '<p class="notice">预算须为 0–100,000 元，最多两位小数。</p>' : "") +
-      (validBudget ? group(prefsBudget() === null ? "已记录报价" : "预算内报价", result.in, 3) : "") +
-      group(prefsBudget() === null ? "匹配型号 · 价格待核对" : "预算待核对", result.unknown, 3) +
-      (validBudget ? group("报价超预算", result.over, 3) : "") +
-      (!result.in.length && !result.unknown.length && !result.over.length ?
-        '<p class="notice">当前条件下没有匹配的推荐。可在球库直接查看型号。</p>' : "");
+    $("picks-result").innerHTML =
+      group(limit === null ? "自录报价" : "实付在预算内", pool.in, 2, true) +
+      group(limit === null ? "按偏好推荐" : "按参考价匹配预算", reference.inside, 3, !pool.in.length) +
+      group("价格待核实", reference.missing, !pool.in.length && !reference.inside.length ? 2 : 0) +
+      group("超预算报价", pool.over, 0) + group("参考价高于预算", reference.outside, 0) +
+      (!pool.in.length && !reference.inside.length ? '<p class="notice">暂时没有匹配的预算内价格。也可以查看其他候选或搜索球库。</p>' : "");
+    const list = products.filter(p => matches.has(p.ball.id));
     $("library-count").textContent = "（" + list.length + "）";
     $("library-list").innerHTML = list.map(({ ball }) => '<button type="button" data-open="' + ball.id +
-      '">' + escape(name(ball)) + '</button>').join("") || '<p class="meta">球库里没有匹配型号，可按通用标法查球速。</p>';
+      '">' + escape(name(ball)) + '</button>').join("") || '<p class="meta">没有搜到该型号。</p>';
   }
 
   function metrics(rows, extra = "") {
@@ -175,113 +200,128 @@
       '<div><dt>' + escape(label) + '</dt><dd>' + escape(value) + '</dd></div>').join("") + '</dl>';
   }
   function renderCompare() {
-    $("compare-count").textContent = comparisons.length ? " (" + comparisons.length + ")" : "";
+    $("compare-count").textContent = comparisons.length ? "（" + comparisons.length + "）" : "";
     const context = play();
-    $("compare-result").innerHTML = comparisons.length ? '<div class="compare-grid" style="--count:' +
-      comparisons.length + '">' + comparisons.map(id => {
-        const { ball, rec } = byId.get(id);
-        const offer = quotes[id];
-        const used = Decision.estimate(ball, rec, context);
-        const costs = Decision.cost(offer, used, context);
-        return '<article><h3>' + escape(name(ball)) + '</h3>' + metrics([
-          ["材质 / 定位", ball.mat + " · " + ball.use],
-          ["记录的订单规格", offer ? offer.variant + " · " + offer.pack + " 只 / 筒" : "待核对"],
-          ["实付订单", offer ? money(offer.total) + " / " + offer.tubes + " 筒" : "待记录"],
-          ["每筒折算", offer ? money(offer.total / offer.tubes) : "待记录"],
-          ["报价日期 / 来源", offer ? offer.date + " · " + offer.source : "待记录"],
-          ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "待记录"],
-          ["耗球估算 · 只 / 场", used ? range(used, count) : "缺少可靠区间"],
-          ["人均每小时 · 估算", costs ? range(costs.hourly, money) : "暂无"],
-          ["耐打 / 飞行主观分档", rec ? rec.dur + " / " + rec.fly + "（各 5 档）" : "无分档"]
-        ]) + '<div class="actions"><button type="button" data-open="' + id + '">查看购买卡</button>' +
-          compareButton(id) + '</div></article>';
-      }).join("") + '</div>' : '<p>在推荐结果或购买卡中加入型号，比较规格、实付金额和球费。</p>';
+    const columns = comparisons.map(id => {
+      const product = byId.get(id);
+      const { ball, rec } = product;
+      const offer = priceFor(product);
+      const used = Decision.estimate(ball, rec, context);
+      const costs = Decision.cost(offer, used, context);
+      return { id, name: name(ball), values: [
+        ball.mat + " · " + ball.use, priceLine(product), offer ? offer.pack + " 只 / 筒" : "待核对",
+        offer ? money(offer.total / offer.tubes) : "暂无", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无",
+        used ? range(used, count) + " 只" : "暂无", costs ? range(costs.hourly, money) : "暂无",
+        rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
+      ] };
+    });
+    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 飞行分档", "日期 / 自录渠道"];
+    $("compare-result").innerHTML = columns.length ? '<div class="table-scroll" tabindex="0" aria-label="商品比较表"><table><thead><tr><th scope="col">项目</th>' +
+      columns.map(c => '<th scope="col">' + escape(c.name) + '</th>').join("") + '</tr></thead><tbody>' +
+      fields.map((field, i) => '<tr><th scope="row">' + field + '</th>' +
+        columns.map(c => '<td>' + escape(c.values[i]) + '</td>').join("") + '</tr>').join("") +
+      '<tr><th scope="row">操作</th>' + columns.map(c => '<td><button type="button" data-open="' + c.id +
+        '">选择</button>' + compareButton(c.id) + '</td>').join("") + '</tr></tbody></table></div>' :
+      '<p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a>';
   }
 
   function purchaseSpeed(ball) {
     const trial = trialFor(ball.sys, ball);
-    if (trial) return trial.atLimit ? "现场试球超出档位" : systems[ball.sys].label(trial.n) + "（现场试球）";
+    if (trial) return { label: trial.atLimit ? "超出档位" : systems[ball.sys].label(trial.n), note: "现场试球" };
     const result = speedFor(ball.sys, ball);
-    return speedLabels(ball.sys, result) || (result ? "先确认当地规格" : "待输入有效馆温与海拔");
+    return {
+      label: speedLabels(ball.sys, result) || (result ? "先确认当地规格" : "请填写馆温和海拔"),
+      note: result?.warning || result?.grade || ""
+    };
   }
-  function costData() {
-    const current = pick();
+  function costData(current, standalone = false) {
     const context = play();
-    const observed = $("used").value !== "";
+    let offer = priceFor(current);
+    let origin = !offer ? "" : isQuote(current) ? "自录实付" : "历史参考价";
+    if (standalone && ($("cost-price").value !== "" || $("cost-pack").value !== "")) {
+      const price = $("cost-price").value === "" ? offer?.total / offer?.tubes
+        : Decision.number($("cost-price").value, 0.01, 100000);
+      const pack = $("cost-pack").value === "" ? offer?.pack : Decision.number($("cost-pack").value, 1, 100, true);
+      offer = Number.isFinite(price) && price > 0 && pack ? { total: price, tubes: 1, pack } : null;
+      origin = offer ? "本次输入价格" : "";
+    }
+    const canUseObserved = standalone || (current && String(current.ball.id) === $("cost-model").value);
+    const observed = canUseObserved && $("used").value !== "";
     const value = Decision.number($("used").value, 0, 1000);
     const used = observed ? (value === null ? null : [value, value])
       : current && Decision.estimate(current.ball, current.rec, context);
-    return { context, observed, used, costs: Decision.cost(quotes[selected], used, context) };
+    return { context, observed, used, origin, costs: Decision.cost(offer, used, context) };
   }
   function renderPurchase() {
     const current = pick();
     $("quote-panel").hidden = !current;
     if (!current) {
-      $("purchase-result").innerHTML = '<p>从球库或上方下拉框选择型号。</p>';
+      $("purchase-result").innerHTML = '<p>先选一款球。</p><a href="#picks">去挑球</a>';
       return;
     }
     const { ball, rec } = current;
-    const offer = quotes[selected];
-    const { costs, observed } = costData();
+    const quote = quotes[selected];
+    const offer = priceFor(current);
+    const { costs, observed } = costData(current);
     const budget = prefsBudget();
-    const budgetText = !$("budget").validity.valid ? "预算输入无效" : budget === null ? "未设预算" :
-      offer ? (offer.total <= budget ? "预算内" : "超预算 " + money(offer.total - budget)) : "缺少可用结算价";
-    const stale = offer && Date.now() - Date.parse(offer.date) >= 30 * 86400000;
-    $("purchase-result").innerHTML = '<h3>' + escape(name(ball)) + '</h3><p class="meta">' +
-      escape(ball.mat + " · " + ball.use) + '</p>' + metrics([
-        ["试球起点 / 核对球速", purchaseSpeed(ball)],
-        ["报价中的球速 / 规格", offer?.variant || "待核对"],
-        ["每筒只数", offer ? offer.pack + " 只（自录）" : rec ? rec.pack + " 只（V2 目录，待核对）" : "待核对"],
-        ["实付订单", offer ? money(offer.total) + " / " + offer.tubes + " 筒" : "待记录"],
-        ["每筒折算", offer ? money(offer.total / offer.tubes) : "待记录"],
-        ["预算判断", budgetText],
-        ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "待记录"],
-        ["整场球费" + (observed ? " · 按实测" : " · 估算"), costs ? range(costs.session, money) : "暂无"],
-        ["人均每小时", costs ? range(costs.hourly, money) : "暂无"]
-      ], "purchase-metrics") +
-      (offer ? '<p class="meta">报价来源：' + escape(offer.source + " · " + offer.date + " · 用户自录") + " · " +
-        (offer.url ? '<a href="' + escape(offer.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : "无公开链接") + '</p>' : "") +
-      (stale ? '<p class="notice">记录已满约 30 天，下单前请重新检查价格。</p>' : "") +
-      '<p class="notice">先核对型号、球速和装量。条件允许时先试一筒，试准再囤。' +
-      (offer && offer.tubes > 1 ? ' 该报价值需整笔购买 ' + offer.tubes + ' 筒。' : '') + '</p>' +
-      (rec ? '<details><summary>查看 V2 历史参考（未复核）</summary><p class="meta">' +
-        escape(rec.checked + " · " + rec.chan + " · 原记载约 " + money(rec.single) + " / 筒。 " + rec.basis) +
-        '。缺少对应商品页，历史记录不参与预算和球费计算。</p></details>' : "") +
-      '<div class="actions"><button type="button" data-speed="' + ball.id + '">用此型号查球速</button>' +
-      compareButton(ball.id) + '<a class="button" href="#cost">查看球费</a></div>';
+    const budgetText = budget === null ? "未设预算" : !offer ? "价格待核实" :
+      (quote ? "实际下单" : "按历史参考价") + (offer.total <= budget ? "在预算内" : "超预算 " + money(offer.total - budget));
+    const speed = purchaseSpeed(ball);
+    const fields = [
+      ["规格", offer ? offer.pack + " 只 / 筒" : rec ? rec.pack + " 只 / 筒（目录）" : "待核对"],
+      ["订单条件", quote ? quote.variant + " · " + quote.tubes + " 筒" : "请核对型号和球速"],
+      ["预算", budgetText], ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无"],
+      ["整场球费" + (observed ? "（按实测）" : "（估算）"), costs ? range(costs.session, money) : "暂无"],
+      ["人均每小时", costs ? range(costs.hourly, money) : "暂无"]
+    ];
+    $("purchase-result").innerHTML = '<div class="result decision"><p class="meta">' + escape(name(ball)) +
+      '</p><p class="result-value">' + escape(speed.label) + '</p><p class="meta">' +
+      escape($("temp").value + "°C · 海拔 " + $("alt").value + " 米") + '</p>' +
+      (speed.note ? '<p class="meta">' + escape(speed.note) + '</p>' : "") + '</div><div class="decision-info"><h3>'  +
+      escape(priceLine(current)) + '</h3><p class="meta">先试一筒，确认球速再补货。</p>' +
+      '<div class="actions"><button class="primary" type="button" data-cost="' + ball.id + '">算这款球费</button>' +
+      compareButton(ball.id) + '</div><details><summary>购买明细</summary>' + metrics(fields) +
+      '</details><details><summary>价格来源与核对记录</summary>' +
+      (quote ? '<p class="meta">' + escape(quote.source + " · " + quote.date + " · 用户自录") +
+        (quote.url ? ' · <a href="' + escape(quote.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : ' · 无公开链接') +
+        (Date.now() - Date.parse(quote.date) >= 30 * 86400000 ? ' · 已满 30 天，建议复核' : '') + '</p>' : "") +
+      (rec ? '<p class="meta">' + escape(rec.checked + " · " + rec.basis) +
+        '。V2 历史渠道记录，缺少当前逐款商品链接。</p>' : '<p class="meta">该型号暂无历史价格。</p>') +
+      '</details><div class="actions utility"><button type="button" data-speed="' + ball.id + '">复查球速与试球</button>' +
+      '<a class="button" href="#compare">看对比</a></div></div>';
   }
 
   function renderCost() {
-    const current = pick();
-    const offer = quotes[selected];
-    const { context, observed, used, costs } = costData();
-    $("cost-context").textContent = current ? "计算型号：" + name(current.ball) + " · " +
-      Core.USES[$("use").value].label : "先在购买决策卡选择型号并记录报价。";
+    const current = byId.get($("cost-model").value);
+    const offer = priceFor(current);
+    $("cost-price").placeholder = offer ? count(offer.total / offer.tubes) : "例如 120";
+    $("cost-pack").placeholder = offer ? String(offer.pack) : "例如 12";
+    const { context, observed, used, costs, origin } = costData(current, true);
+    $("cost-context").textContent = current ? priceLine(current) : "";
     const root = $("cost-result");
     if (!$("cost-form").checkValidity() || !context) {
-      root.innerHTML = '<p class="notice">请检查时长、人数、每周场次与耗球输入。</p>';
+      root.innerHTML = '<p class="notice">请检查价格、装量、时长、人数与耗球输入。</p>';
       return;
     }
-    const label = observed ? "按你记录的平均耗球" : "按 V2 经验区间估算";
-    root.innerHTML = '<p class="meta">' + label + '</p><p class="result-value">' +
-      (costs ? range(costs.hourly, money) : "待补充数据") + '</p><p class="meta">人均每小时球费</p>' +
-      (costs ? metrics([["整场耗球", range(used, count) + " 只"], ["整场球费", range(costs.session, money)],
-        ["月均用量", range(costs.monthlyTubes, count) + " 筒 · 按一年 52 周"]]) :
-        '<p>' + (!offer ? "请先记录该型号的实际结算报价。" : "该型号缺少可用的默认耗球区间，请填入现场记录。") + '</p>') +
-      '<p class="meta">球费按消耗分摊。首次购买需支付整笔订单金额。球场费及其他费用另计。</p>';
+    root.innerHTML = '<p class="meta">人均每小时球费</p><p class="result-value">' +
+      (costs ? range(costs.hourly, money) : "—") + '</p>' +
+      (costs ? '<p class="meta">' + (observed ? "实测耗球" : "估算耗球") + ' · ' + origin + '</p>' +
+      '<details><summary>整场 ' + range(costs.session, money) + '</summary>' +
+      metrics([["整场耗球", range(used, count) + " 只"], ["月均用量", range(costs.monthlyTubes, count) + " 筒"]]) +
+      '</details>' : '<p class="meta">' + (!origin ? "填写价格与每筒只数，或选择球款。" : "填写平均每场耗球数。") + '</p>');
   }
 
   function loadQuoteForm() {
     const record = quotes[selected];
     const form = $("quote-form");
+    const defaults = { date: new Date().toISOString().slice(0, 10), tubes: 1, pack: pick()?.rec?.pack ?? "" };
     for (const field of ["total", "tubes", "pack", "date", "variant", "source", "url"]) {
-      form.elements[field].value = record?.[field] ?? (field === "date" ? new Date().toISOString().slice(0, 10) : "");
+      form.elements[field].value = record?.[field] ?? defaults[field] ?? "";
     }
     $("remove-quote").disabled = !record;
     $("quote-msg").textContent = "";
   }
   function select(id) {
-    if (selected !== id) $("used").value = "";
     selected = id;
     $("purchase-model").value = selected;
     $("quote-panel").open = false;
@@ -297,31 +337,105 @@
       button.textContent = has ? "移出对比" : "加入对比";
     }
   }
-  function setLocation(section) {
-    const heading = $(section).querySelector("h2");
-    heading.tabIndex = -1;
-    location.hash = section;
-    heading.focus({ preventScroll: true });
+  const routes = ["home", "preferences", "picks", "place", "purchase", "speed", "cost", "compare", "sources"];
+  const parents = { preferences: "home", picks: "preferences", place: "picks", purchase: "place", speed: "home",
+    cost: "home", compare: "picks", sources: "home" };
+  let active = "";
+  let compareBack = "picks";
+  let costBack = "home";
+  let speedBack = "home";
+  function showRoute(focus = true) {
+    let route = location.hash.slice(1).split("?")[0];
+    if (route === "result") route = selected ? "purchase" : "speed";
+    if (!routes.includes(route)) route = "home";
+    if (route === "place" && !pick()) route = "picks";
+    $("back").hidden = route === "home";
+    const previous = { compare: compareBack, cost: costBack, speed: speedBack }[route] || parents[route];
+    $("back").href = "#" + (previous || "home");
+    for (const id of routes) $(id).hidden = id !== route;
+    (route === "place" ? $("pick-conditions") : $("quick-conditions")).append($("speed-form"));
+    $("speed-advanced").hidden = route === "place";
+    $("system").closest("label").hidden = route === "place";
+    if (route === "place" && pick()) {
+      const ball = pick().ball;
+      if ($("speed-model").value !== selected || $("system").value !== ball.sys) {
+        $("speed-model").value = selected;
+        $("system").value = ball.sys;
+        updateSpeed();
+      }
+      $("place-ball").textContent = name(ball);
+    }
+    if (route === active) return;
+    active = route;
+    window.scrollTo(0, 0);
+    if (focus) {
+      const heading = $(route + "-title");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
+  function setLocation(section) {
+    if (location.hash !== "#" + section) location.hash = section;
+    showRoute();
+  }
+  window.addEventListener("hashchange", () => showRoute());
+  document.querySelector(".skip").addEventListener("click", e => {
+    e.preventDefault();
+    const heading = $(active + "-title");
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+
+  function syncChoices() {
+    for (const button of document.querySelectorAll("[data-choice], [data-budget]")) {
+      const id = button.dataset.choice || "budget";
+      button.setAttribute("aria-pressed", String($(id).value === (button.dataset.value ?? button.dataset.budget)));
+    }
+  }
+
   document.addEventListener("click", e => {
-    const action = e.target.closest("button[data-open],button[data-compare],button[data-speed]");
+    const action = e.target.closest("button, a");
     if (!action) return;
-    if (action.dataset.open !== undefined) {
-      select(action.dataset.open);
-      setLocation("purchase");
-    } else if (action.dataset.speed !== undefined) {
-      const { ball } = byId.get(action.dataset.speed);
+    const data = action.dataset;
+    if (action.getAttribute("href") === "#compare") compareBack = active;
+    if (action.getAttribute("href") === "#cost") costBack = "home";
+    if (action.getAttribute("href") === "#speed") speedBack = "home";
+    if (data.choice) {
+      $(data.choice).value = data.value;
+      syncChoices();
+      refresh();
+      persist();
+    } else if (data.budget !== undefined) {
+      $("budget").value = data.budget;
+      syncChoices();
+      refresh();
+      persist();
+    } else if (data.temp !== undefined) {
+      $("temp").value = data.temp;
+      updateSpeed();
+    } else if (data.open !== undefined) {
+      select(data.open);
+      setLocation("place");
+    } else if (data.speed !== undefined) {
+      const { ball } = byId.get(data.speed);
       $("speed-model").value = String(ball.id);
       $("system").value = ball.sys;
       updateSpeed();
+      speedBack = "purchase";
       setLocation("speed");
-    } else {
-      const id = action.dataset.compare;
+    } else if (data.cost !== undefined) {
+      chooseCost(data.cost);
+      costBack = "purchase";
+      setLocation("cost");
+    } else if (data.compare !== undefined) {
+      const id = data.compare;
       const index = comparisons.indexOf(id);
       if (index >= 0) comparisons.splice(index, 1);
       else if (comparisons.length < 3) comparisons.push(id);
       else {
         $("compare-status").textContent = "最多比较三款，请先移出一款。";
+        action.textContent = "已满三款";
+        setTimeout(syncComparisonButtons, 1600);
         return;
       }
       $("compare-status").textContent = "已选 " + comparisons.length + " 款对比。";
@@ -330,6 +444,23 @@
       if (!action.isConnected) $("compare-title").focus();
       persist();
     }
+  });
+  function chooseCost(id) {
+    if (costModelId !== id) for (const key of ["cost-price", "cost-pack", "used"]) $(key).value = "";
+    $("cost-model").value = id;
+    costModelId = id;
+    renderCost();
+    renderPurchase();
+    persist();
+  }
+  let costModelId = $("cost-model").value;
+  $("cost-model").addEventListener("change", () => chooseCost($("cost-model").value));
+  $("preferences-form").addEventListener("submit", e => {
+    e.preventDefault();
+    setLocation("picks");
+  });
+  $("show-decision").addEventListener("click", () => {
+    if ($("speed-form").reportValidity()) setLocation("purchase");
   });
 
   function updateSpeed() {
@@ -367,9 +498,9 @@
     renderPurchase();
     renderCost();
   }
-  for (const id of ["use", "care", "budget", "hours", "people", "sessions", "format", "used"]) {
+  for (const id of ["budget", "hours", "people", "sessions", "format", "used", "cost-price", "cost-pack"]) {
     $(id).addEventListener("input", () => {
-      if (["use", "care", "budget"].includes(id)) refresh();
+      if (id === "budget") { syncChoices(); refresh(); }
       else {
         renderCompare();
         renderPurchase();
@@ -404,4 +535,6 @@
   loadQuoteForm();
   renderSpeed();
   refresh();
+  syncChoices();
+  showRoute(false);
 })();

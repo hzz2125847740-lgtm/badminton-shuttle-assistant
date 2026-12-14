@@ -3,175 +3,197 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f6f0">
+<meta name="theme-color" content="#f5f7f4">
 <link rel="icon" href="data:,">
-<title>选球助手 · 羽毛球购买决策工具</title>
-<style>:root{color-scheme:light;--paper:#f6f6f0;--white:#fff;--ink:#17251f;--muted:#4e6157;--line:#d6ded5;--deep:#133e32;--accent:#286449;--tint:#eaf2e9;--warn:#79431d;--radius:15px;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
-*{box-sizing:border-box}
-body{margin:0;line-height:1.55}
-[hidden]{display:none!important}
-a{color:var(--deep);text-underline-offset:.2em}
-a:hover{text-decoration-thickness:2px}
-button,input,select{font:inherit;color:inherit}
-button,a,input,select,summary{touch-action:manipulation}
-:focus-visible{outline:3px solid #388457;outline-offset:3px}
-.wrap{width:min(1112px,calc(100% - 48px));margin-inline:auto}
-.skip{position:absolute;left:16px;top:-100px;background:white;padding:12px;z-index:4}
-.skip:focus{top:8px}
-.mast{position:sticky;top:0;background:var(--paper);z-index:2;border-bottom:1px solid var(--line)}
-.mast-inner,.footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.mast-inner{min-height:70px}
-.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
-.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--deep);color:#fff;border-radius:8px;font-size:22px}
-nav,.footer div,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-nav a{padding:11px 10px;color:var(--ink);font-size:.9rem;font-weight:650;text-decoration:none;white-space:nowrap}
-nav a:hover{background:var(--tint);border-radius:8px}
-.hero{display:grid;grid-template-columns:1fr .88fr;align-items:center;gap:56px;padding:58px 0 40px}
-.kicker{font-size:.72rem;font-weight:800;letter-spacing:.13em;color:var(--accent);margin:0 0 14px}
-h1,h2,h3,p,figure,dl,dd{margin:0}
-h1{font-size:clamp(3rem,7vw,5.6rem);letter-spacing:-.065em;line-height:1.05}
-.accent{color:var(--accent)}
-.lede{color:var(--muted);margin:20px 0 24px;font-size:1.05rem}
-.court{border-radius:20px;overflow:hidden;background:var(--deep);color:#f2faeb;padding:22px 25px}
-.court-top,figcaption{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.court-top{font-size:.79rem;color:#d4e8d7}
-.diagram{position:relative;height:142px;border:1px solid #8db6a0;margin:17px 0 12px;background:linear-gradient(90deg,#365e4b 0 3%,transparent 3% 97%,#365e4b 97%);overflow:hidden}
-.singles{position:absolute;inset:16% -1px;border:1px solid #8db6a0}
-.net{position:absolute;left:50%;height:100%;border-left:1px dashed #b0cdb8}
-.landing{position:absolute;inset:16% auto 16% 4%;width:3.4%;background:#ccec87;border:1px solid #e2f6b9}
-.flight{position:absolute;left:5%;right:19%;top:15%;color:#e2f6b9;font-family:system-ui;font-size:58px;border-top:1px dashed #ccec87;border-radius:50%;text-align:left;line-height:1.1}
-figcaption strong{font-size:clamp(1.4rem,4vw,2.15rem);letter-spacing:-.06em;white-space:nowrap}
-figcaption small,figcaption span{font-size:.77rem;letter-spacing:0}
-section{scroll-margin-top:95px;padding:23px 0}
-.heading{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;margin-bottom:14px}
-h2{font-size:clamp(1.55rem,3vw,2rem);letter-spacing:-.04em}
-h3{font-size:1.05rem;overflow-wrap:anywhere}
-.heading p,.muted,.meta{font-size:.9rem;color:var(--muted)}
-.panel,.card{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
-.panel+.panel{margin-top:12px}
-.split{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
-.split>.panel{margin:0}
-.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-content:start}
-.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}
-.wide{grid-column:1/-1}
-.subfields{margin-top:10px}
-label{display:grid;align-content:start;gap:5px;font-size:.86rem;font-weight:650}
-input,select{width:100%;min-width:0;min-height:44px;border:1px solid #a8b9ae;border-radius:8px;background:var(--white);padding:8px 10px;font-size:1rem}
-input:invalid:not(:placeholder-shown){border-color:#9a4a30}
-button,.button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 13px;background:var(--white);border:1px solid #a8b9ae;border-radius:8px;text-decoration:none;font-weight:700;font-size:.87rem;color:var(--ink);cursor:pointer}
-button:hover,.button:hover{background:var(--tint)}
-.primary,button[aria-pressed="true"]{color:#fff;background:var(--deep);border-color:var(--deep)}
-.primary:hover,button[aria-pressed="true"]:hover{background:#225746}
-button:disabled{opacity:.55;cursor:default}
-.result{background:var(--tint);display:flex;flex-direction:column;justify-content:center;gap:8px}
-.result-value{font-weight:800;font-size:clamp(1.55rem,4.5vw,3.1rem);letter-spacing:-.055em;line-height:1.15}
-.notice{background:#fff5e6;color:var(--warn);border-radius:8px;padding:10px 12px;margin-top:14px}
-.result .notice{margin-top:0}
-.card-grid,.library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
-.card{display:flex;flex-direction:column;gap:8px}
-.card .actions{margin-top:auto}
-.group-title{margin:18px 0 4px}
-summary{font-weight:700;cursor:pointer;min-height:38px;padding-block:6px}
-details[open]>summary{margin-bottom:6px}
-.library button{justify-content:space-between;text-align:left}
-.compare-grid{display:grid;grid-template-columns:repeat(var(--count,1),minmax(0,1fr));gap:12px}
-.compare-grid article{min-width:0;padding:10px;background:var(--tint);border-radius:10px;overflow-wrap:anywhere}
-.compare-grid article button{margin-top:10px}
-.metrics{display:grid;gap:7px;margin-block:10px}
-.metrics div{border-top:1px solid var(--line);padding-top:6px}
-.metrics dt{color:var(--muted);font-size:.82rem}
-.metrics dd{font-weight:680;overflow-wrap:anywhere}
-.purchase-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
-.product-field{max-width:370px;margin-bottom:12px}
-#quote-form{margin-top:12px}
-.status:empty{display:none}
-.status{color:var(--accent)}
-.source-panel{display:grid;gap:12px}
-.footer{border-top:1px solid var(--line);margin-top:28px;padding-block:22px;color:var(--muted);font-size:.85rem}
-@media(max-width:760px){
- .hero{gap:24px;padding:33px 0 19px}
- .fields.four,.card-grid,.library{grid-template-columns:repeat(2,minmax(0,1fr))}
+<title>羽毛球选球助手 · V3.1</title>
+<style>:root {
+  color-scheme: light;
+  --base: #f5f7f4; --surface: #fff; --ink: #17291f; --muted: #4f6357;
+  --line: #dce5dc; --green: #155c43; --pressed: #e8f2e9; --dark: #103c30;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  background: var(--base); color: var(--ink);
 }
-@media(max-width:560px){
- .wrap{width:calc(100% - 28px)}
- .mast-inner{flex-direction:column;align-items:flex-start;gap:0;padding-top:7px}
- .brand{font-size:.94rem}
- .mark{width:25px;height:25px;font-size:16px}
- nav{width:100%;justify-content:space-between;gap:0}
- nav a{padding:11px 6px}
- .hero,.split{grid-template-columns:1fr}
- .hero{gap:15px;padding-top:23px}
- #speed-result{order:-1}
- .court{padding:13px 15px}
- .diagram{height:77px;margin:7px 0}
- .flight{font-size:35px}
- .panel,.card{padding:13px}
- .card-grid,.compare-grid{grid-template-columns:1fr}
- .purchase-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
- section{padding-block:16px}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0; line-height: 1.48 }
+h1, h2, h3, p, dl, dd { margin: 0 }
+h1, h2 { letter-spacing: -.04em; line-height: 1.19; font-size: clamp(1.75rem, 6vw, 2.3rem) }
+h3 { line-height: 1.3; font-size: 1rem; overflow-wrap: anywhere }
+a { color: var(--green); text-underline-offset: .22em }
+button, input, select { font: inherit; color: inherit }
+button, a, input, select, summary { touch-action: manipulation }
+:focus-visible { outline: 3px solid #337c5a; outline-offset: 3px }
+h1:focus, h2:focus { outline: none }
+.wrap { width: min(100% - 32px, 562px); margin-inline: auto }
+.skip { position: absolute; inset: -200px auto auto 16px; padding: 12px; background: white; z-index: 5 }
+.skip:focus { top: 8px }
+.mast { position: sticky; top: 0; z-index: 2; background: var(--base); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top) }
+.mast-inner { min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.brand, .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-decoration: none }
+.brand { color: var(--ink); font-weight: 750; font-size: .92rem }
+.mark { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 8px; color: white; background: var(--green); font-size: .8rem }
+.back { font-size: 1.35rem; font-weight: 700 }
+.back span { font-size: .86rem }
+main section { padding: 23px 0 max(22px, env(safe-area-inset-bottom)) }
+.home-intro { padding: 14px 0 26px }
+.home-intro p, .heading > p, .meta, .muted { color: var(--muted); font-size: .89rem }
+.home-intro p { margin-top: 8px }
+.launchers { display: grid; gap: 11px }
+.launcher { display: grid; grid-template-columns: 45px 1fr 12px; gap: 13px; align-items: center; min-height: 78px;
+  text-decoration: none; background: var(--surface); border: 1px solid var(--line); color: var(--ink); border-radius: 16px; padding: 12px 14px }
+.launcher strong { display: block; font-size: 1.02rem }
+.launcher small { display: block; font-size: .83rem; color: var(--muted); margin-top: 2px }
+.launcher > :last-child { color: var(--muted); font-size: 1.35rem }
+.launcher.featured { background: var(--dark); color: white; border-color: var(--dark) }
+.launcher.featured small, .launcher.featured > :last-child { color: #d3eadb }
+.tile { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 12px; background: var(--pressed); color: var(--green); font-size: 1.2rem; font-weight: 750 }
+.featured .tile { background: #bcebc9; color: #133d30 }
+.footer { margin-top: 20px; font-size: .83rem }
+.footer a { display: inline-flex; align-items: center; min-height: 44px }
+.heading { margin: 0 0 16px; display: grid; gap: 6px }
+.heading .step { color: var(--green); font-size: .82rem; font-weight: 700 }
+.panel, .card { min-width: 0; padding: 15px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow-wrap: anywhere }
+.panel + .panel, .pick-group + .pick-group { margin-top: 12px }
+.stack { display: grid; gap: 15px }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0 }
+legend { font-size: .9rem; font-weight: 700; margin-bottom: 8px }
+.choice-grid, .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 9px }
+.choice-grid button { min-height: 47px; text-align: center; font-weight: 650 }
+.wide { grid-column: 1 / -1 }
+label { display: grid; gap: 5px; align-content: start; min-width: 0; font-size: .84rem; font-weight: 650 }
+input, select { min-height: 44px; min-width: 0; width: 100%; border: 1px solid #b9c9bd; border-radius: 10px;
+  padding: 8px 10px; background: white; font-size: 1rem }
+button, .button { display: inline-flex; justify-content: center; align-items: center; min-height: 44px; padding: 7px 12px;
+  border: 1px solid #bdcbbf; border-radius: 10px; color: var(--ink); background: white; font-size: .88rem;
+  font-weight: 700; cursor: pointer; text-decoration: none }
+button:hover, .button:hover { background: var(--pressed) }
+button:disabled { opacity: .55; cursor: default }
+button[aria-pressed="true"] { color: var(--green); border-color: #357a55; background: var(--pressed) }
+.primary, .primary:hover { background: var(--green); color: white; border-color: var(--green) }
+.full { width: 100% }
+.bottom { position: sticky; bottom: 0; z-index: 1; padding: 9px 0 max(9px, env(safe-area-inset-bottom)); background: var(--base); margin-top: 6px }
+#preferences-form .bottom { position: static; padding: 0; background: transparent }
+.chips, .actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center }
+.chips button { border-radius: 999px; flex: 1 0 auto; min-width: 44px }
+.result { display: grid; gap: 5px; padding: 18px; background: var(--dark); color: white; margin-bottom: 11px }
+.result .meta { color: #d3eadb }
+.result a { color: #e0f7e6; font-size: .86rem; display: inline-flex; width: fit-content; align-items: center; min-height: 44px }
+.result-value { color: #cef2af; font-size: clamp(2rem, 8vw, 3.3rem); line-height: 1.1; font-weight: 800; letter-spacing: -.04em }
+.notice { background: #fff4e4; color: #6e431e; padding: 9px 11px; border-radius: 9px; font-size: .88rem; margin-block: 8px }
+#speed-advanced label, .subfields, #quote-form, .source-panel p + p { margin-top: 9px }
+summary { display: list-item; cursor: pointer; min-height: 44px; padding-block: 11px; font-size: .88rem; font-weight: 670 }
+details[open] > summary { margin-bottom: 2px }
+.card { display: grid; gap: 3px; margin-top: 9px }
+.card.first { border-color: #4b8a65; box-shadow: 0 0 0 1px #4b8a65 }
+.card-price { margin-top: 3px; font-size: .95rem; font-weight: 750 }
+.card .actions > :first-child, .decision-info .actions > :first-child { flex: 1 }
+.card details .meta + .meta { margin-top: 5px }
+.group-title { color: var(--muted); font-size: .84rem; margin-top: 16px; margin-bottom: 6px }
+.library { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; max-height: 18rem; overflow: auto; margin-top: 8px }
+.library button { text-align: left; justify-content: start }
+#purchase-result { padding: 0; overflow: hidden }
+.decision { margin: 0; border-radius: 0 }
+.decision-info { padding: 15px; display: grid; gap: 6px }
+.utility { margin-top: 8px }
+.metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px }
+.metrics div { padding-top: 6px; border-top: 1px solid currentColor }
+.metrics dt { font-size: .81rem }
+.metrics dd { font-weight: 680 }
+.status { color: var(--green); margin-block: 4px }
+.status:empty { display: none }
+.table-scroll { overflow: auto }
+table { border-collapse: collapse; width: 100%; font-size: .84rem }
+th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 110px }
+tr > :first-child { min-width: 85px; position: sticky; left: 0; background: var(--surface) }
+td button { margin-bottom: 4px }
+@media (max-width: 370px) {
+  .wrap { width: calc(100% - 24px) }
+  .panel, .card { padding: 12px }
+  .chips { gap: 4px }
+  .chips button { padding-inline: 7px }
 }
+.pick-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start }
+.pick-tools #library { padding: 0 12px }
+.pick-tools #library[open] { padding-bottom: 12px }
+#legacy { margin-top: 12px }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
 <header class="mast"><div class="wrap mast-inner">
-  <a href="#main" class="brand"><span class="mark" aria-hidden="true">↗</span>选球助手</a>
-  <nav aria-label="工具导航"><a href="#speed">查球速</a><a href="#picks">选球</a><a href="#compare">对比<span id="compare-count"></span></a><a href="#cost">算球费</a></nav>
+  <a href="#home" id="back" class="back" hidden>‹ <span>返回</span></a>
+  <a href="#home" class="brand"><span class="mark" aria-hidden="true">羽</span>选球助手</a>
 </div></header>
 <main class="wrap" id="main">
-  <aside id="legacy" class="notice" hidden>已读取旧版的可用设置。 <a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a></aside>
-  <div class="hero">
-    <div><p class="kicker">BADMINTON SHUTTLE ASSISTANT</p><h1>下一筒球，<br>怎么选<span class="accent">？</span></h1>
-    <p class="lede">按球馆条件查球速，按打法挑球，把结算价换算成每场球费。</p>
-    <div class="actions"><a class="button primary" href="#speed">快速查球速 <span aria-hidden="true">↘</span></a><a class="button" href="#picks">按打法选球</a></div></div>
-    <figure class="court">
-      <div class="court-top"><span>到场试球</span><span> BWF §3 </span></div>
-      <div class="diagram" aria-hidden="true"><div class="net"></div><div class="singles"></div><div class="landing"></div><div class="flight">⟵</div></div>
-      <figcaption><strong>53–99 <small>厘米</small></strong><span>合适的落点距对方端线</span></figcaption>
-    </figure>
-  </div>
+    <aside id="legacy" class="notice" hidden>已读取旧版设置。 <a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a></aside>
+  <section id="home" aria-labelledby="home-title">
+    <div class="home-intro"><h1 id="home-title">羽毛球选球助手</h1><p>选对球款，算清每场球费。</p></div>
+    <nav class="launchers" aria-label="主要工具">
+      <a class="launcher featured" href="#speed"><span class="tile" aria-hidden="true">↗</span><span><strong>快速查球速</strong><small>按馆温和海拔找起点</small></span><span aria-hidden="true">›</span></a>
+      <a class="launcher" href="#preferences"><span class="tile" aria-hidden="true">☷</span><span><strong>个性化选球</strong><small>按打法和预算挑球</small></span><span aria-hidden="true">›</span></a>
+      <a class="launcher" href="#cost"><span class="tile" aria-hidden="true">¥</span><span><strong>耗球成本计算</strong><small>算整场和人均球费</small></span><span aria-hidden="true">›</span></a>
+    </nav>
+    <footer class="footer"><a href="#sources">数据与依据</a></footer>
+  </section>
 
-  <section id="speed" aria-labelledby="speed-title">
+  <section id="speed" aria-labelledby="speed-title" hidden>
     <div class="heading"><h2 id="speed-title">快速查球速</h2></div>
-    <div class="split">
+    <div id="speed-result" class="panel result" aria-live="polite"></div>
+    <div id="quick-conditions">
       <form id="speed-form" class="panel fields">
         <label>球筒标法<select id="system"><option value="metric">数字速号（如 77）</option><option value="yonex">尤尼克斯 1–5 号</option><option value="nylon">尼龙盖色</option><option value="smf">慢 / 中 / 快</option><option value="old">旧标 · 如 50</option></select></label>
-        <label>城市海拔预设<select id="city"><option value="">手动填写</option></select></label>
+        <label class="wide">球馆所在城市<select id="city"><option value="">自填海拔</option></select></label>
         <label>馆内温度（°C）<input id="temp" type="number" min="-10" max="45" step="0.1" required value="18"></label>
         <label>球馆海拔（米）<input id="alt" type="number" min="0" max="5000" step="1" required value="0"></label>
-        <label class="wide">球款（可选）<select id="speed-model"><option value="">通用标法</option></select></label>
+        <div class="wide chips" id="temp-presets" aria-label="常见馆温">
+          <button type="button" data-temp="12">12°C</button><button type="button" data-temp="18">18°C</button><button type="button" data-temp="22">22°C</button><button type="button" data-temp="25">25°C</button><button type="button" data-temp="31">31°C</button>
+        </div>
+        <details class="wide" id="speed-advanced"><summary>指定球款与现场试球</summary>
+        <label>球款（可选）<select id="speed-model"><option value="">通用标法</option></select></label>
         <details class="wide" id="calibration"><summary>记录现场试球</summary>
           <div class="fields subfields"><label>已试档位<select id="tested"></select></label><label>试球落点<select id="landing"><option value="">未记录</option><option value="short">比合格区短</option><option value="ok">落在合格区</option><option value="long">比合格区长</option></select></label></div>
-        </details>
+        </details></details>
       </form>
-      <div id="speed-result" class="panel result" aria-live="polite"></div>
     </div>
   </section>
 
-  <section id="picks" aria-labelledby="picks-title">
-    <div class="heading"><h2 id="picks-title">按打法选球</h2><p>先看用途与偏好，再核对同规格的实际下单金额。</p></div>
-    <div class="panel fields four" id="preferences">
-      <label>打球场景<select id="use"></select></label>
-      <label>最看重<select id="care"><option value="balanced">均衡</option><option value="durable">耐打</option><option value="flight">飞行</option><option value="easy">省心</option></select></label>
-      <label>单次下单预算（元）<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限"></label>
-      <label>筛选型号<input id="search" type="search" maxlength="80" placeholder="例如 AS-05、大师6"></label>
-    </div>
+  <section id="preferences" aria-labelledby="preferences-title" hidden>
+    <div class="heading"><p class="step">1 / 4 · 偏好</p><h2 id="preferences-title">你平时怎么打？</h2></div>
+    <form id="preferences-form" class="panel stack">
+      <fieldset><legend>打球场景</legend><div id="use-options" class="choice-grid"></div><input id="use" type="hidden" value="duel"></fieldset>
+      <fieldset><legend>最看重什么</legend><div id="care-options" class="choice-grid"></div><input id="care" type="hidden" value="balanced"></fieldset>
+      <label>下单预算（元，可选）<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限" value="170"></label>
+      <div class="chips"><button type="button" data-budget="100">¥100</button><button type="button" data-budget="170">¥170</button><button type="button" data-budget="">不限</button></div>
+      <div class="bottom"><button class="primary full">看推荐</button></div>
+    </form>
+  </section>
+
+  <section id="picks" aria-labelledby="picks-title" hidden>
+    <div class="heading"><p class="step">2 / 4 · 推荐</p><h2 id="picks-title">挑一款试试</h2></div>
+    <div class="pick-tools"><details class="panel" id="library"><summary>搜索球库 <span id="library-count"></span></summary>
+      <label>型号<input id="search" type="search" maxlength="80" placeholder="例如 AS-05、大师6"></label><div id="library-list" class="library"></div>
+    </details><a class="button" href="#compare">对比<span id="compare-count"></span></a></div>
     <div id="picks-result"></div>
-    <details class="panel" id="library"><summary>浏览全部型号 <span id="library-count"></span></summary><div id="library-list" class="library"></div></details>
   </section>
 
-  <section id="compare" aria-labelledby="compare-title">
+  <section id="place" aria-labelledby="place-title" hidden>
+    <div class="heading"><p class="step">3 / 4 · 场馆</p><h2 id="place-title">在哪儿打？</h2><p id="place-ball"></p></div>
+    <div id="pick-conditions"></div>
+    <div class="bottom"><button class="primary full" id="show-decision" type="button">看球速与购买建议</button></div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-title" hidden>
     <div class="heading"><h2 id="compare-title" tabindex="-1">商品横向对比</h2><p>最多选三款。估算球费用同一场景、时长和人数。</p></div>
     <p id="compare-status" class="status" role="status"></p>
     <div id="compare-result" class="panel"></div>
   </section>
 
-  <section id="purchase" aria-labelledby="purchase-title">
-    <div class="heading"><h2 id="purchase-title">购买决策卡</h2><p>将实际结算条件、球速和费用放在一起核对。</p></div>
-    <label class="product-field">所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
+  <section id="purchase" aria-labelledby="purchase-title" hidden>
+    <div class="heading"><p class="step">4 / 4 · 结果</p><h2 id="purchase-title">购买建议</h2></div>
+    <label class="product-field" hidden>所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
     <div id="purchase-result" class="panel" aria-live="polite"></div>
-    <details class="panel" id="quote-panel" hidden><summary>记录或更新结算报价</summary>
-      <p class="muted">记录一笔相同型号、同一球速和同一装量的订单。填写使用优惠后的实付总额（含运费），预算按整笔金额判断。</p>
+    <details class="panel" id="quote-panel" hidden><summary>修正价格 · 录入实付</summary>
+      <p class="muted">填入扣除优惠、含运费的整笔实付。</p>
       <form id="quote-form" class="fields four">
         <label>实付总额（元）<input name="total" type="number" min="0.01" max="100000" step="0.01" required></label>
         <label>下单筒数<input name="tubes" type="number" min="1" max="100" step="1" required></label>
@@ -186,31 +208,36 @@ details[open]>summary{margin-bottom:6px}
     </details>
   </section>
 
-  <section id="cost" aria-labelledby="cost-title">
-    <div class="heading"><h2 id="cost-title">耗球成本计算</h2><p>用整场新消耗的球数计算。打零只新球的场次也可以纳入平均。</p></div>
+  <section id="cost" aria-labelledby="cost-title" hidden>
+    <div class="heading"><h2 id="cost-title">耗球成本计算</h2></div><div id="cost-result" class="panel result" aria-live="polite"></div>
     <div class="split">
       <form id="cost-form" class="panel fields">
+        <label class="wide">球款（可选）<select id="cost-model"><option value="">自行填写价格</option></select></label>
+        <label>每筒价格（元）<input id="cost-price" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal"></label>
+        <label>每筒只数<input id="cost-pack" type="number" min="1" max="100" step="1" inputmode="numeric"></label>
         <label>时长（小时）<input id="hours" type="number" min="0.5" max="6" step="0.1" value="2" required></label>
         <label>分摊人数<input id="people" type="number" min="1" max="12" step="1" value="4" required></label>
+        <label class="wide">平均耗球（只 / 场）<input id="used" type="number" min="0" max="1000" step="any" inputmode="decimal" placeholder="例如 4"></label>
+        <details class="wide"><summary>更多计算设置</summary><div class="fields">
         <label>每周场次<input id="sessions" type="number" min="0" max="7" step="0.1" value="2.5" required></label>
         <label>估算打法<select id="format"><option value="doubles">双打</option><option value="singles">单打</option></select></label>
-        <label class="wide">平均耗球（只 / 场）<input id="used" type="number" min="0" max="1000" step="any" placeholder="留空时按所选型号估算"></label>
+        </div></details>
         <p id="cost-context" class="wide muted"></p>
       </form>
-      <div id="cost-result" class="panel result" aria-live="polite"></div>
+
     </div>
   </section>
 
-  <section id="sources" aria-labelledby="sources-title">
+  <section id="sources" aria-labelledby="sources-title" hidden>
     <div class="heading"><h2 id="sources-title">数据与依据</h2></div>
     <div class="panel source-panel">
       <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
-      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。V2 历史价格缺少逐 SKU 可复核证据，仅在对应购买卡中展示原记录。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
+      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价取自 V2 有明确单筒口径的历史记录，尚未重新核对实时商品页。缺少明确口径的型号显示待核实。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
       <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
+      <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
     </div>
   </section>
 </main>
-<footer class="wrap footer"><span>选球助手 · V3 候选版</span><div><a href="#sources">数据与依据</a><a href="archive/v2-index.html">V2 归档</a></div></footer>
 <script>/* 羽毛球选球助手 v2 数据层
    球库/推荐/城市数据与界面、算法分离。价格核查 2026-12-14（北京时间），
    来源与可信度见 docs/DATA.md；耐打/飞行/省事为定位与口碑分档(1-5,主观),
@@ -2438,6 +2465,25 @@ const Decision = (() => {
     return data.balls.map(ball => ({ ball, rec: records.get(ball.brand.split(" ")[0] + "|" + ball.model) }));
   }
 
+  // Explicit single-tube amounts supported by the inherited case notes.
+  // These historical observations are not current quotes and do not imply stock.
+  const referencePrices = {
+    "尤尼克斯|Mavis 600": 75, "尤尼克斯|AS-30": 238,
+    "威肯|黑威肯": 77, "威肯|红威肯": 125, "威肯|粉威肯": 87.49, "威肯|黄威肯": 82.7,
+    "胜利|金黄3号 GD3": 102, "胜利|大师7号": 101, "胜利|大师6号": 142,
+    "胜利|新碳音 NCS PRO": 95, "胜利|新碳音 NCS MAX": 139,
+    "亚狮龙|7号": 125, "亚狮龙|5号": 129, "亚狮龙|3号": 161, "亚狮龙|Ultimate": 210,
+    "翎美|F9": 100.9, "翎美|F7": 109.9, "翎美|F6": 117, "翎美|F8": 109.3,
+    "超牌|黄超": 125.9, "超牌|红超": 196,
+    "李宁|G200": 95, "李宁|G300": 136, "李宁|G600": 206, "李宁|C50": 118
+  };
+  function reference(product) {
+    const rec = product?.rec;
+    const total = rec && referencePrices[rec.brand + "|" + rec.model];
+    if (!total) return null;
+    return { total, tubes: 1, pack: rec.pack, date: rec.checked, source: rec.source, basis: rec.basis };
+  }
+
   const publishedRanges = {
     "Mavis 350": { system: "nylon", ranges: [[0, 22, 33], [1, 12, 23], [2, 0, 13]] },
     "AS-10": { system: "yonex", ranges: [[1, 33, Infinity], [2, 27, 33], [3, 22, 28], [4, 17, 23], [5, -Infinity, 18]] }
@@ -2514,7 +2560,7 @@ const Decision = (() => {
     } catch { return null; }
   }
 
-  return { number, quote, catalogue, speed, scenario, estimate, cost, rank, readLegacy };
+  return { number, quote, catalogue, reference, speed, scenario, estimate, cost, rank, readLegacy };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
 </script>
@@ -2529,6 +2575,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   const name = ball => ball.brand.split(" ")[0] + " " + ball.model;
   const options = products.map(({ ball }) => '<option value="' + ball.id + '">' + escape(name(ball)) + '</option>').join("");
   const money = value => "¥" + value.toFixed(2);
+  const displayPrice = value => Number.isInteger(value) ? "¥" + value : money(value);
   const range = (values, format) => values[0] === values[1] ? format(values[0]) : values.map(format).join("–");
   const count = value => String(Number(value.toFixed(2)));
   const settingsKey = "shuttle-assistant-v3";
@@ -2550,13 +2597,17 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       if (previous && typeof previous === "object" && !Array.isArray(previous)) legacy = previous;
     } catch {}
   }
-  const fieldIds = ["temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used"];
+  const fieldIds = ["temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used", "cost-price", "cost-pack"];
 
+  $("cost-model").insertAdjacentHTML("beforeend", options);
   $("speed-model").insertAdjacentHTML("beforeend", options);
   $("purchase-model").insertAdjacentHTML("beforeend", options);
-  $("use").innerHTML = Object.entries(Core.USES).map(([key, use]) =>
-    '<option value="' + key + '">' + escape(use.label) + '</option>').join("");
-  $("use").value = "duel";
+  const cares = { balanced: "均衡", durable: "耐打", flight: "飞行", easy: "省心" };
+  const uses = Object.fromEntries(Object.entries(Core.USES).map(([key, item]) => [key, item.label]));
+  for (const [id, choices] of [["use", uses], ["care", cares]]) {
+    $(id + "-options").innerHTML = Object.entries(choices).map(([key, label]) =>
+      '<button type="button" data-choice="' + id + '" data-value="' + key + '">' + escape(label) + '</button>').join("");
+  }
   const cities = DATA.cities.flatMap(([, entries]) => entries);
   $("city").insertAdjacentHTML("beforeend", cities.map(([city, altitude], i) =>
     '<option value="' + i + '">' + escape(city) + ' · 约 ' + altitude + ' 米</option>').join(""));
@@ -2564,11 +2615,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   function restore(id, value) {
     const field = $(id);
     if (typeof value !== "string" && typeof value !== "number") return;
+    if ((id === "use" && !Object.hasOwn(uses, value)) || (id === "care" && !Object.hasOwn(cares, value))) return;
     const previous = field.value;
     field.value = value;
     if (!field.validity.valid || (field.tagName === "SELECT" && !field.value)) field.value = previous;
   }
   for (const id of fieldIds) restore(id, saved.fields?.[id]);
+  for (const [id, values] of [["use", uses], ["care", cares]]) {
+    if (!Object.hasOwn(values, $(id).value)) $(id).value = id === "use" ? "duel" : "balanced";
+  }
+  if (byId.has(String(saved.costId ?? saved.selected))) $("cost-model").value = String(saved.costId ?? saved.selected);
   if (byId.has(String(saved.speedModel))) $("speed-model").value = String(saved.speedModel);
 
   if (legacy) {
@@ -2603,11 +2659,21 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   function persist() {
     try {
       const fields = Object.fromEntries(fieldIds.filter(id => $(id).validity.valid).map(id => [id, $(id).value]));
-      localStorage.setItem(settingsKey, JSON.stringify({ fields, comparisons, selected, speedModel: $("speed-model").value, quotes }));
+      localStorage.setItem(settingsKey, JSON.stringify({ fields, comparisons, selected, costId: $("cost-model").value, speedModel: $("speed-model").value, quotes }));
       return true;
     } catch { return false; }
   }
 
+  function priceFor(product) {
+    return product && (quotes[product.ball.id] || Decision.reference(product));
+  }
+  const isQuote = product => !!quotes[product?.ball.id];
+  const priceLine = product => {
+    const price = priceFor(product);
+    if (!price) return "价格待核实";
+    return isQuote(product) ? money(price.total) + " / " + price.tubes + " 筒 · 自录实付"
+      : "约 " + displayPrice(price.total) + " / 筒 · 历史参考";
+  };
   function speedFor(system, ball) {
     if (!$("temp").validity.valid || !$("alt").validity.valid) return null;
     return Decision.speed(system, $("temp").value, $("alt").value, ball?.model);
@@ -2637,15 +2703,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       return;
     }
     const trial = trialFor(system, ball);
+    for (const button of $("temp-presets").querySelectorAll("button")) {
+      button.setAttribute("aria-pressed", String(button.dataset.temp === $("temp").value));
+    }
     const label = trial ? (trial.atLimit ? "" : systems[system].label(trial.n)) : speedLabels(system, result);
     const warning = trial?.atLimit ? "试球结果超出档位范围，请核对实际可购规格。" : result.warning;
     root.innerHTML = '<p class="meta">' + (trial ? "现场试球结果" : result.grade) + '</p>' +
       '<p class="result-value">' + escape(label || "先确认当地规格") + '</p>' +
       '<p class="meta">' + escape((ball ? name(ball) + ' · ' : '') + $("temp").value + '°C · 海拔 ' + $("alt").value + ' 米') + '</p>' +
       (warning ? '<p class="notice">' + escape(warning) + '</p>' : "") +
-      '<p class="meta">' + (trial ? "请在同型号、同场地复测。" : result.options.length > 1
-        ? "两个档位相邻或温区重叠，可向球馆确认后试球。" : "先核对球筒可选档位，再到场试落点。") + '</p>' +
-      '<a href="#sources">查看试球规则与依据</a>';
+      '<a href="#sources">试球规则</a>';
   }
 
   function compareButton(id) {
@@ -2654,40 +2721,44 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
   function renderPicks() {
-    const current = play();
-    const query = $("search").value;
-    const balls = new Set(Core.searchBalls(DATA, query).map(ball => ball.id));
-    const list = products.filter(p => balls.has(p.ball.id));
-    const context = current || Decision.scenario($("use").value, 2, 4, 2.5, false);
-    const result = Decision.rank(list, context, $("care").value, prefsBudget(), quotes);
-    const card = ({ ball, rec, parts, score }) => {
-      const offer = quotes[ball.id];
-      return '<article class="card"><h3>' + escape(name(ball)) + '</h3><p class="meta">' +
-        escape(ball.mat + " · " + ball.use) + '</p><p>' + (offer ? money(offer.total) + " / " + offer.tubes + " 筒结算" : "结算价待记录") +
-        '</p><details><summary>推荐理由 · ' + score + ' 分</summary><p class="meta">用途 ' + parts[0] +
-        ' · 耐打 ' + parts[1] + ' · 飞行 ' + parts[2] + ' · 省心 ' + parts[3] +
-        '。用途与偏好分来自 V2 主观分档。</p><p class="meta">' + escape(rec.caveat) +
-        '</p></details><div class="actions"><button type="button" data-open="' + ball.id +
-        '">查看购买卡</button>' + compareButton(ball.id) + '</div></article>';
+    const matches = new Set(Core.searchBalls(DATA, $("search").value).map(ball => ball.id));
+    const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
+    const budget = prefsBudget();
+    const limit = $("budget").validity.valid ? budget : null;
+    const pool = Decision.rank(products, context, $("care").value, limit, quotes);
+    const reference = { inside: [], outside: [], missing: [] };
+    for (const item of pool.unknown) {
+      const price = Decision.reference(item);
+      reference[!price ? "missing" : limit === null || price.total <= limit ? "inside" : "outside"].push(item);
+    }
+    const card = (item, first) => {
+      const { ball, rec, parts } = item;
+      return '<article class="card' + (first ? ' first' : '') + '"><div class="card-head"><div><h3>' + escape(name(ball)) +
+        '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div><p class="card-price">' +
+        escape(priceLine(item)) + '</p><details><summary>推荐理由</summary><p class="meta">' +
+        escape(rec.why) + '</p><p class="meta">' + escape(rec.caveat) +
+        '</p><p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1] + ' · 飞行 ' + parts[2] +
+        ' · 省心 ' + parts[3] + '（主观分档）</p></details><div class="actions"><button type="button" class="primary" data-open="' +
+        ball.id + '">选这款</button>' + compareButton(ball.id) + '</div></article>';
     };
-    const group = (label, entries, first) => {
+    const group = (label, entries, count, featured = false) => {
       if (!entries.length) return "";
-      const rest = entries.slice(first);
-      return '<h3 class="group-title">' + label + ' · ' + entries.length + ' 款</h3><div class="card-grid">' +
-        entries.slice(0, first).map(card).join("") + '</div>' +
-        (rest.length ? '<details><summary>展开其余 ' + rest.length + ' 款</summary><div class="card-grid">' +
-          rest.map(card).join("") + '</div></details>' : "");
+      const more = entries.slice(count);
+      return '<div class="pick-group">' + (count ? '<h3 class="group-title">' + label + '</h3>' +
+        entries.slice(0, count).map((item, i) => card(item, featured && i === 0)).join("") : "") +
+        (more.length ? '<details class="panel"><summary>' + (count ? "更多" + label : label) + '（' + more.length +
+          '）</summary>' + more.map(item => card(item, false)).join("") + '</details>' : "") + '</div>';
     };
-    const validBudget = $("budget").validity.valid;
-    $("picks-result").innerHTML = (!validBudget ? '<p class="notice">预算须为 0–100,000 元，最多两位小数。</p>' : "") +
-      (validBudget ? group(prefsBudget() === null ? "已记录报价" : "预算内报价", result.in, 3) : "") +
-      group(prefsBudget() === null ? "匹配型号 · 价格待核对" : "预算待核对", result.unknown, 3) +
-      (validBudget ? group("报价超预算", result.over, 3) : "") +
-      (!result.in.length && !result.unknown.length && !result.over.length ?
-        '<p class="notice">当前条件下没有匹配的推荐。可在球库直接查看型号。</p>' : "");
+    $("picks-result").innerHTML =
+      group(limit === null ? "自录报价" : "实付在预算内", pool.in, 2, true) +
+      group(limit === null ? "按偏好推荐" : "按参考价匹配预算", reference.inside, 3, !pool.in.length) +
+      group("价格待核实", reference.missing, !pool.in.length && !reference.inside.length ? 2 : 0) +
+      group("超预算报价", pool.over, 0) + group("参考价高于预算", reference.outside, 0) +
+      (!pool.in.length && !reference.inside.length ? '<p class="notice">暂时没有匹配的预算内价格。也可以查看其他候选或搜索球库。</p>' : "");
+    const list = products.filter(p => matches.has(p.ball.id));
     $("library-count").textContent = "（" + list.length + "）";
     $("library-list").innerHTML = list.map(({ ball }) => '<button type="button" data-open="' + ball.id +
-      '">' + escape(name(ball)) + '</button>').join("") || '<p class="meta">球库里没有匹配型号，可按通用标法查球速。</p>';
+      '">' + escape(name(ball)) + '</button>').join("") || '<p class="meta">没有搜到该型号。</p>';
   }
 
   function metrics(rows, extra = "") {
@@ -2695,113 +2766,128 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       '<div><dt>' + escape(label) + '</dt><dd>' + escape(value) + '</dd></div>').join("") + '</dl>';
   }
   function renderCompare() {
-    $("compare-count").textContent = comparisons.length ? " (" + comparisons.length + ")" : "";
+    $("compare-count").textContent = comparisons.length ? "（" + comparisons.length + "）" : "";
     const context = play();
-    $("compare-result").innerHTML = comparisons.length ? '<div class="compare-grid" style="--count:' +
-      comparisons.length + '">' + comparisons.map(id => {
-        const { ball, rec } = byId.get(id);
-        const offer = quotes[id];
-        const used = Decision.estimate(ball, rec, context);
-        const costs = Decision.cost(offer, used, context);
-        return '<article><h3>' + escape(name(ball)) + '</h3>' + metrics([
-          ["材质 / 定位", ball.mat + " · " + ball.use],
-          ["记录的订单规格", offer ? offer.variant + " · " + offer.pack + " 只 / 筒" : "待核对"],
-          ["实付订单", offer ? money(offer.total) + " / " + offer.tubes + " 筒" : "待记录"],
-          ["每筒折算", offer ? money(offer.total / offer.tubes) : "待记录"],
-          ["报价日期 / 来源", offer ? offer.date + " · " + offer.source : "待记录"],
-          ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "待记录"],
-          ["耗球估算 · 只 / 场", used ? range(used, count) : "缺少可靠区间"],
-          ["人均每小时 · 估算", costs ? range(costs.hourly, money) : "暂无"],
-          ["耐打 / 飞行主观分档", rec ? rec.dur + " / " + rec.fly + "（各 5 档）" : "无分档"]
-        ]) + '<div class="actions"><button type="button" data-open="' + id + '">查看购买卡</button>' +
-          compareButton(id) + '</div></article>';
-      }).join("") + '</div>' : '<p>在推荐结果或购买卡中加入型号，比较规格、实付金额和球费。</p>';
+    const columns = comparisons.map(id => {
+      const product = byId.get(id);
+      const { ball, rec } = product;
+      const offer = priceFor(product);
+      const used = Decision.estimate(ball, rec, context);
+      const costs = Decision.cost(offer, used, context);
+      return { id, name: name(ball), values: [
+        ball.mat + " · " + ball.use, priceLine(product), offer ? offer.pack + " 只 / 筒" : "待核对",
+        offer ? money(offer.total / offer.tubes) : "暂无", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无",
+        used ? range(used, count) + " 只" : "暂无", costs ? range(costs.hourly, money) : "暂无",
+        rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
+      ] };
+    });
+    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 飞行分档", "日期 / 自录渠道"];
+    $("compare-result").innerHTML = columns.length ? '<div class="table-scroll" tabindex="0" aria-label="商品比较表"><table><thead><tr><th scope="col">项目</th>' +
+      columns.map(c => '<th scope="col">' + escape(c.name) + '</th>').join("") + '</tr></thead><tbody>' +
+      fields.map((field, i) => '<tr><th scope="row">' + field + '</th>' +
+        columns.map(c => '<td>' + escape(c.values[i]) + '</td>').join("") + '</tr>').join("") +
+      '<tr><th scope="row">操作</th>' + columns.map(c => '<td><button type="button" data-open="' + c.id +
+        '">选择</button>' + compareButton(c.id) + '</td>').join("") + '</tr></tbody></table></div>' :
+      '<p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a>';
   }
 
   function purchaseSpeed(ball) {
     const trial = trialFor(ball.sys, ball);
-    if (trial) return trial.atLimit ? "现场试球超出档位" : systems[ball.sys].label(trial.n) + "（现场试球）";
+    if (trial) return { label: trial.atLimit ? "超出档位" : systems[ball.sys].label(trial.n), note: "现场试球" };
     const result = speedFor(ball.sys, ball);
-    return speedLabels(ball.sys, result) || (result ? "先确认当地规格" : "待输入有效馆温与海拔");
+    return {
+      label: speedLabels(ball.sys, result) || (result ? "先确认当地规格" : "请填写馆温和海拔"),
+      note: result?.warning || result?.grade || ""
+    };
   }
-  function costData() {
-    const current = pick();
+  function costData(current, standalone = false) {
     const context = play();
-    const observed = $("used").value !== "";
+    let offer = priceFor(current);
+    let origin = !offer ? "" : isQuote(current) ? "自录实付" : "历史参考价";
+    if (standalone && ($("cost-price").value !== "" || $("cost-pack").value !== "")) {
+      const price = $("cost-price").value === "" ? offer?.total / offer?.tubes
+        : Decision.number($("cost-price").value, 0.01, 100000);
+      const pack = $("cost-pack").value === "" ? offer?.pack : Decision.number($("cost-pack").value, 1, 100, true);
+      offer = Number.isFinite(price) && price > 0 && pack ? { total: price, tubes: 1, pack } : null;
+      origin = offer ? "本次输入价格" : "";
+    }
+    const canUseObserved = standalone || (current && String(current.ball.id) === $("cost-model").value);
+    const observed = canUseObserved && $("used").value !== "";
     const value = Decision.number($("used").value, 0, 1000);
     const used = observed ? (value === null ? null : [value, value])
       : current && Decision.estimate(current.ball, current.rec, context);
-    return { context, observed, used, costs: Decision.cost(quotes[selected], used, context) };
+    return { context, observed, used, origin, costs: Decision.cost(offer, used, context) };
   }
   function renderPurchase() {
     const current = pick();
     $("quote-panel").hidden = !current;
     if (!current) {
-      $("purchase-result").innerHTML = '<p>从球库或上方下拉框选择型号。</p>';
+      $("purchase-result").innerHTML = '<p>先选一款球。</p><a href="#picks">去挑球</a>';
       return;
     }
     const { ball, rec } = current;
-    const offer = quotes[selected];
-    const { costs, observed } = costData();
+    const quote = quotes[selected];
+    const offer = priceFor(current);
+    const { costs, observed } = costData(current);
     const budget = prefsBudget();
-    const budgetText = !$("budget").validity.valid ? "预算输入无效" : budget === null ? "未设预算" :
-      offer ? (offer.total <= budget ? "预算内" : "超预算 " + money(offer.total - budget)) : "缺少可用结算价";
-    const stale = offer && Date.now() - Date.parse(offer.date) >= 30 * 86400000;
-    $("purchase-result").innerHTML = '<h3>' + escape(name(ball)) + '</h3><p class="meta">' +
-      escape(ball.mat + " · " + ball.use) + '</p>' + metrics([
-        ["试球起点 / 核对球速", purchaseSpeed(ball)],
-        ["报价中的球速 / 规格", offer?.variant || "待核对"],
-        ["每筒只数", offer ? offer.pack + " 只（自录）" : rec ? rec.pack + " 只（V2 目录，待核对）" : "待核对"],
-        ["实付订单", offer ? money(offer.total) + " / " + offer.tubes + " 筒" : "待记录"],
-        ["每筒折算", offer ? money(offer.total / offer.tubes) : "待记录"],
-        ["预算判断", budgetText],
-        ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "待记录"],
-        ["整场球费" + (observed ? " · 按实测" : " · 估算"), costs ? range(costs.session, money) : "暂无"],
-        ["人均每小时", costs ? range(costs.hourly, money) : "暂无"]
-      ], "purchase-metrics") +
-      (offer ? '<p class="meta">报价来源：' + escape(offer.source + " · " + offer.date + " · 用户自录") + " · " +
-        (offer.url ? '<a href="' + escape(offer.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : "无公开链接") + '</p>' : "") +
-      (stale ? '<p class="notice">记录已满约 30 天，下单前请重新检查价格。</p>' : "") +
-      '<p class="notice">先核对型号、球速和装量。条件允许时先试一筒，试准再囤。' +
-      (offer && offer.tubes > 1 ? ' 该报价值需整笔购买 ' + offer.tubes + ' 筒。' : '') + '</p>' +
-      (rec ? '<details><summary>查看 V2 历史参考（未复核）</summary><p class="meta">' +
-        escape(rec.checked + " · " + rec.chan + " · 原记载约 " + money(rec.single) + " / 筒。 " + rec.basis) +
-        '。缺少对应商品页，历史记录不参与预算和球费计算。</p></details>' : "") +
-      '<div class="actions"><button type="button" data-speed="' + ball.id + '">用此型号查球速</button>' +
-      compareButton(ball.id) + '<a class="button" href="#cost">查看球费</a></div>';
+    const budgetText = budget === null ? "未设预算" : !offer ? "价格待核实" :
+      (quote ? "实际下单" : "按历史参考价") + (offer.total <= budget ? "在预算内" : "超预算 " + money(offer.total - budget));
+    const speed = purchaseSpeed(ball);
+    const fields = [
+      ["规格", offer ? offer.pack + " 只 / 筒" : rec ? rec.pack + " 只 / 筒（目录）" : "待核对"],
+      ["订单条件", quote ? quote.variant + " · " + quote.tubes + " 筒" : "请核对型号和球速"],
+      ["预算", budgetText], ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无"],
+      ["整场球费" + (observed ? "（按实测）" : "（估算）"), costs ? range(costs.session, money) : "暂无"],
+      ["人均每小时", costs ? range(costs.hourly, money) : "暂无"]
+    ];
+    $("purchase-result").innerHTML = '<div class="result decision"><p class="meta">' + escape(name(ball)) +
+      '</p><p class="result-value">' + escape(speed.label) + '</p><p class="meta">' +
+      escape($("temp").value + "°C · 海拔 " + $("alt").value + " 米") + '</p>' +
+      (speed.note ? '<p class="meta">' + escape(speed.note) + '</p>' : "") + '</div><div class="decision-info"><h3>'  +
+      escape(priceLine(current)) + '</h3><p class="meta">先试一筒，确认球速再补货。</p>' +
+      '<div class="actions"><button class="primary" type="button" data-cost="' + ball.id + '">算这款球费</button>' +
+      compareButton(ball.id) + '</div><details><summary>购买明细</summary>' + metrics(fields) +
+      '</details><details><summary>价格来源与核对记录</summary>' +
+      (quote ? '<p class="meta">' + escape(quote.source + " · " + quote.date + " · 用户自录") +
+        (quote.url ? ' · <a href="' + escape(quote.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : ' · 无公开链接') +
+        (Date.now() - Date.parse(quote.date) >= 30 * 86400000 ? ' · 已满 30 天，建议复核' : '') + '</p>' : "") +
+      (rec ? '<p class="meta">' + escape(rec.checked + " · " + rec.basis) +
+        '。V2 历史渠道记录，缺少当前逐款商品链接。</p>' : '<p class="meta">该型号暂无历史价格。</p>') +
+      '</details><div class="actions utility"><button type="button" data-speed="' + ball.id + '">复查球速与试球</button>' +
+      '<a class="button" href="#compare">看对比</a></div></div>';
   }
 
   function renderCost() {
-    const current = pick();
-    const offer = quotes[selected];
-    const { context, observed, used, costs } = costData();
-    $("cost-context").textContent = current ? "计算型号：" + name(current.ball) + " · " +
-      Core.USES[$("use").value].label : "先在购买决策卡选择型号并记录报价。";
+    const current = byId.get($("cost-model").value);
+    const offer = priceFor(current);
+    $("cost-price").placeholder = offer ? count(offer.total / offer.tubes) : "例如 120";
+    $("cost-pack").placeholder = offer ? String(offer.pack) : "例如 12";
+    const { context, observed, used, costs, origin } = costData(current, true);
+    $("cost-context").textContent = current ? priceLine(current) : "";
     const root = $("cost-result");
     if (!$("cost-form").checkValidity() || !context) {
-      root.innerHTML = '<p class="notice">请检查时长、人数、每周场次与耗球输入。</p>';
+      root.innerHTML = '<p class="notice">请检查价格、装量、时长、人数与耗球输入。</p>';
       return;
     }
-    const label = observed ? "按你记录的平均耗球" : "按 V2 经验区间估算";
-    root.innerHTML = '<p class="meta">' + label + '</p><p class="result-value">' +
-      (costs ? range(costs.hourly, money) : "待补充数据") + '</p><p class="meta">人均每小时球费</p>' +
-      (costs ? metrics([["整场耗球", range(used, count) + " 只"], ["整场球费", range(costs.session, money)],
-        ["月均用量", range(costs.monthlyTubes, count) + " 筒 · 按一年 52 周"]]) :
-        '<p>' + (!offer ? "请先记录该型号的实际结算报价。" : "该型号缺少可用的默认耗球区间，请填入现场记录。") + '</p>') +
-      '<p class="meta">球费按消耗分摊。首次购买需支付整笔订单金额。球场费及其他费用另计。</p>';
+    root.innerHTML = '<p class="meta">人均每小时球费</p><p class="result-value">' +
+      (costs ? range(costs.hourly, money) : "—") + '</p>' +
+      (costs ? '<p class="meta">' + (observed ? "实测耗球" : "估算耗球") + ' · ' + origin + '</p>' +
+      '<details><summary>整场 ' + range(costs.session, money) + '</summary>' +
+      metrics([["整场耗球", range(used, count) + " 只"], ["月均用量", range(costs.monthlyTubes, count) + " 筒"]]) +
+      '</details>' : '<p class="meta">' + (!origin ? "填写价格与每筒只数，或选择球款。" : "填写平均每场耗球数。") + '</p>');
   }
 
   function loadQuoteForm() {
     const record = quotes[selected];
     const form = $("quote-form");
+    const defaults = { date: new Date().toISOString().slice(0, 10), tubes: 1, pack: pick()?.rec?.pack ?? "" };
     for (const field of ["total", "tubes", "pack", "date", "variant", "source", "url"]) {
-      form.elements[field].value = record?.[field] ?? (field === "date" ? new Date().toISOString().slice(0, 10) : "");
+      form.elements[field].value = record?.[field] ?? defaults[field] ?? "";
     }
     $("remove-quote").disabled = !record;
     $("quote-msg").textContent = "";
   }
   function select(id) {
-    if (selected !== id) $("used").value = "";
     selected = id;
     $("purchase-model").value = selected;
     $("quote-panel").open = false;
@@ -2817,31 +2903,105 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       button.textContent = has ? "移出对比" : "加入对比";
     }
   }
-  function setLocation(section) {
-    const heading = $(section).querySelector("h2");
-    heading.tabIndex = -1;
-    location.hash = section;
-    heading.focus({ preventScroll: true });
+  const routes = ["home", "preferences", "picks", "place", "purchase", "speed", "cost", "compare", "sources"];
+  const parents = { preferences: "home", picks: "preferences", place: "picks", purchase: "place", speed: "home",
+    cost: "home", compare: "picks", sources: "home" };
+  let active = "";
+  let compareBack = "picks";
+  let costBack = "home";
+  let speedBack = "home";
+  function showRoute(focus = true) {
+    let route = location.hash.slice(1).split("?")[0];
+    if (route === "result") route = selected ? "purchase" : "speed";
+    if (!routes.includes(route)) route = "home";
+    if (route === "place" && !pick()) route = "picks";
+    $("back").hidden = route === "home";
+    const previous = { compare: compareBack, cost: costBack, speed: speedBack }[route] || parents[route];
+    $("back").href = "#" + (previous || "home");
+    for (const id of routes) $(id).hidden = id !== route;
+    (route === "place" ? $("pick-conditions") : $("quick-conditions")).append($("speed-form"));
+    $("speed-advanced").hidden = route === "place";
+    $("system").closest("label").hidden = route === "place";
+    if (route === "place" && pick()) {
+      const ball = pick().ball;
+      if ($("speed-model").value !== selected || $("system").value !== ball.sys) {
+        $("speed-model").value = selected;
+        $("system").value = ball.sys;
+        updateSpeed();
+      }
+      $("place-ball").textContent = name(ball);
+    }
+    if (route === active) return;
+    active = route;
+    window.scrollTo(0, 0);
+    if (focus) {
+      const heading = $(route + "-title");
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
   }
+  function setLocation(section) {
+    if (location.hash !== "#" + section) location.hash = section;
+    showRoute();
+  }
+  window.addEventListener("hashchange", () => showRoute());
+  document.querySelector(".skip").addEventListener("click", e => {
+    e.preventDefault();
+    const heading = $(active + "-title");
+    heading.tabIndex = -1;
+    heading.focus();
+  });
+
+  function syncChoices() {
+    for (const button of document.querySelectorAll("[data-choice], [data-budget]")) {
+      const id = button.dataset.choice || "budget";
+      button.setAttribute("aria-pressed", String($(id).value === (button.dataset.value ?? button.dataset.budget)));
+    }
+  }
+
   document.addEventListener("click", e => {
-    const action = e.target.closest("button[data-open],button[data-compare],button[data-speed]");
+    const action = e.target.closest("button, a");
     if (!action) return;
-    if (action.dataset.open !== undefined) {
-      select(action.dataset.open);
-      setLocation("purchase");
-    } else if (action.dataset.speed !== undefined) {
-      const { ball } = byId.get(action.dataset.speed);
+    const data = action.dataset;
+    if (action.getAttribute("href") === "#compare") compareBack = active;
+    if (action.getAttribute("href") === "#cost") costBack = "home";
+    if (action.getAttribute("href") === "#speed") speedBack = "home";
+    if (data.choice) {
+      $(data.choice).value = data.value;
+      syncChoices();
+      refresh();
+      persist();
+    } else if (data.budget !== undefined) {
+      $("budget").value = data.budget;
+      syncChoices();
+      refresh();
+      persist();
+    } else if (data.temp !== undefined) {
+      $("temp").value = data.temp;
+      updateSpeed();
+    } else if (data.open !== undefined) {
+      select(data.open);
+      setLocation("place");
+    } else if (data.speed !== undefined) {
+      const { ball } = byId.get(data.speed);
       $("speed-model").value = String(ball.id);
       $("system").value = ball.sys;
       updateSpeed();
+      speedBack = "purchase";
       setLocation("speed");
-    } else {
-      const id = action.dataset.compare;
+    } else if (data.cost !== undefined) {
+      chooseCost(data.cost);
+      costBack = "purchase";
+      setLocation("cost");
+    } else if (data.compare !== undefined) {
+      const id = data.compare;
       const index = comparisons.indexOf(id);
       if (index >= 0) comparisons.splice(index, 1);
       else if (comparisons.length < 3) comparisons.push(id);
       else {
         $("compare-status").textContent = "最多比较三款，请先移出一款。";
+        action.textContent = "已满三款";
+        setTimeout(syncComparisonButtons, 1600);
         return;
       }
       $("compare-status").textContent = "已选 " + comparisons.length + " 款对比。";
@@ -2850,6 +3010,23 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       if (!action.isConnected) $("compare-title").focus();
       persist();
     }
+  });
+  function chooseCost(id) {
+    if (costModelId !== id) for (const key of ["cost-price", "cost-pack", "used"]) $(key).value = "";
+    $("cost-model").value = id;
+    costModelId = id;
+    renderCost();
+    renderPurchase();
+    persist();
+  }
+  let costModelId = $("cost-model").value;
+  $("cost-model").addEventListener("change", () => chooseCost($("cost-model").value));
+  $("preferences-form").addEventListener("submit", e => {
+    e.preventDefault();
+    setLocation("picks");
+  });
+  $("show-decision").addEventListener("click", () => {
+    if ($("speed-form").reportValidity()) setLocation("purchase");
   });
 
   function updateSpeed() {
@@ -2887,9 +3064,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     renderPurchase();
     renderCost();
   }
-  for (const id of ["use", "care", "budget", "hours", "people", "sessions", "format", "used"]) {
+  for (const id of ["budget", "hours", "people", "sessions", "format", "used", "cost-price", "cost-pack"]) {
     $(id).addEventListener("input", () => {
-      if (["use", "care", "budget"].includes(id)) refresh();
+      if (id === "budget") { syncChoices(); refresh(); }
       else {
         renderCompare();
         renderPurchase();
@@ -2924,6 +3101,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   loadQuoteForm();
   renderSpeed();
   refresh();
+  syncChoices();
+  showRoute(false);
 })();
 </script>
 </body>

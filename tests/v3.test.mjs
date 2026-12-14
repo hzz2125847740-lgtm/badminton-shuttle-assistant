@@ -74,3 +74,15 @@ test("V2 分享状态的 UTF-8 解码与畸形输入", () => {
   assert.equal(Decision.readLegacy("#result?s=__"), null);
   assert.equal(Decision.readLegacy("#result?s=" + "A".repeat(8193)), null);
 });
+
+test("历史参考只使用有单筒依据的记录，价格与实付结构隔离", () => {
+  const training = products.find(p => p.ball.model === "大师7号");
+  const reference = Decision.reference(training);
+  assert.equal(reference.total, 101);
+  assert.equal(reference.tubes, 1);
+  assert.equal(reference.pack, 12);
+  assert.match(reference.basis, /直购101/);
+  assert.equal(Decision.quote(reference), null);
+  assert.equal(Decision.reference(products.find(p => p.ball.model === "G100S")), null);
+  assert.equal(Decision.reference(products.find(p => p.ball.model === "Mavis 350")), null);
+});

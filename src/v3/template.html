@@ -3,71 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f6f0">
+<meta name="theme-color" content="#f5f7f4">
 <link rel="icon" href="data:,">
-<title>选球助手 · 羽毛球购买决策工具</title>
+<title>羽毛球选球助手 · V3.1</title>
 <style>/*__CSS__*/</style>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
 <header class="mast"><div class="wrap mast-inner">
-  <a href="#main" class="brand"><span class="mark" aria-hidden="true">↗</span>选球助手</a>
-  <nav aria-label="工具导航"><a href="#speed">查球速</a><a href="#picks">选球</a><a href="#compare">对比<span id="compare-count"></span></a><a href="#cost">算球费</a></nav>
+  <a href="#home" id="back" class="back" hidden>‹ <span>返回</span></a>
+  <a href="#home" class="brand"><span class="mark" aria-hidden="true">羽</span>选球助手</a>
 </div></header>
 <main class="wrap" id="main">
-  <aside id="legacy" class="notice" hidden>已读取旧版的可用设置。 <a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a></aside>
-  <div class="hero">
-    <div><p class="kicker">BADMINTON SHUTTLE ASSISTANT</p><h1>下一筒球，<br>怎么选<span class="accent">？</span></h1>
-    <p class="lede">按球馆条件查球速，按打法挑球，把结算价换算成每场球费。</p>
-    <div class="actions"><a class="button primary" href="#speed">快速查球速 <span aria-hidden="true">↘</span></a><a class="button" href="#picks">按打法选球</a></div></div>
-    <figure class="court">
-      <div class="court-top"><span>到场试球</span><span> BWF §3 </span></div>
-      <div class="diagram" aria-hidden="true"><div class="net"></div><div class="singles"></div><div class="landing"></div><div class="flight">⟵</div></div>
-      <figcaption><strong>53–99 <small>厘米</small></strong><span>合适的落点距对方端线</span></figcaption>
-    </figure>
-  </div>
+    <aside id="legacy" class="notice" hidden>已读取旧版设置。 <a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a></aside>
+  <section id="home" aria-labelledby="home-title">
+    <div class="home-intro"><h1 id="home-title">羽毛球选球助手</h1><p>选对球款，算清每场球费。</p></div>
+    <nav class="launchers" aria-label="主要工具">
+      <a class="launcher featured" href="#speed"><span class="tile" aria-hidden="true">↗</span><span><strong>快速查球速</strong><small>按馆温和海拔找起点</small></span><span aria-hidden="true">›</span></a>
+      <a class="launcher" href="#preferences"><span class="tile" aria-hidden="true">☷</span><span><strong>个性化选球</strong><small>按打法和预算挑球</small></span><span aria-hidden="true">›</span></a>
+      <a class="launcher" href="#cost"><span class="tile" aria-hidden="true">¥</span><span><strong>耗球成本计算</strong><small>算整场和人均球费</small></span><span aria-hidden="true">›</span></a>
+    </nav>
+    <footer class="footer"><a href="#sources">数据与依据</a></footer>
+  </section>
 
-  <section id="speed" aria-labelledby="speed-title">
+  <section id="speed" aria-labelledby="speed-title" hidden>
     <div class="heading"><h2 id="speed-title">快速查球速</h2></div>
-    <div class="split">
+    <div id="speed-result" class="panel result" aria-live="polite"></div>
+    <div id="quick-conditions">
       <form id="speed-form" class="panel fields">
         <label>球筒标法<select id="system"><option value="metric">数字速号（如 77）</option><option value="yonex">尤尼克斯 1–5 号</option><option value="nylon">尼龙盖色</option><option value="smf">慢 / 中 / 快</option><option value="old">旧标 · 如 50</option></select></label>
-        <label>城市海拔预设<select id="city"><option value="">手动填写</option></select></label>
+        <label class="wide">球馆所在城市<select id="city"><option value="">自填海拔</option></select></label>
         <label>馆内温度（°C）<input id="temp" type="number" min="-10" max="45" step="0.1" required value="18"></label>
         <label>球馆海拔（米）<input id="alt" type="number" min="0" max="5000" step="1" required value="0"></label>
-        <label class="wide">球款（可选）<select id="speed-model"><option value="">通用标法</option></select></label>
+        <div class="wide chips" id="temp-presets" aria-label="常见馆温">
+          <button type="button" data-temp="12">12°C</button><button type="button" data-temp="18">18°C</button><button type="button" data-temp="22">22°C</button><button type="button" data-temp="25">25°C</button><button type="button" data-temp="31">31°C</button>
+        </div>
+        <details class="wide" id="speed-advanced"><summary>指定球款与现场试球</summary>
+        <label>球款（可选）<select id="speed-model"><option value="">通用标法</option></select></label>
         <details class="wide" id="calibration"><summary>记录现场试球</summary>
           <div class="fields subfields"><label>已试档位<select id="tested"></select></label><label>试球落点<select id="landing"><option value="">未记录</option><option value="short">比合格区短</option><option value="ok">落在合格区</option><option value="long">比合格区长</option></select></label></div>
-        </details>
+        </details></details>
       </form>
-      <div id="speed-result" class="panel result" aria-live="polite"></div>
     </div>
   </section>
 
-  <section id="picks" aria-labelledby="picks-title">
-    <div class="heading"><h2 id="picks-title">按打法选球</h2><p>先看用途与偏好，再核对同规格的实际下单金额。</p></div>
-    <div class="panel fields four" id="preferences">
-      <label>打球场景<select id="use"></select></label>
-      <label>最看重<select id="care"><option value="balanced">均衡</option><option value="durable">耐打</option><option value="flight">飞行</option><option value="easy">省心</option></select></label>
-      <label>单次下单预算（元）<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限"></label>
-      <label>筛选型号<input id="search" type="search" maxlength="80" placeholder="例如 AS-05、大师6"></label>
-    </div>
+  <section id="preferences" aria-labelledby="preferences-title" hidden>
+    <div class="heading"><p class="step">1 / 4 · 偏好</p><h2 id="preferences-title">你平时怎么打？</h2></div>
+    <form id="preferences-form" class="panel stack">
+      <fieldset><legend>打球场景</legend><div id="use-options" class="choice-grid"></div><input id="use" type="hidden" value="duel"></fieldset>
+      <fieldset><legend>最看重什么</legend><div id="care-options" class="choice-grid"></div><input id="care" type="hidden" value="balanced"></fieldset>
+      <label>下单预算（元，可选）<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限" value="170"></label>
+      <div class="chips"><button type="button" data-budget="100">¥100</button><button type="button" data-budget="170">¥170</button><button type="button" data-budget="">不限</button></div>
+      <div class="bottom"><button class="primary full">看推荐</button></div>
+    </form>
+  </section>
+
+  <section id="picks" aria-labelledby="picks-title" hidden>
+    <div class="heading"><p class="step">2 / 4 · 推荐</p><h2 id="picks-title">挑一款试试</h2></div>
+    <div class="pick-tools"><details class="panel" id="library"><summary>搜索球库 <span id="library-count"></span></summary>
+      <label>型号<input id="search" type="search" maxlength="80" placeholder="例如 AS-05、大师6"></label><div id="library-list" class="library"></div>
+    </details><a class="button" href="#compare">对比<span id="compare-count"></span></a></div>
     <div id="picks-result"></div>
-    <details class="panel" id="library"><summary>浏览全部型号 <span id="library-count"></span></summary><div id="library-list" class="library"></div></details>
   </section>
 
-  <section id="compare" aria-labelledby="compare-title">
+  <section id="place" aria-labelledby="place-title" hidden>
+    <div class="heading"><p class="step">3 / 4 · 场馆</p><h2 id="place-title">在哪儿打？</h2><p id="place-ball"></p></div>
+    <div id="pick-conditions"></div>
+    <div class="bottom"><button class="primary full" id="show-decision" type="button">看球速与购买建议</button></div>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-title" hidden>
     <div class="heading"><h2 id="compare-title" tabindex="-1">商品横向对比</h2><p>最多选三款。估算球费用同一场景、时长和人数。</p></div>
     <p id="compare-status" class="status" role="status"></p>
     <div id="compare-result" class="panel"></div>
   </section>
 
-  <section id="purchase" aria-labelledby="purchase-title">
-    <div class="heading"><h2 id="purchase-title">购买决策卡</h2><p>将实际结算条件、球速和费用放在一起核对。</p></div>
-    <label class="product-field">所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
+  <section id="purchase" aria-labelledby="purchase-title" hidden>
+    <div class="heading"><p class="step">4 / 4 · 结果</p><h2 id="purchase-title">购买建议</h2></div>
+    <label class="product-field" hidden>所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
     <div id="purchase-result" class="panel" aria-live="polite"></div>
-    <details class="panel" id="quote-panel" hidden><summary>记录或更新结算报价</summary>
-      <p class="muted">记录一笔相同型号、同一球速和同一装量的订单。填写使用优惠后的实付总额（含运费），预算按整笔金额判断。</p>
+    <details class="panel" id="quote-panel" hidden><summary>修正价格 · 录入实付</summary>
+      <p class="muted">填入扣除优惠、含运费的整笔实付。</p>
       <form id="quote-form" class="fields four">
         <label>实付总额（元）<input name="total" type="number" min="0.01" max="100000" step="0.01" required></label>
         <label>下单筒数<input name="tubes" type="number" min="1" max="100" step="1" required></label>
@@ -82,31 +98,36 @@
     </details>
   </section>
 
-  <section id="cost" aria-labelledby="cost-title">
-    <div class="heading"><h2 id="cost-title">耗球成本计算</h2><p>用整场新消耗的球数计算。打零只新球的场次也可以纳入平均。</p></div>
+  <section id="cost" aria-labelledby="cost-title" hidden>
+    <div class="heading"><h2 id="cost-title">耗球成本计算</h2></div><div id="cost-result" class="panel result" aria-live="polite"></div>
     <div class="split">
       <form id="cost-form" class="panel fields">
+        <label class="wide">球款（可选）<select id="cost-model"><option value="">自行填写价格</option></select></label>
+        <label>每筒价格（元）<input id="cost-price" type="number" min="0.01" max="100000" step="0.01" inputmode="decimal"></label>
+        <label>每筒只数<input id="cost-pack" type="number" min="1" max="100" step="1" inputmode="numeric"></label>
         <label>时长（小时）<input id="hours" type="number" min="0.5" max="6" step="0.1" value="2" required></label>
         <label>分摊人数<input id="people" type="number" min="1" max="12" step="1" value="4" required></label>
+        <label class="wide">平均耗球（只 / 场）<input id="used" type="number" min="0" max="1000" step="any" inputmode="decimal" placeholder="例如 4"></label>
+        <details class="wide"><summary>更多计算设置</summary><div class="fields">
         <label>每周场次<input id="sessions" type="number" min="0" max="7" step="0.1" value="2.5" required></label>
         <label>估算打法<select id="format"><option value="doubles">双打</option><option value="singles">单打</option></select></label>
-        <label class="wide">平均耗球（只 / 场）<input id="used" type="number" min="0" max="1000" step="any" placeholder="留空时按所选型号估算"></label>
+        </div></details>
         <p id="cost-context" class="wide muted"></p>
       </form>
-      <div id="cost-result" class="panel result" aria-live="polite"></div>
+
     </div>
   </section>
 
-  <section id="sources" aria-labelledby="sources-title">
+  <section id="sources" aria-labelledby="sources-title" hidden>
     <div class="heading"><h2 id="sources-title">数据与依据</h2></div>
     <div class="panel source-panel">
       <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
-      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。V2 历史价格缺少逐 SKU 可复核证据，仅在对应购买卡中展示原记录。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
+      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价取自 V2 有明确单筒口径的历史记录，尚未重新核对实时商品页。缺少明确口径的型号显示待核实。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
       <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
+      <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
     </div>
   </section>
 </main>
-<footer class="wrap footer"><span>选球助手 · V3 候选版</span><div><a href="#sources">数据与依据</a><a href="archive/v2-index.html">V2 归档</a></div></footer>
 <script>/*__DATA__*/</script>
 <script>/*__CORE__*/</script>
 <script>/*__MODEL__*/</script>
