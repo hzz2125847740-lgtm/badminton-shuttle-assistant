@@ -14,5 +14,10 @@ html = html.replace("/*__CORE__*/", () => read("src/core.js"));
 html = html.replace("/*__UI__*/", () => read("src/ui.js"));
 if (/__(CSS|DATA|CORE|UI)__/.test(html)) throw new Error("有占位符未替换");
 if (/<(script|link|img)[^>]+(src|href)="https?:\/\//.test(html)) throw new Error("不允许引入外部资源依赖");
+writeFileSync(join(root, "archive/v2-index.html"), html);
+
+const parts = { CSS: "v3/style.css", DATA: "data.js", CORE: "core.js", MODEL: "v3/model.js", UI: "v3/ui.js" };
+html = read("src/v3/template.html").replace(/\/\*__(CSS|DATA|CORE|MODEL|UI)__\*\//g, (_, key) => read("src/" + parts[key]));
+if (/__(CSS|DATA|CORE|MODEL|UI)__/.test(html)) throw new Error("V3 有占位符未替换");
 writeFileSync(join(root, "index.html"), html);
 console.log("index.html", Buffer.byteLength(html), "bytes");

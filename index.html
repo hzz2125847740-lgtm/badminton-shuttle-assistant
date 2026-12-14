@@ -2,306 +2,215 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="description" content="羽毛球选球助手：按偏好与预算推荐球种，结合拼多多直购价、城市与馆内温度，算出球速、买几筒和每小时球费。">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f6f6f0">
 <link rel="icon" href="data:,">
-<title>羽毛球选球助手</title>
-<style>/* 羽毛球选球助手 v2：手写 CSS，零外部依赖（无 CDN/字体），大陆与微信内快速打开 */
-:root{
-  --bg:#f4f6f3;--card:#ffffff;--ink:#17211a;--muted:#5c6a60;--line:#dde4dc;
-  --primary:#177245;--primary-ink:#ffffff;--accent:#b7e26b;--warn-bg:#fff4d6;--warn-line:#e8c96a;
-  --dark:#12241a;--dark-ink:#eef5ee;--radius:18px;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#101613;--card:#1a211c;--ink:#e8efe9;--muted:#9fb0a3;--line:#2b362d;
-  --primary:#2f9e63;--warn-bg:#3a3117;--warn-line:#8a7433;--dark:#0b1710}
-}
+<title>选球助手 · 羽毛球购买决策工具</title>
+<style>:root{color-scheme:light;--paper:#f6f6f0;--white:#fff;--ink:#17251f;--muted:#4e6157;--line:#d6ded5;--deep:#133e32;--accent:#286449;--tint:#eaf2e9;--warn:#79431d;--radius:15px;font-family:Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
-  line-height:1.55;padding:20px 16px 48px}
-main,section{max-width:760px;margin:0 auto}
-.wide{max-width:980px}
-h1{font-size:32px;margin:8px 0 4px;letter-spacing:.01em}
-h2{font-size:26px;margin:6px 0 4px}
-.sub{color:var(--muted);font-size:14px;margin:0 0 18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:14px 0}
-.q{font-weight:700;margin:18px 0 10px}
-.q:first-child{margin-top:0}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:520px){.grid2{grid-template-columns:1fr 1fr}}
-.opt{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;
-  padding:14px;text-align:left;cursor:pointer;font:inherit;min-height:64px}
-.opt b{display:block;font-size:15px}
-.opt span{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.opt.on{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;
-  padding:8px 16px;cursor:pointer;font:inherit;font-size:14px;min-height:40px}
-.chip.on{background:var(--primary);border-color:var(--primary);color:var(--primary-ink);font-weight:700}
-.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-size:16px;
-  font-weight:700;cursor:pointer;margin-top:20px;background:var(--primary);color:var(--primary-ink)}
-.btn:active{opacity:.85}
-.btn.ghost{background:transparent;color:var(--muted);font-weight:500;font-size:14px;margin-top:8px}
-.btn.outline{background:transparent;border:1.5px solid var(--primary);color:var(--primary)}
-.back{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:6px 0}
-.pickgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-@media(max-width:640px){.pickgrid{grid-template-columns:1fr}}
-.pick{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column}
-.pick.top{border:2px solid var(--primary)}
-.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--line);color:var(--ink)}
-.tag.first{background:var(--primary);color:var(--primary-ink)}
-.tag.over{background:var(--warn-bg);border:1px solid var(--warn-line)}
-.pick h3{margin:10px 0 2px;font-size:19px}
-.meta{color:var(--muted);font-size:13px}
-.price{font-size:28px;font-weight:800;margin-top:12px}
-.price small{font-size:13px;color:var(--muted);font-weight:500}
-.basis{color:var(--muted);font-size:12px;line-height:1.6;margin-top:4px}
-.why{font-size:14px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.caveat{font-size:13px;color:var(--muted);margin-top:6px}
-.bar{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-top:6px}
-.bar .track{flex:1;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
-.bar .fill{height:100%;background:var(--primary);border-radius:99px}
-.cost{font-size:13px;background:var(--bg);border-radius:10px;padding:8px 12px;margin-top:12px;line-height:1.7}
-.pick .btn{margin-top:auto}
-.pick .spacer{height:16px}
-select,input[type=text],input[type=number],input[type=search]{width:100%;font:inherit;color:var(--ink);
-  background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;min-height:48px}
-label.lab{display:block;font-weight:700;font-size:14px;margin:16px 0 8px}
-input[type=range]{flex:1;accent-color:var(--primary);height:36px}
-.sliderow{display:flex;align-items:center;gap:14px}
-.sliderow output{font-size:32px;font-weight:800;min-width:96px;text-align:right}
-.sliderow output small{font-size:14px;color:var(--muted)}
-.result{background:var(--dark);color:var(--dark-ink);border-radius:22px;padding:26px 22px;margin:14px 0}
-.result .ball{font-size:14px;opacity:.85;line-height:1.7}
-.result .buy{margin-top:22px;font-size:14px;opacity:.85}
-.bignum{font-size:96px;font-weight:800;line-height:1;color:var(--accent);letter-spacing:-.02em}
-.bignum.cn{font-size:60px}
-.bigunit{font-size:22px;font-weight:700;margin-left:6px}
-.scale{display:flex;gap:6px;margin-top:22px}
-.scale div{flex:1;text-align:center;padding:8px 2px;border-radius:9px;font-weight:700;font-size:14px;
-  background:rgba(255,255,255,.12);color:rgba(255,255,255,.6)}
-.scale div.on{background:var(--accent);color:#12241a}
-.scale div.alt{background:rgba(183,226,107,.35);color:var(--dark-ink)}
-.alert{margin-top:18px;border:1px solid var(--warn-line);background:var(--warn-bg);color:var(--ink);
-  border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.7}
-.result .alert{background:rgba(255,244,214,.14);color:var(--dark-ink)}
-.row{display:flex;justify-content:space-between;gap:20px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
-.row:last-child{border-bottom:0}
-.row span{color:var(--muted);flex-shrink:0}
-.row b{text-align:right}
-.tip{background:var(--bg);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:14px;line-height:1.7}
-.seg{display:flex;background:var(--bg);border-radius:14px;padding:4px;gap:4px}
-.seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-weight:700;
-  border-radius:11px;padding:10px 4px;cursor:pointer;font-size:14px}
-.seg button small{display:block;font-weight:400;font-size:11px}
-.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.model{display:flex;width:100%;gap:12px;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);
-  color:var(--ink);font:inherit;text-align:left;padding:12px 6px;cursor:pointer}
-.model:last-child{border-bottom:0}
-.model .dot{width:10px;height:10px;border-radius:99px;background:var(--line);flex-shrink:0}
-.model.on .dot{background:var(--primary)}
-.model .nm{font-weight:700}
-.model .ds{color:var(--muted);font-size:12px}
-.model .rt{margin-left:auto;text-align:right;color:var(--muted);font-size:12px;flex-shrink:0}
-.listbox{border:1px solid var(--line);border-radius:14px;max-height:340px;overflow-y:auto;padding:4px 10px;margin-top:12px}
-.foot{color:var(--muted);font-size:12px;line-height:1.8;margin-top:16px}
-.foot a{color:var(--primary)}
-.steps{display:flex;gap:6px;margin:14px 0 4px;font-size:12px;color:var(--muted)}
-.steps div{flex:1;text-align:center;padding:6px 2px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
-.steps div.on{background:var(--primary);color:var(--primary-ink);font-weight:700;border-color:var(--primary)}
+body{margin:0;line-height:1.55}
 [hidden]{display:none!important}
-:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+a{color:var(--deep);text-underline-offset:.2em}
+a:hover{text-decoration-thickness:2px}
+button,input,select{font:inherit;color:inherit}
+button,a,input,select,summary{touch-action:manipulation}
+:focus-visible{outline:3px solid #388457;outline-offset:3px}
+.wrap{width:min(1112px,calc(100% - 48px));margin-inline:auto}
+.skip{position:absolute;left:16px;top:-100px;background:white;padding:12px;z-index:4}
+.skip:focus{top:8px}
+.mast{position:sticky;top:0;background:var(--paper);z-index:2;border-bottom:1px solid var(--line)}
+.mast-inner,.footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mast-inner{min-height:70px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
+.mark{display:grid;place-items:center;width:32px;height:32px;background:var(--deep);color:#fff;border-radius:8px;font-size:22px}
+nav,.footer div,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+nav a{padding:11px 10px;color:var(--ink);font-size:.9rem;font-weight:650;text-decoration:none;white-space:nowrap}
+nav a:hover{background:var(--tint);border-radius:8px}
+.hero{display:grid;grid-template-columns:1fr .88fr;align-items:center;gap:56px;padding:58px 0 40px}
+.kicker{font-size:.72rem;font-weight:800;letter-spacing:.13em;color:var(--accent);margin:0 0 14px}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+h1{font-size:clamp(3rem,7vw,5.6rem);letter-spacing:-.065em;line-height:1.05}
+.accent{color:var(--accent)}
+.lede{color:var(--muted);margin:20px 0 24px;font-size:1.05rem}
+.court{border-radius:20px;overflow:hidden;background:var(--deep);color:#f2faeb;padding:22px 25px}
+.court-top,figcaption{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.court-top{font-size:.79rem;color:#d4e8d7}
+.diagram{position:relative;height:142px;border:1px solid #8db6a0;margin:17px 0 12px;background:linear-gradient(90deg,#365e4b 0 3%,transparent 3% 97%,#365e4b 97%);overflow:hidden}
+.singles{position:absolute;inset:16% -1px;border:1px solid #8db6a0}
+.net{position:absolute;left:50%;height:100%;border-left:1px dashed #b0cdb8}
+.landing{position:absolute;inset:16% auto 16% 4%;width:3.4%;background:#ccec87;border:1px solid #e2f6b9}
+.flight{position:absolute;left:5%;right:19%;top:15%;color:#e2f6b9;font-family:system-ui;font-size:58px;border-top:1px dashed #ccec87;border-radius:50%;text-align:left;line-height:1.1}
+figcaption strong{font-size:clamp(1.4rem,4vw,2.15rem);letter-spacing:-.06em;white-space:nowrap}
+figcaption small,figcaption span{font-size:.77rem;letter-spacing:0}
+section{scroll-margin-top:95px;padding:23px 0}
+.heading{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-size:clamp(1.55rem,3vw,2rem);letter-spacing:-.04em}
+h3{font-size:1.05rem;overflow-wrap:anywhere}
+.heading p,.muted,.meta{font-size:.9rem;color:var(--muted)}
+.panel,.card{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+.panel+.panel{margin-top:12px}
+.split{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+.split>.panel{margin:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;align-content:start}
+.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wide{grid-column:1/-1}
+.subfields{margin-top:10px}
+label{display:grid;align-content:start;gap:5px;font-size:.86rem;font-weight:650}
+input,select{width:100%;min-width:0;min-height:44px;border:1px solid #a8b9ae;border-radius:8px;background:var(--white);padding:8px 10px;font-size:1rem}
+input:invalid:not(:placeholder-shown){border-color:#9a4a30}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:8px 13px;background:var(--white);border:1px solid #a8b9ae;border-radius:8px;text-decoration:none;font-weight:700;font-size:.87rem;color:var(--ink);cursor:pointer}
+button:hover,.button:hover{background:var(--tint)}
+.primary,button[aria-pressed="true"]{color:#fff;background:var(--deep);border-color:var(--deep)}
+.primary:hover,button[aria-pressed="true"]:hover{background:#225746}
+button:disabled{opacity:.55;cursor:default}
+.result{background:var(--tint);display:flex;flex-direction:column;justify-content:center;gap:8px}
+.result-value{font-weight:800;font-size:clamp(1.55rem,4.5vw,3.1rem);letter-spacing:-.055em;line-height:1.15}
+.notice{background:#fff5e6;color:var(--warn);border-radius:8px;padding:10px 12px;margin-top:14px}
+.result .notice{margin-top:0}
+.card-grid,.library{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.card{display:flex;flex-direction:column;gap:8px}
+.card .actions{margin-top:auto}
+.group-title{margin:18px 0 4px}
+summary{font-weight:700;cursor:pointer;min-height:38px;padding-block:6px}
+details[open]>summary{margin-bottom:6px}
+.library button{justify-content:space-between;text-align:left}
+.compare-grid{display:grid;grid-template-columns:repeat(var(--count,1),minmax(0,1fr));gap:12px}
+.compare-grid article{min-width:0;padding:10px;background:var(--tint);border-radius:10px;overflow-wrap:anywhere}
+.compare-grid article button{margin-top:10px}
+.metrics{display:grid;gap:7px;margin-block:10px}
+.metrics div{border-top:1px solid var(--line);padding-top:6px}
+.metrics dt{color:var(--muted);font-size:.82rem}
+.metrics dd{font-weight:680;overflow-wrap:anywhere}
+.purchase-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.product-field{max-width:370px;margin-bottom:12px}
+#quote-form{margin-top:12px}
+.status:empty{display:none}
+.status{color:var(--accent)}
+.source-panel{display:grid;gap:12px}
+.footer{border-top:1px solid var(--line);margin-top:28px;padding-block:22px;color:var(--muted);font-size:.85rem}
+@media(max-width:760px){
+ .hero{gap:24px;padding:33px 0 19px}
+ .fields.four,.card-grid,.library{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .wrap{width:calc(100% - 28px)}
+ .mast-inner{flex-direction:column;align-items:flex-start;gap:0;padding-top:7px}
+ .brand{font-size:.94rem}
+ .mark{width:25px;height:25px;font-size:16px}
+ nav{width:100%;justify-content:space-between;gap:0}
+ nav a{padding:11px 6px}
+ .hero,.split{grid-template-columns:1fr}
+ .hero{gap:15px;padding-top:23px}
+ #speed-result{order:-1}
+ .court{padding:13px 15px}
+ .diagram{height:77px;margin:7px 0}
+ .flight{font-size:35px}
+ .panel,.card{padding:13px}
+ .card-grid,.compare-grid{grid-template-columns:1fr}
+ .purchase-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ section{padding-block:16px}
+}
 </style>
 </head>
 <body>
-<main id="homeView">
-  <h1>羽毛球选球助手</h1>
-  <p class="sub">买哪款、几速、买几筒，一次算清。价格为 2026-12-14 核查的直购价，不含多人团。</p>
-  <div class="steps" id="steps"><div>偏好预算</div><div>挑球</div><div>城市温度</div><div>球速</div></div>
-  <div class="card">
-    <p class="q">主要怎么打？</p>
-    <div class="grid2" id="useOpts">
-      <button type="button" class="opt" data-v="beginner"><b>新手 / 随便打</b><span>刚上手，或者出出汗</span></button>
-      <button type="button" class="opt" data-v="training"><b>日常训练</b><span>固定球局、练球，消耗量大</span></button>
-      <button type="button" class="opt" data-v="duel"><b>业余对抗</b><span>认真打比分，在乎落点手感</span></button>
-      <button type="button" class="opt" data-v="match"><b>正式比赛</b><span>校内赛、俱乐部赛</span></button>
-    </div>
-    <p class="q">最看重什么？</p>
-    <div class="grid2" id="prefOpts">
-      <button type="button" class="opt" data-v="durable"><b>耐打</b><span>别一局废三颗，心疼</span></button>
-      <button type="button" class="opt" data-v="flight"><b>飞行手感</b><span>落点准、声音脆</span></button>
-      <button type="button" class="opt" data-v="balanced"><b>均衡性价比</b><span>按每小时球费算账</span></button>
-      <button type="button" class="opt" data-v="easy"><b>省事</b><span>不用熏球保养</span></button>
-    </div>
-    <p class="q">每筒预算（单筒直购价）</p>
-    <div class="chips" id="budgetOpts">
-      <button type="button" class="chip" data-v="100">100 以内</button>
-      <button type="button" class="chip" data-v="130">130 以内</button>
-      <button type="button" class="chip" data-v="170">170 以内</button>
-      <button type="button" class="chip" data-v="220">220 以内</button>
-      <button type="button" class="chip" data-v="999">不限</button>
-    </div>
-    <p class="q">多久打一次？几个人分摊球费？</p>
-    <div class="chips" id="freqOpts">
-      <button type="button" class="chip" data-v="1">每周 1 次</button>
-      <button type="button" class="chip" data-v="2.5">每周 2–3 次</button>
-      <button type="button" class="chip" data-v="4.5">每周 4 次以上</button>
-    </div>
-    <div class="chips" id="playerOpts" style="margin-top:10px">
-      <button type="button" class="chip" data-v="2">2 人</button>
-      <button type="button" class="chip" data-v="4">4 人</button>
-      <button type="button" class="chip" data-v="6">6 人</button>
-    </div>
-    <div class="chips" id="singlesOpts" style="margin-top:10px">
-      <button type="button" class="chip" data-v="0">主要双打</button>
-      <button type="button" class="chip" data-v="1">主要单打（耗球约 1.5 倍）</button>
-    </div>
-    <button class="btn" id="toPicksBtn" type="button">看推荐的球 →</button>
-    <button class="btn ghost" id="skipBtn" type="button">已经定好打哪款了？直接从球库选</button>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="mast"><div class="wrap mast-inner">
+  <a href="#main" class="brand"><span class="mark" aria-hidden="true">↗</span>选球助手</a>
+  <nav aria-label="工具导航"><a href="#speed">查球速</a><a href="#picks">选球</a><a href="#compare">对比<span id="compare-count"></span></a><a href="#cost">算球费</a></nav>
+</div></header>
+<main class="wrap" id="main">
+  <aside id="legacy" class="notice" hidden>已读取旧版的可用设置。 <a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a></aside>
+  <div class="hero">
+    <div><p class="kicker">BADMINTON SHUTTLE ASSISTANT</p><h1>下一筒球，<br>怎么选<span class="accent">？</span></h1>
+    <p class="lede">按球馆条件查球速，按打法挑球，把结算价换算成每场球费。</p>
+    <div class="actions"><a class="button primary" href="#speed">快速查球速 <span aria-hidden="true">↘</span></a><a class="button" href="#picks">按打法选球</a></div></div>
+    <figure class="court">
+      <div class="court-top"><span>到场试球</span><span> BWF §3 </span></div>
+      <div class="diagram" aria-hidden="true"><div class="net"></div><div class="singles"></div><div class="landing"></div><div class="flight">⟵</div></div>
+      <figcaption><strong>53–99 <small>厘米</small></strong><span>合适的落点距对方端线</span></figcaption>
+    </figure>
   </div>
+
+  <section id="speed" aria-labelledby="speed-title">
+    <div class="heading"><h2 id="speed-title">快速查球速</h2></div>
+    <div class="split">
+      <form id="speed-form" class="panel fields">
+        <label>球筒标法<select id="system"><option value="metric">数字速号（如 77）</option><option value="yonex">尤尼克斯 1–5 号</option><option value="nylon">尼龙盖色</option><option value="smf">慢 / 中 / 快</option><option value="old">旧标 · 如 50</option></select></label>
+        <label>城市海拔预设<select id="city"><option value="">手动填写</option></select></label>
+        <label>馆内温度（°C）<input id="temp" type="number" min="-10" max="45" step="0.1" required value="18"></label>
+        <label>球馆海拔（米）<input id="alt" type="number" min="0" max="5000" step="1" required value="0"></label>
+        <label class="wide">球款（可选）<select id="speed-model"><option value="">通用标法</option></select></label>
+        <details class="wide" id="calibration"><summary>记录现场试球</summary>
+          <div class="fields subfields"><label>已试档位<select id="tested"></select></label><label>试球落点<select id="landing"><option value="">未记录</option><option value="short">比合格区短</option><option value="ok">落在合格区</option><option value="long">比合格区长</option></select></label></div>
+        </details>
+      </form>
+      <div id="speed-result" class="panel result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="picks" aria-labelledby="picks-title">
+    <div class="heading"><h2 id="picks-title">按打法选球</h2><p>先看用途与偏好，再核对同规格的实际下单金额。</p></div>
+    <div class="panel fields four" id="preferences">
+      <label>打球场景<select id="use"></select></label>
+      <label>最看重<select id="care"><option value="balanced">均衡</option><option value="durable">耐打</option><option value="flight">飞行</option><option value="easy">省心</option></select></label>
+      <label>单次下单预算（元）<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限"></label>
+      <label>筛选型号<input id="search" type="search" maxlength="80" placeholder="例如 AS-05、大师6"></label>
+    </div>
+    <div id="picks-result"></div>
+    <details class="panel" id="library"><summary>浏览全部型号 <span id="library-count"></span></summary><div id="library-list" class="library"></div></details>
+  </section>
+
+  <section id="compare" aria-labelledby="compare-title">
+    <div class="heading"><h2 id="compare-title" tabindex="-1">商品横向对比</h2><p>最多选三款。估算球费用同一场景、时长和人数。</p></div>
+    <p id="compare-status" class="status" role="status"></p>
+    <div id="compare-result" class="panel"></div>
+  </section>
+
+  <section id="purchase" aria-labelledby="purchase-title">
+    <div class="heading"><h2 id="purchase-title">购买决策卡</h2><p>将实际结算条件、球速和费用放在一起核对。</p></div>
+    <label class="product-field">所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
+    <div id="purchase-result" class="panel" aria-live="polite"></div>
+    <details class="panel" id="quote-panel" hidden><summary>记录或更新结算报价</summary>
+      <p class="muted">记录一笔相同型号、同一球速和同一装量的订单。填写使用优惠后的实付总额（含运费），预算按整笔金额判断。</p>
+      <form id="quote-form" class="fields four">
+        <label>实付总额（元）<input name="total" type="number" min="0.01" max="100000" step="0.01" required></label>
+        <label>下单筒数<input name="tubes" type="number" min="1" max="100" step="1" required></label>
+        <label>每筒只数<input name="pack" type="number" min="1" max="100" step="1" required></label>
+        <label>核对日期<input name="date" type="date" required></label>
+        <label>规格 / 球速<input name="variant" maxlength="50" placeholder="例如 77 速" required></label>
+        <label>渠道 / 店铺<input name="source" maxlength="80" placeholder="例如 品牌旗舰店" required></label>
+        <label class="wide">商品或公开报价链接（可选）<input name="url" type="url" maxlength="2048" placeholder="https://"></label>
+        <div class="wide actions"><button class="primary">保存报价</button><button id="remove-quote" type="button">删除报价</button></div>
+        <p class="wide status" id="quote-msg" role="status"></p>
+      </form>
+    </details>
+  </section>
+
+  <section id="cost" aria-labelledby="cost-title">
+    <div class="heading"><h2 id="cost-title">耗球成本计算</h2><p>用整场新消耗的球数计算。打零只新球的场次也可以纳入平均。</p></div>
+    <div class="split">
+      <form id="cost-form" class="panel fields">
+        <label>时长（小时）<input id="hours" type="number" min="0.5" max="6" step="0.1" value="2" required></label>
+        <label>分摊人数<input id="people" type="number" min="1" max="12" step="1" value="4" required></label>
+        <label>每周场次<input id="sessions" type="number" min="0" max="7" step="0.1" value="2.5" required></label>
+        <label>估算打法<select id="format"><option value="doubles">双打</option><option value="singles">单打</option></select></label>
+        <label class="wide">平均耗球（只 / 场）<input id="used" type="number" min="0" max="1000" step="any" placeholder="留空时按所选型号估算"></label>
+        <p id="cost-context" class="wide muted"></p>
+      </form>
+      <div id="cost-result" class="panel result" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="sources" aria-labelledby="sources-title">
+    <div class="heading"><h2 id="sources-title">数据与依据</h2></div>
+    <div class="panel source-panel">
+      <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
+      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。V2 历史价格缺少逐 SKU 可复核证据，仅在对应购买卡中展示原记录。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
+      <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
+    </div>
+  </section>
 </main>
-
-<section id="picksView" class="wide" hidden>
-  <button class="back" id="picksBackBtn" type="button">← 改偏好与预算</button>
-  <h2 id="picksTitle">这几款适合你</h2>
-  <p class="sub" id="picksSub"></p>
-  <div class="pickgrid" id="pickGrid"></div>
-  <p class="foot" id="priceNote"></p>
-  <div class="card">
-    <b>没看中？从球库里选</b>
-    <p class="meta" style="margin-top:4px">库里是常见在售型号，选了只算球速和筒数；有价格数据的会带上。</p>
-    <button class="btn outline" id="pickerToggle" type="button" aria-expanded="false">打开球库</button>
-    <div id="picker" hidden>
-      <div class="chips" id="quick" style="margin-top:14px"></div>
-      <input type="search" id="q" placeholder="搜品牌、型号或材质，如 as05、亚狮龙5…" autocomplete="off" style="margin-top:12px">
-      <div class="chips" id="brands" style="margin-top:12px"></div>
-      <div class="listbox" id="modelList"></div>
-      <p class="meta" id="listFoot" style="margin-top:8px"></p>
-      <button class="btn outline" id="customToggle" type="button">＋ 库里没有？自己填一款</button>
-      <div id="customPanel" hidden style="margin-top:14px">
-        <label class="lab" for="cBrand">品牌</label>
-        <input type="text" id="cBrand" placeholder="如：薰风">
-        <label class="lab" for="cModel">型号</label>
-        <input type="text" id="cModel" placeholder="如：红4">
-        <label class="lab" for="cMat">材质</label>
-        <select id="cMat"><option>鹅毛</option><option>鸭毛</option><option>羽毛</option><option>尼龙</option><option>人造</option></select>
-        <label class="lab" for="cUse">用途</label>
-        <select id="cUse"><option>对抗</option><option>比赛</option><option>训练</option><option>入门</option><option>多球耐打</option></select>
-        <label class="lab" for="cSys">球筒上怎么标球速</label>
-        <select id="cSys">
-          <option value="metric">76 / 77 / 78 速</option>
-          <option value="yonex">尤尼克斯 1–5 号</option>
-          <option value="nylon">尼龙盖子颜色（绿/蓝/红）</option>
-          <option value="smf">慢 / 中 / 快三档</option>
-          <option value="old">旧标 50 / 51</option>
-        </select>
-        <p class="meta" id="customWarn" style="color:#b3261e;margin-top:8px"></p>
-        <button class="btn" id="customUse" type="button">用这款算</button>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="placeView" hidden>
-  <button class="back" id="placeBackBtn" type="button">← 换一款球</button>
-  <h2>在哪儿打？</h2>
-  <p class="sub">城市决定海拔，馆内温度决定空气密度，两个一起定球速。</p>
-  <div class="card">
-    <div style="font-size:18px;font-weight:700" id="selBallName"></div>
-    <div class="meta" id="selBallMeta"></div>
-    <label class="lab" for="city">城市</label>
-    <select id="city"></select>
-    <div id="altWrap" hidden>
-      <label class="lab" for="alt">海拔（米）</label>
-      <input type="number" id="alt" min="0" max="5000" step="10" value="10">
-    </div>
-    <label class="lab" for="temp">馆内温度</label>
-    <div class="sliderow">
-      <input type="range" id="temp" min="-5" max="40" step="1" value="18">
-      <output id="tempOut">18<small> °C</small></output>
-    </div>
-    <div class="chips" id="tempPresets" style="margin-top:10px">
-      <button type="button" class="chip" data-t="12">冷馆 12°C</button>
-      <button type="button" class="chip" data-t="18">冬天无空调 18°C</button>
-      <button type="button" class="chip" data-t="22">春秋 22°C</button>
-      <button type="button" class="chip" data-t="25">夏天空调 25°C</button>
-      <button type="button" class="chip" data-t="31">夏天无空调 31°C</button>
-    </div>
-    <button class="btn" id="goBtn" type="button">算球速 →</button>
-  </div>
-</section>
-
-<section id="resultView" class="wide" hidden>
-  <button class="back" id="backBtn" type="button">← 改城市与温度</button>
-  <button class="back" id="restartBtn" type="button" style="float:right">重新挑球</button>
-  <div class="result">
-    <div class="ball" id="rBall"></div>
-    <p class="buy" id="rBuy">买这个号</p>
-    <div><span class="bignum" id="rNum">—</span><span class="bigunit" id="rUnit"></span></div>
-    <div class="scale" id="rScale"></div>
-    <div class="alert" id="rAlt" hidden></div>
-    <button class="btn" id="copyBtn" type="button" style="background:var(--accent);color:#12241a">复制结论，发给球友</button>
-    <button class="btn ghost" id="shareBtn" type="button" style="color:var(--dark-ink)">复制分享链接（带当前选择）</button>
-  </div>
-  <div class="card">
-    <b>为什么是这个号</b>
-    <div id="rWhy" style="margin-top:6px"></div>
-    <div class="tip" id="rTip"></div>
-  </div>
-  <div class="card">
-    <b>买几筒 · 花多少钱</b>
-    <div id="qtyBox" style="margin-top:10px"></div>
-  </div>
-  <div class="card">
-    <b>细节调整</b>
-    <label class="lab" for="sysOverride">球速标法</label>
-    <select id="sysOverride">
-      <option value="auto">按这款球的标法（自动）</option>
-      <option value="metric">76 / 77 / 78 速</option>
-      <option value="yonex">尤尼克斯 1–5 号</option>
-      <option value="nylon">尼龙盖子颜色</option>
-      <option value="smf">慢 / 中 / 快三档</option>
-      <option value="old">旧标 50 / 51</option>
-    </select>
-    <label class="lab">球速口径</label>
-    <div class="seg" id="modeSeg">
-      <button type="button" data-v="cn">国内球馆常用<small>广州冬天 77 速那套</small></button>
-      <button type="button" data-v="brand">品牌温度表<small>胜利表，偏快一档</small></button>
-    </div>
-    <p class="meta" id="modeNote" style="margin-top:8px"></p>
-    <label class="lab">手感偏好</label>
-    <div class="seg" id="prefSeg">
-      <button type="button" data-v="-1">偏慢<small>控球、不出界</small></button>
-      <button type="button" data-v="0">标准<small>按合格落点</small></button>
-      <button type="button" data-v="1">偏快<small>省力、好借力</small></button>
-    </div>
-    <label class="lab" for="hum">馆内湿度（只作熏球/备选参考，不改主号）</label>
-    <div class="sliderow">
-      <input type="range" id="hum" min="20" max="95" step="5" value="60">
-      <output id="humOut">60<small> %</small></output>
-    </div>
-    <label class="lab" for="test">到场试过球了？</label>
-    <select id="test">
-      <option value="none">还没试，按公式</option>
-      <option value="short">试了，落点太短</option>
-      <option value="ok">试了，正好合格</option>
-      <option value="long">试了，飞过合格区</option>
-    </select>
-    <div id="testedWrap" style="display:none">
-      <label class="lab" for="tested">试的是几号</label>
-      <select id="tested"></select>
-    </div>
-  </div>
-  <div class="card">
-    <b>到场怎么试球</b>
-    <p id="testSub" style="margin-top:8px;font-size:14px"></p>
-    <p id="testNote" style="margin-top:8px;font-size:14px"></p>
-  </div>
-  <footer class="foot" id="resultFooter"></footer>
-</section>
+<footer class="wrap footer"><span>选球助手 · V3 候选版</span><div><a href="#sources">数据与依据</a><a href="archive/v2-index.html">V2 归档</a></div></footer>
 <script>/* 羽毛球选球助手 v2 数据层
    球库/推荐/城市数据与界面、算法分离。价格核查 2026-12-14（北京时间），
    来源与可信度见 docs/DATA.md；耐打/飞行/省事为定位与口碑分档(1-5,主观),
@@ -2493,473 +2402,528 @@ recScore: recScore, pickList: pickList, searchBalls: searchBalls, norm: norm};
 })();
 if (typeof module!== "undefined" && module.exports) module.exports = Core;
 </script>
-<script>/* 羽毛球选球助手 v2 界面层：状态管理、渲染、持久化、分享链接 */
-(function () {
-var $ = function (id) { return document.getElementById(id);};
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) {
-return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c];});}
-function brandShort(b) { return b.brand.split(" ")[0];}
-function recFor(ball) {
-return DATA.recs.filter(function (r) {
-return ball.brand.indexOf(r.brand) === 0 && ball.model === r.model;
-})[0] || null;
-}
+<script>/* V3: evidence and calculations shared by the interface and tests. */
+const Decision = (() => {
+  const owns = (object, key) => Object.hasOwn(object, key);
+  function number(value, min, max, integer = false) {
+    if ((typeof value !== "number" && typeof value !== "string") || String(value).trim() === "") return null;
+    const n = Number(value);
+    return Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n)) ? n : null;
+  }
 
-var state = {
-use: "duel", care: "durable", budget: 170, freq: 2.5,
-players: 4, singles: false, hours: 2,
-ballId: null, brandFilter: "全部",
-cityName: "广州", alt: 10, temp: 18, hum: 60,
-mode: "cn", pref: 0, sysOverride: "auto",
-test: "none", tested: null, custom: null
-};
-state.ballId = (DATA.balls.filter(function (b) { return b.model === "AS-05";})[0] || DATA.balls[0]).id;
-var customBall = null;
-function ball() { return customBall || DATA.balls[state.ballId] || DATA.balls[0];}
-function sysKey() { return state.sysOverride === "auto"? ball().sys: state.sysOverride;}
+  function quote(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const total = number(raw.total, 0.01, 100000);
+    const tubes = number(raw.tubes, 1, 100, true);
+    const pack = number(raw.pack, 1, 100, true);
+    const source = typeof raw.source === "string" ? raw.source.trim().slice(0, 80) : "";
+    const variant = typeof raw.variant === "string" ? raw.variant.trim().slice(0, 50) : "";
+    const date = typeof raw.date === "string" ? raw.date : "";
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(date + "T00:00:00Z") : null;
+    if (total === null || tubes === null || pack === null || !source || !variant ||
+        !day || !Number.isFinite(+day) || day.toISOString().slice(0, 10) !== date ||
+        date > new Date().toISOString().slice(0, 10)) return null;
+    const url = typeof raw.url === "string" ? raw.url.trim() : "";
+    if (url) {
+      try {
+        const parsed = new URL(url);
+        if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || url.length > 2048) return null;
+      } catch { return null; }
+    }
+    return { total, tubes, pack, source, variant, date, url };
+  }
 
-/* ---------- 持久化：localStorage + URL hash 分享 ---------- */
-var LS_KEY = "shuttle-assistant-v2";
-function save() {
-try { localStorage.setItem(LS_KEY, JSON.stringify(state));} catch (e) {}
-}
-function validateState() {
-var enums = { use: ["beginner","training","duel","match"], care: ["durable","flight","balanced","easy"],
-mode: ["cn","brand"], sysOverride: ["auto","metric","yonex","nylon","smf","old"], test: ["none","short","ok","long"] };
-var dft = { use: "duel", care: "durable", mode: "cn", sysOverride: "auto", test: "none" };
-Object.keys(enums).forEach(function (k) { if (enums[k].indexOf(state[k]) < 0) state[k] = dft[k]; });
-state.budget = [100,130,170,220,999].indexOf(+state.budget) >= 0 ? +state.budget : 170;
-state.freq = [1,2.5,4.5].indexOf(+state.freq) >= 0 ? +state.freq : 2.5;
-state.players = [2,4,6].indexOf(+state.players) >= 0 ? +state.players : 4;
-state.singles = !!state.singles;
-state.hours = Core.clamp(+state.hours || 2, 0.5, 6);
-state.temp = Core.clamp(state.temp !== "" && isFinite(+state.temp) ? +state.temp : 18, -5, 40);
-state.alt = Core.clamp(isFinite(+state.alt) ? +state.alt : 10, 0, 5000);
-state.hum = Core.clamp(isFinite(+state.hum) ? +state.hum : 60, 20, 95);
-state.pref = [-1,0,1].indexOf(+state.pref) >= 0 ? +state.pref : 0;
-if (!DATA.balls[state.ballId]) state.ballId = 0;
-if (state.custom && typeof state.custom === "object" && Core.SYSTEMS[state.custom.sys] && state.custom.model) {
-customBall = { id: -1, brand: String(state.custom.brand || "自定义").slice(0,40),
-model: String(state.custom.model).slice(0,40), mat: String(state.custom.mat || "羽毛"),
-use: String(state.custom.use || "对抗"), sys: state.custom.sys, note: "你自己填的" };
-} else { state.custom = null; customBall = null; }
-if (state.tested != null && !isFinite(+state.tested)) state.tested = null;
-}
-function load() {
-try {
-var s = JSON.parse(localStorage.getItem(LS_KEY) || "null");
-if (s) Object.keys(state).forEach(function (k) { if (k in s) state[k] = s[k];});
-} catch (e) {}
-var m = location.hash.match(/s=([A-Za-z0-9+/=_-]+)/);
-if (m) {
-try {
-var s2 = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")))));
-Object.keys(state).forEach(function (k) { if (k in s2) state[k] = s2[k];});
-} catch (e) {}
-}
-validateState();
-}
-function shareHash(view) {
-var enc = btoa(unescape(encodeURIComponent(JSON.stringify(state))))
-.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-return "#" + view + "?s=" + enc;
-}
-function go(view) {
-var h = shareHash(view);
-location.hash = h; showView();
-}
-function curView() {
-var h = location.hash.replace(/^#/, "").split("?")[0];
-return ["picks", "place", "result"].indexOf(h) >= 0? h: "home";
-}
+  function catalogue(data) {
+    const records = new Map(data.recs.map(rec => [rec.brand + "|" + rec.model, rec]));
+    return data.balls.map(ball => ({ ball, rec: records.get(ball.brand.split(" ")[0] + "|" + ball.model) }));
+  }
 
-/* ---------- 通用选项组 ---------- */
-function optGroup(id, key, parse) {
-var el = $(id);
-Array.prototype.forEach.call(el.children, function (btn) {
-btn.setAttribute("aria-pressed", String(btn.getAttribute("data-v") === String(state[key])));
-btn.classList.toggle("on", btn.getAttribute("data-v") === String(state[key]));
-btn.onclick = function () {
-state[key] = parse? parse(btn.getAttribute("data-v")): btn.getAttribute("data-v");
-save(); syncOpts(); calculate();
-};
-});
-}
-function syncOpts() {
-optGroup("useOpts", "use"); optGroup("prefOpts", "care");
-optGroup("budgetOpts", "budget", Number); optGroup("freqOpts", "freq", Number);
-optGroup("playerOpts", "players", Number); optGroup("modeSeg", "mode");
-optGroup("prefSeg", "pref", Number);
-var sg = $("singlesOpts");
-Array.prototype.forEach.call(sg.children, function (btn) {
-var on = (btn.getAttribute("data-v") === "1") === state.singles;
-btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on));
-btn.onclick = function () { state.singles = btn.getAttribute("data-v") === "1"; save(); syncOpts(); calculate();};
-});
-}
+  const publishedRanges = {
+    "Mavis 350": { system: "nylon", ranges: [[0, 22, 33], [1, 12, 23], [2, 0, 13]] },
+    "AS-10": { system: "yonex", ranges: [[1, 33, Infinity], [2, 27, 33], [3, 22, 28], [4, 17, 23], [5, -Infinity, 18]] }
+  };
+  function speed(system, temp, alt, model = "", core = Core) {
+    if (!owns(core.SYSTEMS, system) || number(temp, -10, 45) === null || number(alt, 0, 5000) === null) return null;
+    temp = Number(temp);
+    alt = Number(alt);
+    if (alt >= 2500) return { options: [], grade: "超出经验适用范围", warning: "海拔达到 2,500 米，请先询问球馆当地常用规格。" };
+    const reference = owns(publishedRanges, model) ? publishedRanges[model] : null;
+    if (reference?.system === system) {
+      const options = reference.ranges.filter(([, low, high]) => temp >= low && temp <= high).map(([n]) => n);
+      return { options, grade: "品牌温度表",
+        warning: alt >= 1500 ? "品牌温度表未提供高海拔修正，先向球馆确认并试球。" :
+          options.length ? "" : "馆温超出已公布温区，请先向球馆确认。" };
+    }
+    const result = core.recommendSpeed(system, { t: temp, h: alt }, "cn", 0);
+    const options = result.clamped ? [] : [result.n, result.other].filter(n => n !== null);
+    return {
+      options, grade: "经验试球起点",
+      warning: [result.clamped ? "估算超出档位范围，请核对当地可购规格。" : "",
+        result.highAlt ? "高海拔修正缺少实测校准，请先问球馆并试球。" : ""].filter(Boolean).join(" ")
+    };
+  }
 
-/* ---------- 推荐页 ---------- */
-var CARES = { durable: "最看重耐打", flight: "最看重飞行手感", balanced: "均衡性价比", easy: "图省事"};
-function bar(label, v) {
-var word = ["", "弱", "偏弱", "中", "强", "很强"][v];
-return '<div class="bar"><span>' + label + '</span><div class="track"><div class="fill" style="width:' +
-(v * 20) + '%"></div></div><span>' + word + "</span></div>";
-}
-function renderPicks() {
-var res = Core.pickList(DATA, state);
-var budgetTxt = state.budget >= 999? "预算不限": "单筒 " + state.budget + " 以内";
-$("picksTitle").textContent = res.noneIn? "这个预算有点紧": "这几款适合你";
-$("picksSub").textContent = Core.USES[state.use].label + " · " + CARES[state.care] + " · " + budgetTxt +
-(res.noneIn? "。单筒直购价在这个价位里没有真正合适的，下面是最接近的，都超了预算。"
-: "。预算按单筒直购常见价算，不是多筒折算起价。点一款，接着选城市和温度。");
-$("pickGrid").innerHTML = res.list.map(function (item, idx) {
-var x = item.x, r = x.r, b = x.ball, top = idx === 0 && item.kind === "in";
-var tag = item.kind === "stretch"? '<span class="tag over">加点预算</span>'
-: item.kind === "over"? '<span class="tag over">超预算</span>'
-: idx === 0? '<span class="tag first">首选</span>': '<span class="tag">备选</span>';
-var cons = Core.consumption(b, r, state.use, { hours: state.hours, players: state.players, singles: state.singles});
-var c = Core.costs(r, cons);
-var costTxt = "单球约 ¥" + c.perBall.toFixed(1) + " · 整场约用 " + cons.perSession[0] + "–" + cons.perSession[1] +
-" 只 · 人均每小时球费约 ¥" + c.perPersonHour[0].toFixed(1) + "–" + c.perPersonHour[1].toFixed(1) +
-"（" + state.players + " 人分摊，经验区间）";
-return '<article class="pick' + (top? " top": "") + '"><div>' + tag + "</div>" +
-"<h3>" + esc(brandShort(b)) + " " + esc(b.model) + "</h3>" +
-'<div class="meta">' + esc(b.mat) + " · " + esc(b.use) + " · " + r.pack + " 只装</div>" +
-'<div class="price">¥' + r.single + ' <small>/ 筒单买常见价 · ' + esc(r.chan) + "</small></div>" +
-'<div class="basis">直购起价 ¥' + r.lo + "（" + esc(r.ptype) + "）· " + esc(r.basis) +
-" · " + r.checked + " 核查，可信度" + esc(r.conf) + "</div>" +
-'<p class="why">' + esc(r.why) + "</p>" +
-'<p class="caveat"><b>代价：</b>' + esc(r.caveat) + "</p>" +
-bar("耐打", r.dur) + bar("飞行", r.fly) +
-'<div class="cost">' + esc(costTxt) + "</div>" +
-'<div class="spacer"></div><button type="button" class="btn' + (top? "": " outline") +
-'" data-ball="' + b.id + '">就这款，算球速 →</button></article>';
-}).join("");
-Array.prototype.forEach.call($("pickGrid").querySelectorAll("button[data-ball]"), function (el) {
-el.onclick = function () { selectBall(DATA.balls[+el.getAttribute("data-ball")]); go("place");};
-});
-$("priceNote").textContent = "价格 2026-12-14 核查：拼多多搜索需登录，公开价点来自中羽在线聚合的在售链接与识货监控，" +
-"已剔除多人团、合并链接低配引流、二手与变体价；大字价为单筒直购常见价，起价的条件写在每张卡上。" +
-"耐打/飞行是定位与口碑分档（主观），不是实验室测量。价格会变，下单前复核型号、球速与结算价。详见仓库 docs/DATA.md。";
-}
+  function scenario(use, hours, people, sessions, singles, core = Core) {
+    if (!owns(core.USES, use) || number(hours, 0.5, 6) === null ||
+        number(people, 1, 12, true) === null || number(sessions, 0, 7) === null) return null;
+    return { use, hours: Number(hours), people: Number(people), sessions: Number(sessions), singles: singles === true };
+  }
 
-/* ---------- 球库 ---------- */
-function selectBall(b) {
-customBall = null; state.custom = null; state.ballId = b.id;
-state.sysOverride = "auto";
-/* 换球必须清掉试球结果，防止把上一款的试球结论套到新球上 */
-state.test = "none"; state.tested = null;
-$("sysOverride").value = "auto"; $("test").value = "none";
-save(); renderModels(); syncTested(); calculate();
-}
-function brands() {
-var seen = [], out = ["全部"];
-DATA.balls.forEach(function (b) { if (seen.indexOf(b.brand) < 0) { seen.push(b.brand); out.push(b.brand);}});
-return out;
-}
-function renderBrands() {
-$("brands").innerHTML = brands().map(function (b) {
-return '<button type="button" class="chip' + (b === state.brandFilter? " on": "") +
-'" data-brand="' + esc(b) + '">' + esc(b.split(" ")[0]) + "</button>";
-}).join("");
-Array.prototype.forEach.call($("brands").children, function (el) {
-el.onclick = function () { state.brandFilter = el.getAttribute("data-brand"); renderBrands(); renderModels();};
-});
-}
-function renderModels() {
-var list = Core.searchBalls(DATA, $("q").value, state.brandFilter);
-$("modelList").innerHTML = list.length? list.map(function (b) {
-return '<button type="button" class="model' + (!customBall && state.ballId === b.id? " on": "") +
-'" data-id="' + b.id + '"><span class="dot"></span><span><span class="nm">' + esc(b.model) +
-'</span><br><span class="ds">' + esc(b.brand) + (b.note? " · " + esc(b.note): "") +
-'</span></span><span class="rt">' + esc(b.mat) + "<br>" + esc(b.use) + "</span></button>";
-}).join(""): '<div style="padding:24px;text-align:center" class="meta">没搜到这款。点下面「自己填一款」一样能算。</div>';
-$("listFoot").textContent = "共 " + list.length + " 款 · 点一款选中";
-Array.prototype.forEach.call($("modelList").querySelectorAll(".model"), function (el) {
-el.onclick = function () { selectBall(DATA.balls[+el.getAttribute("data-id")]); closePicker(); go("place");};
-});
-}
-function renderQuick() {
-var picks = [["尤尼克斯", "AS-05"], ["亚狮龙", "3号"], ["亚狮龙", "5号"], ["超牌", "红超"],
-["胜利", "大师6号"], ["李宁", "G200"], ["尤尼克斯", "Mavis 350"]];
-$("quick").innerHTML = picks.map(function (p, i) {
-return '<button type="button" class="chip" data-i="' + i + '">' + esc(p[0] + " " + p[1]) + "</button>";
-}).join("");
-Array.prototype.forEach.call($("quick").children, function (el) {
-el.onclick = function () {
-var p = picks[+el.getAttribute("data-i")];
-var b = DATA.balls.filter(function (x) { return x.brand.indexOf(p[0]) === 0 && x.model === p[1];})[0];
-if (b) { selectBall(b); closePicker(); go("place");}
-};
-});
-}
-function openPicker() { $("picker").hidden = false; $("pickerToggle").textContent = "收起球库";}
-function closePicker() { $("picker").hidden = true; $("pickerToggle").textContent = "打开球库（" + DATA.balls.length + " 款）";}
+  function estimate(ball, rec, play, core = Core) {
+    if (!play || !rec || ball.mat === "尼龙") return null;
+    return core.consumption(ball, rec, play.use, { hours: play.hours, players: play.people, singles: play.singles }).perSession;
+  }
 
-/* ---------- 城市 ---------- */
-function renderCities() {
-var html = "";
-DATA.cities.forEach(function (g) {
-html += '<optgroup label="' + esc(g[0]) + '">';
-g[1].forEach(function (c) {
-html += '<option value="' + c[1] + '" data-name="' + esc(c[0]) + '"' +
-(c[0] === state.cityName? " selected": "") + ">" + esc(c[0]) + " · 约 " + c[1] + " 米</option>";
-});
-html += "</optgroup>";
-});
-html += '<option value="custom" data-name="自定义">其他地方（自己填海拔）</option>';
-$("city").innerHTML = html;
-if (state.cityName === "自定义地点") $("city").value = "custom";
-}
+  function cost(offer, used, play) {
+    if (!offer || !play || !Array.isArray(used) || used.length !== 2 ||
+        used.some(value => number(value, 0, 1000) === null) || Number(used[0]) > Number(used[1])) return null;
+    const perBall = offer.total / offer.tubes / offer.pack;
+    const session = used.map(n => n * perBall);
+    return {
+      perBall, session, hourly: session.map(n => n / play.people / play.hours),
+      monthlyTubes: used.map(n => n * play.sessions * 52 / 12 / offer.pack)
+    };
+  }
 
-/* ---------- 结果计算 ---------- */
-var lastSummary = "";
-function syncTested() {
-var sys = Core.SYSTEMS[sysKey()];
-$("tested").innerHTML = sys.scale.map(function (n) {
-return '<option value="' + n + '">' + esc(sys.label(n)) + "</option>";
-}).join("");
-var rec = Core.recommendSpeed(sysKey(), { t: state.temp, h: state.alt, hum: state.hum}, state.mode, state.pref);
-$("tested").value = String(state.tested!= null? state.tested: rec.n);
-}
-function tipFor(b, i, sk, n) {
-var tips = [];
-if (b.mat === "鸭毛") tips.push(i.t <= 20
-? "<b>鸭毛冬天偏脆</b>：打之前蒸汽熏 10–20 秒，或提前一晚筒里放拧干的湿纸巾，毛片润了耐打度差一截。"
-: "鸭毛切削、劈吊最伤毛；热身先拉高远找手感。");
-else if (b.mat === "鹅毛") tips.push("鹅毛毛杆粗、耐打些，但干冷天一样会脆，熏一下不亏。");
-else if (b.mat === "尼龙") tips.push("尼龙不用熏，但冷天明显发沉，换快一档别硬扛。");
-else if (b.mat === "人造") tips.push("人造球不用熏球，断了就是断了，别指望捋顺。");
-else tips.push("打之前熏一下，毛片微微发润、不脆就行，宁可少熏别多熏。");
-if (i.hum < 45 && /毛/.test(b.mat)) tips.push("湿度只有 " + i.hum + "%，很干——毛片开裂的头号原因，熏球比换品牌管用。");
-if (i.hum >= 85 && /毛/.test(b.mat)) tips.push("湿度 " + i.hum + "% 很潮：羽毛吸水增重、射程变远（实验量级约 +5%，平衡态），" +
-"若试球偏长优先考虑慢一档；球别长期放馆里。");
-if (sk === "metric" && n <= 75) tips.push("这个号平原零售很少见，多半要走高原球渠道；先问当地球馆常用几速。");
-if (sk === "metric" && n >= 78) tips.push("78 速以上国内零售不多，买不到可用 77 速并把球熏透。");
-if (sk === "yonex" && n === 5) tips.push("5 号是冷馆号，国内现货少；买不到可用 4 号，落点略短。");
-if (sk === "yonex" && n === 1) tips.push("1 号是极热或高原才用的号，现货很少，先确认温度没填错。");
-return tips.join(" ");
-}
-function calculate() {
-var b = ball(), sk = sysKey(), sys = Core.SYSTEMS[sk];
-var i = Core.sanitize({ t: state.temp, h: state.alt, hum: state.hum});
-$("selBallName").textContent = brandShort(b) + " " + b.model;
-var r = recFor(b);
-$("selBallMeta").textContent = b.mat + " · " + b.use +
-(r? " · " + r.chan + " 单筒约 ¥" + r.single + "（" + r.pack + " 只）": (b.note? " · " + b.note: ""));
-$("altWrap").hidden = $("city").value!== "custom";
-$("tempOut").innerHTML = i.t + "<small> °C</small>";
-$("humOut").innerHTML = i.hum + "<small> %</small>";
-$("modeNote").textContent =
-sk === "yonex"? "这款按尤尼克斯官方温度表算，口径开关对它不起作用；海拔仍修正。"
-: (sk === "nylon" || sk === "smf")? "这款看档位，口径开关对它不起作用；温度和海拔决定。"
-: state.mode === "cn"? "国内球馆实际开球口径：海平面 18°C 用 77 速，空调馆 25°C 上下换 76 速。"
-: "品牌温度表口径：21.5–28.5°C 用 77 速，更冷 78 速。比国内球馆实际开的快一档左右，先试一筒。";
+  function rank(products, play, care, budget, quotes, core = Core) {
+    const useIndex = core.USES[play.use].i;
+    const weights = {
+      balanced: [3, 3, 1], durable: [5, 2, 0], flight: [2, 5, 0], easy: [2, 1, 5]
+    };
+    const [dur, fly, easy] = owns(weights, care) ? weights[care] : weights.balanced;
+    const groups = { in: [], unknown: [], over: [] };
+    for (const product of products) {
+      const { ball, rec } = product;
+      if (!rec || rec.uses[useIndex] < 3 || (care === "flight" && rec.fly < 3)) continue;
+      const offer = quotes[ball.id];
+      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, rec.easy * easy];
+      const group = !offer ? "unknown" : budget !== null && offer.total > budget ? "over" : "in";
+      groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0) });
+    }
+    for (const list of Object.values(groups)) list.sort((a, b) => b.score - a.score || a.ball.id - b.ball.id);
+    return groups;
+  }
 
-var rec = Core.recommendSpeed(sk, i, state.mode, state.pref);
-var n = rec.n, byTest = state.test!== "none", testNote = "";
-$("testedWrap").style.display = byTest? "block": "none";
-if (byTest) {
-var tv = state.tested!= null? state.tested: rec.n;
-var applied = Core.applyTest(sk, tv, state.test);
-n = applied.n;
-testNote = state.test === "short"? "你试的 " + sys.label(tv) + " 落点太短，快一档"
-: state.test === "long"? "你试的 " + sys.label(tv) + " 飞过合格区，慢一档"
-: "你试的 " + sys.label(tv) + " 正好合格，就它";
-if (applied.atLimit) testNote += "（已到这款量程尽头，先确认馆温与熏球）";
-}
+  function readLegacy(hash) {
+    const match = /^#(?:home|picks|place|result)\?s=([A-Za-z0-9_+/=-]{1,8192})$/.exec(hash);
+    if (!match) return null;
+    try {
+      const bytes = Uint8Array.from(atob(match[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+      const raw = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : null;
+    } catch { return null; }
+  }
 
-$("rBall").innerHTML = "<b>" + esc(brandShort(b)) + " " + esc(b.model) + "</b><br>" +
-esc(b.mat) + " · " + esc(b.use) + (b.note? " · " + esc(b.note): "") +
-"<br>" + esc(state.cityName) + " · 海拔约 " + i.h + " 米 · 馆内 " + i.t + "°C";
-$("rBuy").textContent = byTest? "按你的试球结果，买这个号": "买这个号";
-var big = sys.cn? sys.short(n): String(n);
-$("rNum").textContent = big;
-$("rNum").className = "bignum" + (sys.cn? " cn": "");
-$("rUnit").textContent = sys.cn? (sk === "nylon"? "· " + ["慢", "中", "快"][n]: "速"): sys.unit;
-$("rScale").innerHTML = sys.scale.map(function (v) {
-var cls = v === n? "on": (!byTest && rec.other === v? "alt": "");
-return '<div class="' + cls + '">' + esc(sys.cn? sys.short(v): String(v)) + "</div>";
-}).join("");
+  return { number, quote, catalogue, speed, scenario, estimate, cost, rank, readLegacy };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = Decision;
+</script>
+<script>(() => {
+  const $ = id => document.getElementById(id);
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, c => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+  const systems = Core.SYSTEMS;
+  const products = Decision.catalogue(DATA);
+  const byId = new Map(products.map(p => [String(p.ball.id), p]));
+  const name = ball => ball.brand.split(" ")[0] + " " + ball.model;
+  const options = products.map(({ ball }) => '<option value="' + ball.id + '">' + escape(name(ball)) + '</option>').join("");
+  const money = value => "¥" + value.toFixed(2);
+  const range = (values, format) => values[0] === values[1] ? format(values[0]) : values.map(format).join("–");
+  const count = value => String(Number(value.toFixed(2)));
+  const settingsKey = "shuttle-assistant-v3";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(settingsKey)) || {}; } catch {}
+  const quotes = Object.create(null);
+  for (const id of byId.keys()) {
+    const offer = Decision.quote(saved.quotes?.[id]);
+    if (offer) quotes[id] = offer;
+  }
+  const comparisons = Array.isArray(saved.comparisons)
+    ? [...new Set(saved.comparisons.map(String).filter(id => byId.has(id)))].slice(0, 3) : [];
+  let selected = byId.has(String(saved.selected)) ? String(saved.selected) : "";
+  const legacyHash = Decision.readLegacy(location.hash);
+  let legacy = legacyHash;
+  if (!legacy && !saved.fields && !saved.selected) {
+    try {
+      const previous = JSON.parse(localStorage.getItem("shuttle-assistant-v2"));
+      if (previous && typeof previous === "object" && !Array.isArray(previous)) legacy = previous;
+    } catch {}
+  }
+  const fieldIds = ["temp", "alt", "system", "use", "care", "budget", "hours", "people", "sessions", "format", "used"];
 
-var alt = $("rAlt"), altTxt = "";
-if (byTest && n!== rec.n) altTxt = "和按温度海拔算的 " + sys.label(rec.n) + " 不一样——听试球的。批次、气流都会让公式失准，落点不会。";
-else if (!byTest && rec.other!== null) altTxt = "正卡在两档之间：" + sys.label(n) + " 和 " + sys.label(rec.other) +
-" 都说得通。偏冷、想省力选快的；偏热、怕出界选慢的。能试球就别猜。";
-else if (rec.clamped &&!byTest) altTxt = (sk === "yonex" && rec.raw > 5)
-? "馆里很冷，已到国内 1–5 号的头了（日本版有 6/7 号）。国内买 5 号，落点略短正常。"
-: "条件超出常规球速范围。" + (i.h >= 2500? "这个海拔多半要用当地高原专用球，问球馆最准。": "先确认温度和海拔没填错，再问球馆常用几速。");
-else if (rec.highAlt &&!byTest) altTxt = "海拔 " + i.h + " 米：海拔修正是经验估算、不确定性大，这个号只作起点，务必到场试球，本地球馆的常用速更可信。";
-alt.hidden =!altTxt; alt.textContent = altTxt;
+  $("speed-model").insertAdjacentHTML("beforeend", options);
+  $("purchase-model").insertAdjacentHTML("beforeend", options);
+  $("use").innerHTML = Object.entries(Core.USES).map(([key, use]) =>
+    '<option value="' + key + '">' + escape(use.label) + '</option>').join("");
+  $("use").value = "duel";
+  const cities = DATA.cities.flatMap(([, entries]) => entries);
+  $("city").insertAdjacentHTML("beforeend", cities.map(([city, altitude], i) =>
+    '<option value="' + i + '">' + escape(city) + ' · 约 ' + altitude + ' 米</option>').join(""));
 
-var rows = [];
-if (byTest) rows.push(["试球结果", testNote]);
-rows.push(["馆内温度", i.t + "°C · " + (i.t <= 14? "冷，空气密，球飞不远，要快球": i.t <= 21? "偏凉": i.t <= 27? "适中": "热，空气稀，易出界，要慢球")]);
-rows.push(["海拔", i.h < 300? "约 " + i.h + " 米，基本不修正"
-: "约 " + i.h + " 米，经验修正慢约 " + (Math.round(i.h / 700 * 10) / 10) + " 档（估算）"]);
-rows.push(["标法", { metric: "74–79 速，号越大越快", yonex: "尤尼克斯 1–5 号，号越大越快",
-old: "旧标 48–52，50 约等于 77 速", nylon: "尼龙球看盖子颜色", smf: "慢 / 中 / 快三档"}[sk]]);
-if (state.pref!== 0) rows.push(["手感偏好", state.pref > 0? "偏快（标准号 " + sys.label(rec.n) + "，偏好会推半档不到）": "偏慢（标准号 " + sys.label(rec.n) + "，偏好会推半档不到）"]);
-if (!byTest) rows.push(["公式落点", sys.cn? "落在「" + sys.label(n) + "」区": "连续值 " + rec.raw.toFixed(2) + "，取整 " + sys.label(n)]);
-$("rWhy").innerHTML = rows.map(function (x) {
-return '<div class="row"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>";
-}).join("");
-$("rTip").innerHTML = tipFor(b, i, sk, n);
+  function restore(id, value) {
+    const field = $(id);
+    if (typeof value !== "string" && typeof value !== "number") return;
+    const previous = field.value;
+    field.value = value;
+    if (!field.validity.valid || (field.tagName === "SELECT" && !field.value)) field.value = previous;
+  }
+  for (const id of fieldIds) restore(id, saved.fields?.[id]);
+  if (byId.has(String(saved.speedModel))) $("speed-model").value = String(saved.speedModel);
 
-/* 买几筒 + 成本 */
-var adv = Core.tubesAdvice(b, r, state.use, state.freq,
-{ hours: state.hours, players: state.players, singles: state.singles});
-var cons = adv.cons, c = Core.costs(r, cons);
-var freqTxt = state.freq === 1? "每周 1 次": state.freq === 2.5? "每周 2–3 次": "每周 4 次以上";
-var qtyHtml = '<p style="font-size:16px">先买 <b style="font-size:30px;color:var(--primary)">' + adv.first + " 筒</b>" +
-(r? "，按单筒约 ¥" + r.single + " 算约 ¥" + (r.single * adv.first) + "（" + esc(r.chan) + "，" + esc(r.ptype) + "）": "") + "。</p>";
-qtyHtml += '<p class="meta" style="margin-top:8px">下单核对：' + esc(brandShort(b)) + " " + esc(b.model) + "、" + esc(sys.label(n)) +
-(/\d/.test(b.model)? "。「" + esc(b.model) + "」是型号，" + esc(sys.label(n)) + "才是球速，别混。": "。") + "</p>";
-if (cons.kind === "nylon") {
-qtyHtml += '<p style="margin-top:10px">尼龙球一筒够打很久，断了再补，不用囤。冷天发沉换快一档比多买一筒有用。</p>';
-} else {
-qtyHtml += '<p style="margin-top:10px">按' + Core.USES[state.use].label + (state.singles? "单打": "") +
-"估，整场一次（" + state.hours + " 小时）约用 " + cons.perSession[0] + "–" + cons.perSession[1] +
-" 只；" + freqTxt + "，整场一个月约 " + adv.monthly[0].toFixed(1) + "–" + adv.monthly[1].toFixed(1) +
-" 筒，" + state.players + " 人分摊人均约 " + (adv.monthly[0] / state.players).toFixed(1) + "–" +
-(adv.monthly[1] / state.players).toFixed(1) + " 筒/月（经验区间，打法越凶越多）。</p>";
-if (c) qtyHtml += '<div class="cost">单球约 ¥' + c.perBall.toFixed(1) + " · 整场球费约 ¥" +
-Math.round(c.session[0]) + "–" + Math.round(c.session[1]) + " · 人均每小时球费约 ¥" +
-c.perPersonHour[0].toFixed(1) + "–" + c.perPersonHour[1].toFixed(1) + "</div>";
-qtyHtml += '<p style="margin-top:10px">先试准球速再囤——换季温度变球速也变，毛片放久了干，一次囤十筒容易砸手里。</p>';
-}
-if (r) qtyHtml += '<p class="basis">' + esc(r.basis) + "。价格 " + r.checked + " 核查（可信度" + esc(r.conf) + "），以结算页为准。</p>";
-$("qtyBox").innerHTML = qtyHtml;
+  if (legacy) {
+    const legacyProduct = byId.get(String(legacy.ballId));
+    restore("temp", legacy.temp);
+    restore("alt", legacy.alt);
+    restore("use", legacy.use);
+    restore("care", legacy.care);
+    restore("hours", legacy.hours);
+    restore("people", legacy.players);
+    restore("sessions", legacy.freq);
+    restore("format", legacy.singles === true ? "singles" : "doubles");
+    restore("budget", Number(legacy.budget) === 999 ? "" : legacy.budget);
+    if (!legacy.custom && legacyProduct) {
+      selected = String(legacyProduct.ball.id);
+      $("speed-model").value = selected;
+    } else {
+      selected = "";
+      $("speed-model").value = "";
+    }
+    $("used").value = "";
+    restore("system", Object.hasOwn(systems, legacy.sysOverride) ? legacy.sysOverride
+      : legacy.custom?.sys || legacyProduct?.ball.sys);
+    $("legacy").hidden = false;
+    if (legacyHash) $("legacy-link").href += location.hash;
+  }
 
-var name = brandShort(b) + " " + b.model;
-$("testSub").innerHTML = "拿你买的 <b>" + esc(name) + " " + esc(sys.label(n)) +
-"</b> 按世界羽联规则第 3 条试：站在端线上，下手全力沿边线方向往上打，落在对方端线前 <b>53–99 厘米</b>之间合格。";
-$("testNote").innerHTML = "<b>落得太短</b> → " +
-esc(n < sys.max? "这款换 " + sys.label(n + 1): "已是最快一档，先确认馆温、熏透球") +
-"。<b>飞过合格区</b> → " +
-esc(n > sys.min? "这款换 " + sys.label(n - 1): "已是最慢一档，先确认馆温没填错") +
-"。把结果填回「细节调整」，最上面的号会跟着改。";
-$("resultFooter").innerHTML =
-(sk === "yonex"? "这款 1–5 号按尤尼克斯官方温度表算，海拔另作经验修正。"
-: sk === "nylon" || sk === "smf"? "档位按馆内温度与海拔估算。"
-: state.mode === "brand"? "品牌温度表口径（胜利表整理）；海拔约每 700 米慢一档为经验估算。"
-: "国内球馆常用口径为经验校准，不是厂家官方说法；海拔约每 700 米慢一档为经验估算。") +
-" 湿度不改主号（实验显示高湿增重、射程略远，只作备选参考）。" +
-(r? "价格 " + r.checked + " 核查的直购价，不含多人团。": "这款没标价格。") +
-" 材质与定位按常见在售版本整理，以球筒标注为准，最后以到场试球为准。算法与数据依据见仓库 docs/。";
-lastSummary = name + "，" + state.cityName + "（海拔约" + i.h + "米）馆内" + i.t + "°C，买 " + sys.label(n) +
-"。先买 " + adv.first + " 筒。到场试落点：端线下手全力打，落在对方端线前53–99厘米合格。";
-save();
-try { history.replaceState(null, "", shareHash(curView())); } catch (e) {}
-}
+  const pick = () => byId.get(selected);
+  const play = () => Decision.scenario($("use").value, $("hours").value, $("people").value,
+    $("sessions").value, $("format").value === "singles");
+  const prefsBudget = () => Decision.number($("budget").value, 0, 100000);
+  function persist() {
+    try {
+      const fields = Object.fromEntries(fieldIds.filter(id => $(id).validity.valid).map(id => [id, $(id).value]));
+      localStorage.setItem(settingsKey, JSON.stringify({ fields, comparisons, selected, speedModel: $("speed-model").value, quotes }));
+      return true;
+    } catch { return false; }
+  }
 
-/* ---------- 导航 ---------- */
-var wantLibrary = false;
-function showView() {
-var v = curView();
-$("homeView").hidden = v!== "home";
-$("picksView").hidden = v!== "picks";
-$("placeView").hidden = v!== "place";
-$("resultView").hidden = v!== "result";
-var step = { home: 0, picks: 1, place: 2, result: 3}[v];
-Array.prototype.forEach.call($("steps").children, function (el, idx) {
-el.classList.toggle("on", idx === step);
-});
-if (v === "picks") renderPicks();
-window.scrollTo(0, 0);
-if (v === "picks" && wantLibrary) { wantLibrary = false; openPicker(); $("pickerToggle").scrollIntoView();}
-}
+  function speedFor(system, ball) {
+    if (!$("temp").validity.valid || !$("alt").validity.valid) return null;
+    return Decision.speed(system, $("temp").value, $("alt").value, ball?.model);
+  }
+  const speedLabels = (system, result) => result?.options.map(n => systems[system].label(n)).join(" / ");
+  function clearTrial() {
+    $("landing").value = "";
+    const system = $("system").value;
+    const scale = systems[system];
+    $("tested").innerHTML = scale.scale.map(n => '<option value="' + n + '">' + escape(scale.label(n)) + '</option>').join("");
+    $("tested").value = String(speedFor(system, byId.get($("speed-model").value)?.ball)?.options[0] ?? scale.min);
+  }
+  function trialFor(system, ball) {
+    const landing = $("landing").value;
+    const tested = Decision.number($("tested").value, systems[system].min, systems[system].max, true);
+    if (!landing || tested === null || system !== $("system").value ||
+        String(ball?.id ?? "") !== $("speed-model").value) return null;
+    return Core.applyTest(system, tested, landing);
+  }
+  function renderSpeed() {
+    const system = $("system").value;
+    const ball = byId.get($("speed-model").value)?.ball;
+    const result = speedFor(system, ball);
+    const root = $("speed-result");
+    if (!result) {
+      root.innerHTML = '<p class="notice">请输入范围内的馆温（−10 至 45°C）和海拔（0 至 5,000 米）。</p>';
+      return;
+    }
+    const trial = trialFor(system, ball);
+    const label = trial ? (trial.atLimit ? "" : systems[system].label(trial.n)) : speedLabels(system, result);
+    const warning = trial?.atLimit ? "试球结果超出档位范围，请核对实际可购规格。" : result.warning;
+    root.innerHTML = '<p class="meta">' + (trial ? "现场试球结果" : result.grade) + '</p>' +
+      '<p class="result-value">' + escape(label || "先确认当地规格") + '</p>' +
+      '<p class="meta">' + escape((ball ? name(ball) + ' · ' : '') + $("temp").value + '°C · 海拔 ' + $("alt").value + ' 米') + '</p>' +
+      (warning ? '<p class="notice">' + escape(warning) + '</p>' : "") +
+      '<p class="meta">' + (trial ? "请在同型号、同场地复测。" : result.options.length > 1
+        ? "两个档位相邻或温区重叠，可向球馆确认后试球。" : "先核对球筒可选档位，再到场试落点。") + '</p>' +
+      '<a href="#sources">查看试球规则与依据</a>';
+  }
 
-/* ---------- 事件 ---------- */
-function init() {
-load();
-renderQuick(); renderBrands(); renderModels(); renderCities();
-$("temp").value = state.temp; $("hum").value = state.hum; $("alt").value = state.alt;
-$("sysOverride").value = state.sysOverride; $("test").value = state.test;
-syncOpts(); syncTested(); calculate(); showView();
-window.addEventListener("hashchange", showView);
+  function compareButton(id) {
+    const checked = comparisons.includes(String(id));
+    return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
+      (checked ? "移出对比" : "加入对比") + '</button>';
+  }
+  function renderPicks() {
+    const current = play();
+    const query = $("search").value;
+    const balls = new Set(Core.searchBalls(DATA, query).map(ball => ball.id));
+    const list = products.filter(p => balls.has(p.ball.id));
+    const context = current || Decision.scenario($("use").value, 2, 4, 2.5, false);
+    const result = Decision.rank(list, context, $("care").value, prefsBudget(), quotes);
+    const card = ({ ball, rec, parts, score }) => {
+      const offer = quotes[ball.id];
+      return '<article class="card"><h3>' + escape(name(ball)) + '</h3><p class="meta">' +
+        escape(ball.mat + " · " + ball.use) + '</p><p>' + (offer ? money(offer.total) + " / " + offer.tubes + " 筒结算" : "结算价待记录") +
+        '</p><details><summary>推荐理由 · ' + score + ' 分</summary><p class="meta">用途 ' + parts[0] +
+        ' · 耐打 ' + parts[1] + ' · 飞行 ' + parts[2] + ' · 省心 ' + parts[3] +
+        '。用途与偏好分来自 V2 主观分档。</p><p class="meta">' + escape(rec.caveat) +
+        '</p></details><div class="actions"><button type="button" data-open="' + ball.id +
+        '">查看购买卡</button>' + compareButton(ball.id) + '</div></article>';
+    };
+    const group = (label, entries, first) => {
+      if (!entries.length) return "";
+      const rest = entries.slice(first);
+      return '<h3 class="group-title">' + label + ' · ' + entries.length + ' 款</h3><div class="card-grid">' +
+        entries.slice(0, first).map(card).join("") + '</div>' +
+        (rest.length ? '<details><summary>展开其余 ' + rest.length + ' 款</summary><div class="card-grid">' +
+          rest.map(card).join("") + '</div></details>' : "");
+    };
+    const validBudget = $("budget").validity.valid;
+    $("picks-result").innerHTML = (!validBudget ? '<p class="notice">预算须为 0–100,000 元，最多两位小数。</p>' : "") +
+      (validBudget ? group(prefsBudget() === null ? "已记录报价" : "预算内报价", result.in, 3) : "") +
+      group(prefsBudget() === null ? "匹配型号 · 价格待核对" : "预算待核对", result.unknown, 3) +
+      (validBudget ? group("报价超预算", result.over, 3) : "") +
+      (!result.in.length && !result.unknown.length && !result.over.length ?
+        '<p class="notice">当前条件下没有匹配的推荐。可在球库直接查看型号。</p>' : "");
+    $("library-count").textContent = "（" + list.length + "）";
+    $("library-list").innerHTML = list.map(({ ball }) => '<button type="button" data-open="' + ball.id +
+      '">' + escape(name(ball)) + '</button>').join("") || '<p class="meta">球库里没有匹配型号，可按通用标法查球速。</p>';
+  }
 
-$("toPicksBtn").onclick = function () { calculate(); go("picks");};
-$("skipBtn").onclick = function () { wantLibrary = true; go("picks");};
-$("picksBackBtn").onclick = function () { go("home");};
-$("placeBackBtn").onclick = function () { go("picks");};
-$("goBtn").onclick = function () { calculate(); go("result");};
-$("backBtn").onclick = function () { go("place");};
-$("restartBtn").onclick = function () { go("home");};
-$("pickerToggle").onclick = function () {
-if ($("picker").hidden) { openPicker(); $("q").focus();} else closePicker();
-};
-$("q").addEventListener("input", renderModels);
-$("temp").addEventListener("input", function () { state.temp = +$("temp").value; calculate();});
-$("hum").addEventListener("input", function () { state.hum = +$("hum").value; calculate();});
-Array.prototype.forEach.call($("tempPresets").children, function (el) {
-el.onclick = function () { state.temp = +el.getAttribute("data-t"); $("temp").value = state.temp; calculate();};
-});
-$("city").addEventListener("change", function () {
-var o = $("city").selectedOptions[0];
-if ($("city").value === "custom") { state.cityName = "自定义地点";}
-else { state.cityName = o.getAttribute("data-name"); state.alt = +$("city").value; $("alt").value = state.alt;}
-calculate();
-});
-$("alt").addEventListener("input", function () {
-var v = $("alt").value;
-if (v === "" ||!isFinite(+v)) return; /* 空值不静默按 0 算 */
-state.alt = Core.clamp(+v, 0, 5000);
-if ($("city").value!== "custom" && +$("city").value!== state.alt) {
-$("city").value = "custom"; state.cityName = "自定义地点";
-}
-calculate();
-});
-$("sysOverride").addEventListener("change", function () {
-state.sysOverride = $("sysOverride").value; state.test = "none"; state.tested = null;
-$("test").value = "none"; syncTested(); calculate();
-});
-$("test").addEventListener("change", function () {
-state.test = $("test").value;
-if (state.test!== "none" && state.tested == null) syncTested();
-state.tested = +$("tested").value; calculate();
-});
-$("tested").addEventListener("change", function () { state.tested = +$("tested").value; calculate();});
-$("customToggle").onclick = function () {
-var p = $("customPanel"); p.hidden =!p.hidden;
-if (!p.hidden) $("cBrand").focus();
-};
-$("customUse").onclick = function () {
-var mat = $("cMat").value, sys = $("cSys").value;
-if ((mat === "尼龙")!== (sys === "nylon") && sys!== "smf") {
-$("customWarn").textContent = "材质和标法对不上：尼龙球看盖子颜色，羽毛/人造球用速号。改一下再用。";
-return;
-}
-$("customWarn").textContent = "";
-customBall = { id: -1, brand: $("cBrand").value.trim() || "自定义",
-model: $("cModel").value.trim() || "未命名型号", mat: mat,
-use: $("cUse").value, sys: sys, note: "你自己填的"};
-state.custom = { brand: customBall.brand, model: customBall.model, mat: customBall.mat, use: customBall.use, sys: customBall.sys };
-state.sysOverride = "auto"; state.test = "none"; state.tested = null;
-$("sysOverride").value = "auto"; $("test").value = "none";
-renderModels(); syncTested(); calculate(); closePicker(); go("place");
-};
-$("copyBtn").onclick = function () {
-var btn = $("copyBtn");
-function done() { btn.textContent = "已复制，去发给球友吧"; setTimeout(function () { btn.textContent = "复制结论，发给球友";}, 2200);}
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(lastSummary).then(done, function () { btn.textContent = lastSummary;});
-} else {
-var ta = document.createElement("textarea"); ta.value = lastSummary;
-document.body.appendChild(ta); ta.select();
-try { document.execCommand("copy"); done();} catch (e) { btn.textContent = lastSummary;}
-document.body.removeChild(ta);
-}
-};
-$("shareBtn").onclick = function () {
-var btn = $("shareBtn"), url = location.origin + location.pathname + shareHash("result");
-function done() { btn.textContent = "链接已复制"; setTimeout(function () { btn.textContent = "复制分享链接（带当前选择）";}, 2200);}
-if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function () { btn.textContent = url;});
-else btn.textContent = url;
-};
-}
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
-else init();
+  function metrics(rows, extra = "") {
+    return '<dl class="metrics ' + extra + '">' + rows.map(([label, value]) =>
+      '<div><dt>' + escape(label) + '</dt><dd>' + escape(value) + '</dd></div>').join("") + '</dl>';
+  }
+  function renderCompare() {
+    $("compare-count").textContent = comparisons.length ? " (" + comparisons.length + ")" : "";
+    const context = play();
+    $("compare-result").innerHTML = comparisons.length ? '<div class="compare-grid" style="--count:' +
+      comparisons.length + '">' + comparisons.map(id => {
+        const { ball, rec } = byId.get(id);
+        const offer = quotes[id];
+        const used = Decision.estimate(ball, rec, context);
+        const costs = Decision.cost(offer, used, context);
+        return '<article><h3>' + escape(name(ball)) + '</h3>' + metrics([
+          ["材质 / 定位", ball.mat + " · " + ball.use],
+          ["记录的订单规格", offer ? offer.variant + " · " + offer.pack + " 只 / 筒" : "待核对"],
+          ["实付订单", offer ? money(offer.total) + " / " + offer.tubes + " 筒" : "待记录"],
+          ["每筒折算", offer ? money(offer.total / offer.tubes) : "待记录"],
+          ["报价日期 / 来源", offer ? offer.date + " · " + offer.source : "待记录"],
+          ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "待记录"],
+          ["耗球估算 · 只 / 场", used ? range(used, count) : "缺少可靠区间"],
+          ["人均每小时 · 估算", costs ? range(costs.hourly, money) : "暂无"],
+          ["耐打 / 飞行主观分档", rec ? rec.dur + " / " + rec.fly + "（各 5 档）" : "无分档"]
+        ]) + '<div class="actions"><button type="button" data-open="' + id + '">查看购买卡</button>' +
+          compareButton(id) + '</div></article>';
+      }).join("") + '</div>' : '<p>在推荐结果或购买卡中加入型号，比较规格、实付金额和球费。</p>';
+  }
+
+  function purchaseSpeed(ball) {
+    const trial = trialFor(ball.sys, ball);
+    if (trial) return trial.atLimit ? "现场试球超出档位" : systems[ball.sys].label(trial.n) + "（现场试球）";
+    const result = speedFor(ball.sys, ball);
+    return speedLabels(ball.sys, result) || (result ? "先确认当地规格" : "待输入有效馆温与海拔");
+  }
+  function costData() {
+    const current = pick();
+    const context = play();
+    const observed = $("used").value !== "";
+    const value = Decision.number($("used").value, 0, 1000);
+    const used = observed ? (value === null ? null : [value, value])
+      : current && Decision.estimate(current.ball, current.rec, context);
+    return { context, observed, used, costs: Decision.cost(quotes[selected], used, context) };
+  }
+  function renderPurchase() {
+    const current = pick();
+    $("quote-panel").hidden = !current;
+    if (!current) {
+      $("purchase-result").innerHTML = '<p>从球库或上方下拉框选择型号。</p>';
+      return;
+    }
+    const { ball, rec } = current;
+    const offer = quotes[selected];
+    const { costs, observed } = costData();
+    const budget = prefsBudget();
+    const budgetText = !$("budget").validity.valid ? "预算输入无效" : budget === null ? "未设预算" :
+      offer ? (offer.total <= budget ? "预算内" : "超预算 " + money(offer.total - budget)) : "缺少可用结算价";
+    const stale = offer && Date.now() - Date.parse(offer.date) >= 30 * 86400000;
+    $("purchase-result").innerHTML = '<h3>' + escape(name(ball)) + '</h3><p class="meta">' +
+      escape(ball.mat + " · " + ball.use) + '</p>' + metrics([
+        ["试球起点 / 核对球速", purchaseSpeed(ball)],
+        ["报价中的球速 / 规格", offer?.variant || "待核对"],
+        ["每筒只数", offer ? offer.pack + " 只（自录）" : rec ? rec.pack + " 只（V2 目录，待核对）" : "待核对"],
+        ["实付订单", offer ? money(offer.total) + " / " + offer.tubes + " 筒" : "待记录"],
+        ["每筒折算", offer ? money(offer.total / offer.tubes) : "待记录"],
+        ["预算判断", budgetText],
+        ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "待记录"],
+        ["整场球费" + (observed ? " · 按实测" : " · 估算"), costs ? range(costs.session, money) : "暂无"],
+        ["人均每小时", costs ? range(costs.hourly, money) : "暂无"]
+      ], "purchase-metrics") +
+      (offer ? '<p class="meta">报价来源：' + escape(offer.source + " · " + offer.date + " · 用户自录") + " · " +
+        (offer.url ? '<a href="' + escape(offer.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : "无公开链接") + '</p>' : "") +
+      (stale ? '<p class="notice">记录已满约 30 天，下单前请重新检查价格。</p>' : "") +
+      '<p class="notice">先核对型号、球速和装量。条件允许时先试一筒，试准再囤。' +
+      (offer && offer.tubes > 1 ? ' 该报价值需整笔购买 ' + offer.tubes + ' 筒。' : '') + '</p>' +
+      (rec ? '<details><summary>查看 V2 历史参考（未复核）</summary><p class="meta">' +
+        escape(rec.checked + " · " + rec.chan + " · 原记载约 " + money(rec.single) + " / 筒。 " + rec.basis) +
+        '。缺少对应商品页，历史记录不参与预算和球费计算。</p></details>' : "") +
+      '<div class="actions"><button type="button" data-speed="' + ball.id + '">用此型号查球速</button>' +
+      compareButton(ball.id) + '<a class="button" href="#cost">查看球费</a></div>';
+  }
+
+  function renderCost() {
+    const current = pick();
+    const offer = quotes[selected];
+    const { context, observed, used, costs } = costData();
+    $("cost-context").textContent = current ? "计算型号：" + name(current.ball) + " · " +
+      Core.USES[$("use").value].label : "先在购买决策卡选择型号并记录报价。";
+    const root = $("cost-result");
+    if (!$("cost-form").checkValidity() || !context) {
+      root.innerHTML = '<p class="notice">请检查时长、人数、每周场次与耗球输入。</p>';
+      return;
+    }
+    const label = observed ? "按你记录的平均耗球" : "按 V2 经验区间估算";
+    root.innerHTML = '<p class="meta">' + label + '</p><p class="result-value">' +
+      (costs ? range(costs.hourly, money) : "待补充数据") + '</p><p class="meta">人均每小时球费</p>' +
+      (costs ? metrics([["整场耗球", range(used, count) + " 只"], ["整场球费", range(costs.session, money)],
+        ["月均用量", range(costs.monthlyTubes, count) + " 筒 · 按一年 52 周"]]) :
+        '<p>' + (!offer ? "请先记录该型号的实际结算报价。" : "该型号缺少可用的默认耗球区间，请填入现场记录。") + '</p>') +
+      '<p class="meta">球费按消耗分摊。首次购买需支付整笔订单金额。球场费及其他费用另计。</p>';
+  }
+
+  function loadQuoteForm() {
+    const record = quotes[selected];
+    const form = $("quote-form");
+    for (const field of ["total", "tubes", "pack", "date", "variant", "source", "url"]) {
+      form.elements[field].value = record?.[field] ?? (field === "date" ? new Date().toISOString().slice(0, 10) : "");
+    }
+    $("remove-quote").disabled = !record;
+    $("quote-msg").textContent = "";
+  }
+  function select(id) {
+    if (selected !== id) $("used").value = "";
+    selected = id;
+    $("purchase-model").value = selected;
+    $("quote-panel").open = false;
+    loadQuoteForm();
+    renderPurchase();
+    renderCost();
+    persist();
+  }
+  function syncComparisonButtons() {
+    for (const button of document.querySelectorAll("[data-compare]")) {
+      const has = comparisons.includes(button.dataset.compare);
+      button.setAttribute("aria-pressed", String(has));
+      button.textContent = has ? "移出对比" : "加入对比";
+    }
+  }
+  function setLocation(section) {
+    const heading = $(section).querySelector("h2");
+    heading.tabIndex = -1;
+    location.hash = section;
+    heading.focus({ preventScroll: true });
+  }
+  document.addEventListener("click", e => {
+    const action = e.target.closest("button[data-open],button[data-compare],button[data-speed]");
+    if (!action) return;
+    if (action.dataset.open !== undefined) {
+      select(action.dataset.open);
+      setLocation("purchase");
+    } else if (action.dataset.speed !== undefined) {
+      const { ball } = byId.get(action.dataset.speed);
+      $("speed-model").value = String(ball.id);
+      $("system").value = ball.sys;
+      updateSpeed();
+      setLocation("speed");
+    } else {
+      const id = action.dataset.compare;
+      const index = comparisons.indexOf(id);
+      if (index >= 0) comparisons.splice(index, 1);
+      else if (comparisons.length < 3) comparisons.push(id);
+      else {
+        $("compare-status").textContent = "最多比较三款，请先移出一款。";
+        return;
+      }
+      $("compare-status").textContent = "已选 " + comparisons.length + " 款对比。";
+      renderCompare();
+      syncComparisonButtons();
+      if (!action.isConnected) $("compare-title").focus();
+      persist();
+    }
+  });
+
+  function updateSpeed() {
+    clearTrial();
+    renderSpeed();
+    renderPurchase();
+    persist();
+  }
+  $("speed-form").addEventListener("submit", e => e.preventDefault());
+  $("cost-form").addEventListener("submit", e => e.preventDefault());
+  $("speed-model").addEventListener("change", () => {
+    const item = byId.get($("speed-model").value);
+    if (item) $("system").value = item.ball.sys;
+    updateSpeed();
+  });
+  $("system").addEventListener("change", () => {
+    $("speed-model").value = "";
+    updateSpeed();
+  });
+  $("city").addEventListener("change", () => {
+    if ($("city").value !== "") $("alt").value = cities[Number($("city").value)][1];
+    updateSpeed();
+  });
+  for (const id of ["temp", "alt"]) $(id).addEventListener("input", () => {
+    if (id === "alt") $("city").value = "";
+    updateSpeed();
+  });
+  for (const id of ["tested", "landing"]) $(id).addEventListener("change", () => {
+    renderSpeed();
+    renderPurchase();
+  });
+  function refresh() {
+    renderPicks();
+    renderCompare();
+    renderPurchase();
+    renderCost();
+  }
+  for (const id of ["use", "care", "budget", "hours", "people", "sessions", "format", "used"]) {
+    $(id).addEventListener("input", () => {
+      if (["use", "care", "budget"].includes(id)) refresh();
+      else {
+        renderCompare();
+        renderPurchase();
+        renderCost();
+      }
+      persist();
+    });
+  }
+  $("search").addEventListener("input", renderPicks);
+  $("purchase-model").addEventListener("change", () => select($("purchase-model").value));
+  $("quote-form").addEventListener("submit", e => {
+    e.preventDefault();
+    const offer = Decision.quote(Object.fromEntries(new FormData(e.currentTarget)));
+    if (!offer || !pick()) {
+      $("quote-msg").textContent = "请检查金额、日期、规格、店铺和链接。日期不可晚于今天。";
+      return;
+    }
+    quotes[selected] = offer;
+    $("remove-quote").disabled = false;
+    refresh();
+    $("quote-msg").textContent = persist() ? "报价已保存在此浏览器。" : "报价已用于当前页面，浏览器未能保存。";
+  });
+  $("remove-quote").addEventListener("click", () => {
+    delete quotes[selected];
+    loadQuoteForm();
+    refresh();
+    $("quote-msg").textContent = persist() ? "报价已删除。" : "当前页面已移除报价，浏览器未能保存变更。";
+  });
+
+  $("purchase-model").value = selected;
+  clearTrial();
+  loadQuoteForm();
+  renderSpeed();
+  refresh();
 })();
 </script>
 </body>

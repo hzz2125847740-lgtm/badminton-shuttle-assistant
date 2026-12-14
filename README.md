@@ -1,55 +1,34 @@
-# 羽毛球选球助手 🏸
+# 羽毛球选球助手 V3 候选版
 
-按偏好与预算推荐羽毛球种，结合国内电商直购价、城市海拔与馆内温度，
-算出该买几速、买几筒、每小时球费多少。
+用球馆条件查球速，按打法筛选球款，对比实付价格和每场球费。当前 GitHub Pages 的 V2.1 稳定站点仍可使用。 [稳定站点](https://hzz2125847740-lgtm.github.io/badminton-shuttle-assistant/)
 
-**在线使用**：https://hzz2125847740-lgtm.github.io/badminton-shuttle-assistant/
-（单文件零外部依赖，也可下载 `index.html` 离线打开，微信里打开慢时用离线版）
+## 使用
 
-## 流程
+- 打开构建好的 `index.html`，或在静态服务器上访问项目根目录。
+- 查球速只需选择球筒标法、填写馆内温度和海拔。选定型号后可使用对应规则，并记录现场试球。
+- 从推荐或球库选择型号，打开购买决策卡。记录含运费、扣除优惠后的订单总额、筒数、每筒只数、球速规格、核对日期和店铺。商品链接可选。
+- 加入最多三款对比。预算按实际下单总额判断，多筒均价仅用于折算。
+- 算球费时可填写自己记录的场均耗球数，也可以对有经验分档的型号查看估算区间。预算设置、对比、计算输入和报价保存在浏览器本机。
 
-1. **偏好与预算**：怎么打、最看重什么、每筒预算（按单筒直购价）、频率、分摊人数、单/双打
-2. **推荐球种**：33 款带核查价格的推荐（首选/备选/加点预算），含单球价与人均每小时球费
-3. **城市与温度**：62 个城市海拔（可自定义）+ 馆内温度
-4. **球速与买几筒**：推荐号大字在最上面，临界给备选号，试球结果可校准
+## 构建与验证
 
-## v2（2026-12-14 全面审计后迭代）
-
-- 零外部依赖：去掉 Tailwind/daisyUI/Google Fonts CDN，手写 CSS + 系统字体，大陆/微信打开快、可离线
-- 价格结构化：单筒直购价筛预算，起价条件（多筒/券后/渠道）明示，每款含来源、核查日期、可信度
-- 数据修正：AS-05 合并引流价等 5 处价格修正，删除 4 款未证实型号，推荐池 25→33 款
-- 算法：临界备选号、高海拔不确定性提示、湿度文案纠正、手感偏好降权并对照标准号
-- 成本模型：单球价、整场球费、人均每小时球费（区间），单/双打与分摊人数
-- 修试球状态串扰；偏好 localStorage 保存；分享链接带完整状态
-- 源码拆分 `src/data.js`（数据）`src/core.js`（算法，纯函数）`src/ui.js`（界面）
-  `src/style.css` `src/template.html`，`node build.mjs` 拼回单文件 `index.html`
-  （不用 ES module/fetch，因 file:// 下有 CORS 限制）
-- 自动化测试 `node --test "tests/*.test.mjs"`（数据完整性、球速边界、推荐组合、成本、搜索）
-
-审计与依据文档：[docs/AUDIT-v1.md](docs/AUDIT-v1.md) · [docs/DATA.md](docs/DATA.md) · [docs/ALGORITHM.md](docs/ALGORITHM.md)
-
-## 开发
+需要 Node.js 22 或更新版本。构建和单元测试无需安装依赖。
 
 ```bash
-node build.mjs                 # 构建单文件 index.html
-node --test "tests/*.test.mjs" # 跑测试
+node build.mjs
+node --test --test-isolation=none tests/*.test.mjs
+python3 -m http.server 3000
 ```
 
-改数据只改 `src/data.js` 并同步核查日期，改算法同步更新 `docs/ALGORITHM.md` 与测试。
+- 根目录 `index.html` 是 V3 单文件构建产物。
+- `archive/v2-index.html` 由旧源码构建，`archive/v1-index.html` 是 V1 历史版本。
+- 浏览器验收使用 Playwright，安装与复现命令见运维说明。 [部署、维护、回滚](docs/V3-OPERATIONS.md)
 
-## 回滚到 v1
+## 文档
 
-v1 首个 commit：`cf94df350c02c6b3b86511671c3e0a0d30d3b6ec`，原文件在
-[`archive/v1-index.html`](archive/v1-index.html)。回滚：把该文件内容覆盖回根目录
-`index.html` 后提交即可（不要 force push，保留历史）。
+- [项目接管、独立审查、设计与架构、V2/V3 对比](docs/V3-REVIEW.md)
+- [V3 数据证据和算法](docs/V3-EVIDENCE.md)
+- [验证结果与剩余问题](docs/V3-TESTS.md)
+- 历史资料见 [V2 数据](docs/DATA.md)、[V2 算法](docs/ALGORITHM.md)、[V1 审计](docs/AUDIT-v1.md)。
 
-## 说明
-
-- 球速为经验校准 + 官方温度表对照，海拔修正为估算，最终以到场试球为准
-  （世界羽联试球：下手全力击球，落点在对方端线前 530–990 毫米合格）
-- 价格为 2026-12-14 核查快照（拼多多为聚合渠道价），下单前以结算页为准
-- 耐打/飞行分档为定位与口碑（主观），不是实验室测量
-
-## License
-
-MIT
+许可证为 MIT。
