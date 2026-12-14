@@ -278,14 +278,14 @@ test("决策卡版式与数据完整性（V3.9 理想版式）", () => {
   const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
   for (const text of ["你的推荐球款", "建议球速", "单筒参考价", "预计人均每小时球费",
-    "首次购买建议", "试打后再补货", "为什么推荐它？", "查看推荐依据及价格来源",
+    "第一次试打", "预计月用量", "先买 1 筒试打", "先确认支持单筒购买", "为什么推荐它？", "查看推荐依据及价格来源",
     "查看购买渠道", "更换推荐", "分享方案", "复制搜索词", "还没接电商直达链接"])
     assert.ok(ui.includes(text), text);
   for (const cls of [".decision-card", ".dc-grid", ".dc-speed", ".dc-price", ".dc-buy-btn", ".dc-art"])
     assert.ok(css.includes(cls), cls);
   // 决策卡数据真实接入：场景/城市温度/装量/理由/不足/价格证据
   for (const expr of ["uses[$(\"use\").value]", "$(\"city\").value", "rec.why", "rec.caveat",
-    "rec.chan", "rec.checked", "tubes.first", "costs.hourly", "productArt(ball)"])
+    "rec.chan", "rec.checked", "tubes.monthly", "costs.hourly", "productArt(ball)"])
     assert.ok(ui.includes(expr), expr);
   // 无授权真图时不显示任何占位图形，型号区纯文字；保留 PRODUCT_IMAGES 映射供将来真图接入
   assert.ok(ui.includes("PRODUCT_IMAGES"));
@@ -419,9 +419,12 @@ test("首页入口一眼找到（V4.0.2）：唯一主入口、去掉快速查�
   const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
   const home = tpl.slice(tpl.indexOf('id="home"'), tpl.indexOf('id="speed"'));
-  // 首页不再展示快速查球速卡/入口，不抢视觉
-  assert.ok(!home.includes("快速查球速") && !home.includes("speedcard") && !home.includes('href="#speed"'));
-  assert.ok(!ui.includes("home-speed") && !ui.includes("home-where"));
+  // 首页不再展示快速查球速大卡；主按钮下只加一行小字入口，不抢视觉
+  assert.ok(!home.includes("speedcard"));
+  assert.ok(home.includes('class="home-speed-link"><a href="#speed">已知型号？只查球速'));
+  assert.equal((home.match(/href="#speed"/g) || []).length, 1);
+  assert.ok(home.indexOf("home-cta") < home.indexOf("home-speed-link"), "球速小入口在主按钮之下");
+  assert.ok(!ui.includes("home-where"));
   // 唯一主入口：大卡直达选球流程，文案说明 30 秒出建议
   assert.equal((home.match(/class="home-cta"/g) || []).length, 1);
   assert.ok(home.includes('<a class="home-cta" href="#preferences">'));
@@ -477,4 +480,64 @@ test("全面自查自改（V4.0.3）：假入口、异常输入、假精度、�
   assert.ok(ui.includes("[budgetMin, ...Decision.BUDGET_NODES.filter"));
   // 试球记录不被改温度误清，保存到本机
   assert.ok(ui.includes("function updateSpeed(clear = false)") && ui.includes("trial: { tested:"));
+});
+
+test("过期报价不参与决策（固定时钟验收）：第45天可用、第46天价格待核实", () => {
+  const training = Decision.scenario("training", 2, 4, 2, false, Core);
+  // 报价核查日 2026-12-14；2027-01-28 为第 45 天，仍按有效报价分组
+  const day45 = Decision.rank(products, training, "easy", 120, {}, Core, "2027-01-28");
+  assert.equal(day45.in.length, 14);
+  assert.equal(day45.unknown.length, 0);
+  assert.ok(day45.in.every(x => x.hourMid !== null && x.parts.value !== 0 || x.hourMid !== null));
+  assert.ok(Decision.heroAnchor(products, training, Core, "2027-01-28") > 0);
+  // 2027-01-29 第 46 天：全部转价格待核实，不判定预算、不算性价比/球费/锚点
+  const day46 = Decision.rank(products, training, "easy", 120, {}, Core, "2027-01-29");
+  assert.equal(day46.in.length, 0);
+  assert.equal(day46.over.length, 0);
+  assert.ok(day46.unknown.length > 0);
+  assert.ok(day46.unknown.every(x => x.offer === null && x.perTube === null &&
+    x.hourMid === null && x.parts.value === 0 && x.historical?.expired === true));
+  assert.equal(Decision.heroAnchor(products, training, Core, "2027-01-29"), null);
+  assert.equal(Decision.lowestTubePrice(products, "2027-01-29"), null);
+  assert.ok(Decision.lowestTubePrice(products, "2027-01-28").price > 0);
+  // 型号不因缺价被删，耐打/打感推荐照常（主列表靠非价格维度排）
+  for (const care of ["durable", "flight"]) {
+    const g = Decision.rank(products, training, care, 120, {}, Core, "2027-01-29");
+    assert.ok(g.unknown.length > 0, care);
+    assert.ok(g.unknown[0].primary >= g.unknown.at(-1).primary, care);
+  }
+  // 三态区分
+  const master6 = products.find(x => x.ball.model === "大师6号");
+  assert.equal(Decision.priceState(master6, null, "2027-01-28").kind, "reference");
+  const hist = Decision.priceState(master6, null, "2027-01-29");
+  assert.equal(hist.kind, "historical");
+  assert.equal(hist.offer, null);
+  assert.equal(hist.historical.total, 142);
+  // 录入实付后个人球费恢复（142 元/筒超 ¥120 预算进 over 组，但球费可算）
+  const paid = Decision.quote({ total: 142, tubes: 1, pack: 12, date: "2027-01-29", source: "测试录入" }, "2027-01-29");
+  const withPaid = Decision.rank(products, training, "easy", 120,
+    { [master6.ball.id]: paid }, Core, "2027-01-29");
+  const mine = [...withPaid.in, ...withPaid.over].find(x => x.ball.id === master6.ball.id);
+  assert.ok(mine && mine.hourMid > 0 && mine.priceState.kind === "paid");
+  assert.equal(withPaid.in.length, 0, "只有实付款按个人价判定，其余仍待核实");
+  // 性价比指标无可用价时为 —，不拿历史价算
+  const metrics = Decision.metrics(master6, null, { anchor: null, care: "easy" });
+  assert.equal(metrics.find(m => m.label === "性价比").display, "—");
+  // 界面文案：待核实不说符合预算/最省，分享与对比走同一价格状态
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  for (const token of ["价格待核实，不判定是否符合预算", "不拿历史价算球费",
+    "历史参考价", "不是分享者自己的价格", "不作当前报价", "priceStateFor"])
+    assert.ok(ui.includes(token) || ui.includes(token.replace("不是分享者", "这是分享者")), token);
+  assert.ok(!ui.includes("参考价已过期</span>"), "过期不再以参考价徽标冒充可用价");
+});
+
+test("国标双档球速与窄屏数字防护：24°C、海拔20米出 76/77", () => {
+  assert.deepEqual(Decision.speed("metric", 24, 20, "", Core, {}).options, [76, 77]);
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  // 结果大字与分享卡大字均用 vw clamp 上限，360/390/430 下随屏宽缩放不溢出
+  assert.ok(css.includes(".result-value") && css.includes("clamp(2.1rem, 10.5vw, 3.6rem)"));
+  assert.ok(css.includes(".sharecard .bignum") && css.includes("clamp(2.7rem, 13vw, 4.2rem)"));
+  assert.ok(css.includes(".dc-speed") && css.includes("white-space: nowrap"));
+  assert.ok(ui.includes('result.options.join("/")'), "双档紧凑显示 76/77");
 });

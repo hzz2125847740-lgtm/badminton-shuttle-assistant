@@ -171,13 +171,14 @@
   $("budget-slider").min = budgetMin;
   $("budget-min-label").textContent = lowest
     ? "滑杆最左是球库最低价：¥" + lowest.price + "（" + name(lowest.product.ball) + "，单筒参考价）。"
-    : "";
+    : "公开参考价已过期，暂时没有可用的当前报价；预算先按你填的数字看，录入实付后按你的价格算。";
   $("budget-ticks").innerHTML = [budgetMin, ...Decision.BUDGET_NODES.filter(node => node - budgetMin >= 12)]
     .map(node => '<span style="left:' +
       ((node - budgetMin) / (Decision.BUDGET_UNLIMITED - budgetMin) * 100).toFixed(1) +
       '%">' + node + "</span>").join("") + '<span class="tick-end">不限</span>';
+  /* 首页预算提示只数当前可用参考价，历史价不判定预算内。 */
   const heroPrices = products.filter(product => Decision.heroFor(product))
-    .map(product => Decision.reference(product)?.total).filter(price => price > 0);
+    .map(product => Decision.priceState(product).offer?.total).filter(price => price > 0);
   function syncBudgetUI() {
     const budget = prefsBudget();
     const slider = $("budget-slider");
@@ -193,11 +194,13 @@
     slider.setAttribute("aria-valuetext", label);
     const within = budget === null ? heroPrices.length
       : heroPrices.filter(price => price <= budget).length;
-    $("budget-hint").textContent = budget === null
-      ? "主力 15 款都在考虑范围内，滑杆往左可以设上限。"
-      : budget < budgetMin
-        ? "低于球库最低价 ¥" + budgetMin + "，这个预算内暂时没有款。把预算放宽到 ¥" + budgetMin + " 以上再看。"
-        : "主力 15 款里有 " + within + " 款在这个预算内（按参考价）。";
+    $("budget-hint").textContent = !heroPrices.length
+      ? "主力款公开参考价已过期，显示价格待核实，暂时不判定哪些在预算内。耐打、打感推荐照常；录入实付后按你的价格算球费。"
+      : budget === null
+        ? "主力 15 款都在考虑范围内，滑杆往左可以设上限。"
+        : lowest && budget < budgetMin
+          ? "低于球库最低价 ¥" + budgetMin + "，这个预算内暂时没有款。把预算放宽到 ¥" + budgetMin + " 以上再看。"
+          : "主力 15 款里有 " + within + " 款在这个预算内（按当前可用参考价）。";
   }
   const lastValid = { ...(saved.fields || {}) };
   function persist() {
@@ -209,16 +212,20 @@
     } catch { return false; }
   }
 
-  function priceFor(product) {
-    return product && (quotes[product.ball.id] || Decision.reference(product));
-  }
+  const priceStateFor = product => product
+    ? Decision.priceState(product, quotes[product.ball.id] || null) : null;
+  function priceFor(product) { return priceStateFor(product)?.offer || null; }
   const isQuote = product => !!quotes[product?.ball.id];
+  const historicalLine = product => {
+    const hist = priceStateFor(product)?.historical;
+    return hist ? "历史参考价 " + displayPrice(hist.total) + "/筒（" + hist.date +
+      "核查，已过期，仅作参考，不参与预算、排序和球费）" : "";
+  };
   const priceBadge = product => {
-    const price = priceFor(product);
-    if (!price) return '<span class="badge warn">价格待核实</span>';
-    if (isQuote(product)) return '<span class="badge paid">自录实付</span>';
-    return price.expired ? '<span class="badge warn">参考价已过期</span>'
-      : '<span class="badge ref">参考价 · ' + escape(price.date) + '</span>';
+    const state = priceStateFor(product);
+    if (!state?.offer) return '<span class="badge warn">价格待核实</span>';
+    if (state.kind === "paid") return '<span class="badge paid">自录实付 · ' + escape(state.offer.date) + '</span>';
+    return '<span class="badge ref">参考价 · ' + escape(state.offer.date) + '</span>';
   };
   const heroBadge = product => Decision.heroFor(product)
     ? '<span class="badge hero">主力款</span>' : "";
@@ -259,13 +266,19 @@
   function renderHome() {
     const heroes = products.filter(product => Decision.heroFor(product)).slice(0, 4);
     $("home-heroes").innerHTML = heroes.map(product => {
-      const price = Decision.reference(product);
+      const state = priceStateFor(product);
+      const price = state.offer;
+      const note = price ? (state.kind === "paid" ? "自录实付（" + price.date + "）"
+          : "单筒参考价（" + price.date + "核查）")
+        : state.historical ? "价格待核实 · 历史参考价 " + displayPrice(state.historical.total) +
+          "（" + state.historical.date + "核查，已过期）" : "价格待核实";
       return '<button type="button" class="listitem" data-open="' + product.ball.id + '"><span><b>' +
         escape(name(product.ball)) +
         '</b> <span class="badge hero">主力款</span><small>' + escape(product.ball.mat + " · " +
-        product.ball.use + "定位 · 单筒参考价" + (price ? "（" + price.date + "核查）" : "")) +
+        product.ball.use + "定位 · " + note) +
         '</small></span><span class="price num">' +
-        (price ? escape(displayPrice(price.total)) : "待核实") + ' <span aria-hidden="true">›</span></span></button>';
+        (price ? escape(displayPrice(state.kind === "paid" ? price.total / price.tubes : price.total)) : "待核实") +
+        ' <span aria-hidden="true">›</span></span></button>';
     }).join("");
     $("home-compare-link").textContent = comparisons.length
       ? "我的对比（" + comparisons.length + "）" : "我的对比";
@@ -326,13 +339,19 @@
       return '<article class="card' + (role === "首选" ? ' first' : '') + '"><div class="card-head"><div><h3>' +
         (role ? '<span class="badge role">' + role + '</span> ' : "") + escape(name(ball)) + " " + heroBadge(item) +
         '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div>' +
-        '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' + scoreBars(item, item.hourMid) +
+        '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' +
+        (historicalLine(item) && !item.isQuote ? '<p class="meta">' + escape(historicalLine(item)) + '</p>' : "") +
+        scoreBars(item, item.hourMid) +
         '<p class="meta">为什么排这里：' + escape(item.reason) + '</p>' +
         '<p class="meta">' + escape(rec.why) + '</p><p class="meta">不足：' + escape(rec.caveat) + '</p>' +
         (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + moneyHour(item.hourMid) + '（估算）</p>' : "") +
         '<details><summary>依据与分项</summary>' +
         (item.offer && !item.isQuote ? '<p class="meta">' + escape(item.offer.ptype + " · " + item.offer.source +
           " · " + item.offer.date + "核查 · 可信度" + item.offer.conf + "。" + item.offer.basis) + '</p>' : "") +
+        (item.historical && !item.isQuote ? '<p class="meta">历史参考价依据：' +
+          escape(item.historical.ptype + " · " + item.historical.source + " · " + item.historical.date +
+          "核查 · 可信度" + item.historical.conf + "。" + item.historical.basis +
+          "。已过期，只作历史参考。") + '</p>' : "") +
         (item.hero ? '<p class="meta">为什么算主力款：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
         '<p class="meta">排序参考分（只用来同档排序，不是评分）：场景适配 ' + count(parts.scene) +
@@ -342,13 +361,18 @@
         '<div class="actions"><button type="button" class="primary" data-open="' + ball.id + '">选这款</button>' +
         compareButton(ball.id) + '</div></article>';
     };
-    const top = pool.in.slice(0, 3);
+    /* 没有可用价时不判定预算内/超预算，但耐打、打感等推荐照常展示：
+       价格待核实款升到主列表并明说，不拿历史价冒充预算内。 */
+    const promoted = !pool.in.length && pool.unknown.length;
+    const top = (promoted ? pool.unknown : pool.in).slice(0, 3);
     const rest = pool.in.slice(3);
+    const restUnknown = promoted ? pool.unknown.slice(3) : pool.unknown;
     const note = $("picks-note");
     const notes = [];
     if (budgetInvalid()) notes.push("预算填错了，先按不限给你排。回去把每筒预算改成 0–100000 的数字，或留空表示不限。");
     if (!play()) notes.push("球局设置（时长/人数/一周几场）有填错的，先按 2 小时、4 人、一周 2 场估算。在购买建议页「按我的球局算球费」里改对。");
     if ($("care").value === "balanced") notes.push("名次按场景适配、耐打、打感、定位和主力款一起排；卡上的「均衡」分只作参考，所以均衡分高的不一定排在前面。");
+    if (promoted) notes.push("这些款公开参考价已过期，显示价格待核实：不判定是否符合预算，也不算性价比和球费。先按耐打、打感和场景排；录入你的实付后，个人球费能恢复计算。");
     note.textContent = notes.join(" ");
     note.hidden = !notes.length;
     $("picks-result").innerHTML =
@@ -363,9 +387,10 @@
         pool.over.slice(0, 6).map(item => card(item, "")).join("") +
         (pool.over.length > 6 ? '<p class="meta">还有 ' + (pool.over.length - 6) + ' 款超预算，未全部列出。</p>' : "") +
         '</details>' : "") +
-      (pool.unknown.length ? '<details class="panel"><summary>价格待核实（' + pool.unknown.length + '）</summary>' +
-        pool.unknown.slice(0, 6).map(item => card(item, "")).join("") +
-        (pool.unknown.length > 6 ? '<p class="meta">还有 ' + (pool.unknown.length - 6) + ' 款价格待核实，未全部列出。</p>' : "") +
+      (restUnknown.length ? '<details class="panel"><summary>' +
+        (promoted ? "更多价格待核实候选" : "价格待核实") + '（' + restUnknown.length + '）</summary>' +
+        restUnknown.slice(0, 6).map(item => card(item, "")).join("") +
+        (restUnknown.length > 6 ? '<p class="meta">还有 ' + (restUnknown.length - 6) + ' 款价格待核实，未全部列出。</p>' : "") +
         '</details>' : "");
     const q = $("search").value.trim();
     const found = q ? products.filter(p => new Set(Core.searchBalls(DATA, q).map(b => b.id)).has(p.ball.id)) : [];
@@ -374,7 +399,8 @@
     $("library-list").innerHTML = !q ? '<p class="meta">输入型号搜索全库 97 款，例如 AS-05、大师6。点一款直接看购买建议。</p>'
       : (list.map(product => '<button type="button" data-open="' + product.ball.id + '">' +
           escape(name(product.ball)) + '<small>' + escape(product.ball.mat + " · " + product.ball.use +
-          (product.rec ? " · 参考价 " + displayPrice(product.rec.single) : " · 价格待核实")) +
+          (priceFor(product) ? " · " + priceLine(product)
+            : priceStateFor(product)?.historical ? " · 价格待核实（历史参考价已过期）" : " · 价格待核实")) +
           '</small></button>').join("") +
         (found.length > list.length ? '<p class="meta">只显示前 ' + list.length + ' 款，再多打几个字缩小范围。</p>' : ""))
         || '<p class="meta">没有搜到该型号。试试只打品牌或数字，例如「大师」「05」。</p>';
@@ -390,18 +416,36 @@
     const columns = comparisons.map(id => {
       const product = byId.get(id);
       const { ball, rec } = product;
-      const offer = priceFor(product);
+      const state = priceStateFor(product);
+      const offer = state.offer;
       const est = Decision.estimate(ball, rec, context);
       const used = est?.used;
       const costs = Decision.cost(offer, used, context);
       return { id, name: name(ball), values: [
-        ball.mat + " · " + ball.use, priceLine(product), offer ? offer.pack + " 只 / 筒" : "待核对",
-        offer ? money(offer.total / offer.tubes) : "暂无", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无",
+        ball.mat + " · " + ball.use,
+        offer ? priceLine(product) : "价格待核实" + (state.historical
+          ? "（历史参考价 " + displayPrice(state.historical.total) + "/筒，已过期）" : ""),
+        offer ? offer.pack + " 只 / 筒" : rec ? rec.pack + " 只 / 筒（目录）" : "待核对",
+        offer ? money(offer.total / offer.tubes) : "价格待核实",
+        offer ? money(offer.total / offer.tubes / offer.pack) : "价格待核实",
         used ? range(used, count) + " 只" + (est.graded ? "" : "（材质估算）") : "暂无",
-        costs ? range(costs.hourly, moneyHour) : "暂无",
-        rec ? "耐打 " + rec.dur + "/5 · 打感 " + rec.fly + "/5" : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
+        costs ? range(costs.hourly, moneyHour) : "价格待核实，不算球费",
+        rec ? "耐打 " + rec.dur + "/5 · 打感 " + rec.fly + "/5" : "无分档",
+        offer ? offer.date + (isQuote(product) ? " · 自录实付" + (offer.source ? " · " + offer.source : "") : " · 参考价")
+          : state.historical ? state.historical.date + "核查 · 历史参考价已过期" : "暂无"
       ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
+    /* 第一次试打与预计月用量分开：没打过且有可核实的单筒条件才默认 1 筒；
+       单筒条件未知（无可用参考价、或价格类型没写单筒）先确认，不默认囤 2 筒。
+       月用量按球局参数独立估算，不依赖价格。 */
+    const tried = !!quote || $("landing").value !== "";
+    const singleVerified = !!offer && !quote && /单筒/.test((offer.ptype || "") + (offer.basis || ""));
+    const monthlyText = tubes ? "约 " + range(tubes.monthly, v => String(Number(v.toFixed(1)))) + " 筒/月（按球局估算）" : "暂无（先把球局参数填对）";
+    const advice = tried
+      ? { firstText: quote ? "已录入实付，按月用量补货" : "已记录试球，按月用量补货", monthlyText }
+      : singleVerified
+        ? { firstText: "先买 1 筒试打，确认球速和打感再补货", monthlyText }
+        : { firstText: "先确认支持单筒购买，再买 1 筒试打，不要先囤多筒", monthlyText };
     const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "价格日期 / 来源"];
     /* 对比页不用宽表格：手机上纵向逐款卡片，一屏宽内完整可读、无横向滚动；
        桌面宽屏三列并排。 */
@@ -458,12 +502,21 @@
     return { context, observed, used, est, usedInvalid,
       costs: Decision.cost(offer, used, context) };
   }
-  function shareText(current, speed, offer, costs, observed) {
-    const lines = ["羽毛球购买建议：" + name(current.ball) + " · " + speed.label,
-      "价格：" + priceLine(current) + (isQuote(current) ? "（自录实付）" : "（参考价 " + (offer?.date || "") + " 核查，下单复核）")];
+  function shareText(current, speed, offer, costs, observed, advice) {
+    const state = priceStateFor(current);
+    const priceText = state.kind === "paid"
+      ? "自录实付 " + priceLine(current) + "（" + (offer.source || "未填渠道") + "，" + offer.date +
+        "；这是分享者自己的价格，不是当前公开报价）"
+      : offer ? "参考价 " + priceLine(current) + "（" + offer.date + " 核查，下单复核）"
+        : "价格待核实" + (state.historical ? "（历史参考价 " + displayPrice(state.historical.total) +
+          "/筒，" + state.historical.date + "核查，已过期，不作当前报价）" : "");
+    const lines = ["羽毛球购买建议：" + name(current.ball) + " · " + speed.label, "价格：" + priceText];
     if (costs) lines.push("整场球费约 " + range(costs.session, moneyRound) + "，人均每小时约 " +
-      range(costs.hourly, moneyHour) + (observed ? "（按实测耗球）" : "（估算）"));
-    lines.push("先试一筒，确认球速再补货。");
+      range(costs.hourly, moneyHour) + (observed ? "（按实测耗球）" : "（估算）") +
+      (state.kind === "paid" ? "（按分享者实付算）" : ""));
+    else if (!offer) lines.push("价格待核实，暂不估球费；确认现价或录入实付后再算。");
+    if (advice) lines.push("第一次试打：" + advice.firstText + "；预计月用量：" + advice.monthlyText + "。");
+    else lines.push("先试一筒，确认球速再补货。");
     return lines.join("\n");
   }
   /* 产品图：仅当 PRODUCT_IMAGES 里有授权真图时才显示；无图时不渲染任何占位图形，
@@ -486,13 +539,16 @@
     }
     const { ball, rec } = current;
     const quote = quotes[selected];
-    const offer = priceFor(current);
+    const state = priceStateFor(current);
+    const offer = state.offer;
+    const historical = state.historical;
     const { context, costs, observed, est, usedInvalid } = costData(current);
     const budget = prefsBudget();
     const tube = Decision.perTube(offer);
-    const budgetText = budget === null ? "未设每筒预算" : !offer ? "价格待核实" :
-      (quote ? "实付折算 " : "参考价 ") + money(tube) + "/筒，" +
-      (tube <= budget ? "在每筒预算内" : "超每筒预算 " + money(tube - budget));
+    const budgetText = !offer ? "价格待核实，不判定是否符合预算"
+      : budget === null ? "未设每筒预算（" + (quote ? "自录实付折算 " : "参考价 ") + money(tube) + "/筒）"
+      : (quote ? "自录实付折算 " : "参考价 ") + money(tube) + "/筒，" +
+        (tube <= budget ? "在每筒预算内" : "超每筒预算 " + money(tube - budget));
     const speed = purchaseSpeed(ball);
     const tubes = context ? Core.tubesAdvice(ball, rec, context.use, context.sessions,
       { hours: context.hours, players: context.people, singles: context.singles }) : null;
@@ -509,8 +565,8 @@
       warnings.push("你填的规格是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
     if (quote && Decision.daysBetween(quote.date, Decision.todayBeijing()) >= 30)
       warnings.push("你填的价格已经超过 30 天了，建议再看一眼现在的价格。");
-    if (offer && !quote && offer.expired)
-      warnings.push("参考价核查已超过 45 天，可能过期，下单前复核或录入实付。");
+    if (!offer && historical)
+      warnings.push("公开参考价核查已超过 45 天，现为历史参考价：不参与预算、性价比和球费。下单前确认现价，或录入你的实付后按个人价格算。");
     const fields = [
       ["规格", offer ? offer.pack + " 只 / 筒" : rec ? rec.pack + " 只 / 筒（目录）" : "待核对"],
       ["订单条件", quote ? (quote.variant || "未填规格") + " · " + quote.tubes + " 筒 · 整笔 " + money(quote.total) : "请核对型号和球速"],
@@ -518,7 +574,8 @@
       ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无"],
       ["整场球费" + (observed ? "（按实测耗球）" : "（经验估算）"), costs ? range(costs.session, moneyRound) : "暂无"],
       ["人均每小时", costs ? range(costs.hourly, moneyHour) : "暂无"],
-      ["先买几筒", tubes ? tubes.first + " 筒（月均约 " + range(tubes.monthly, v => String(Number(v.toFixed(1)))) + " 筒）" : "暂无"]
+      ["第一次试打", advice.firstText],
+      ["预计月用量", advice.monthlyText]
     ];
     const scene = uses[$("use").value] + " · " + cares[$("care").value] + "优先";
     const place = ($("city").value || "自填海拔") + " · 馆温 " + $("temp").value + "°C";
@@ -535,16 +592,17 @@
       '<div class="dc-grid">' +
       '<div><p class="dc-label">建议球速</p><p class="dc-speed">' + escape(speed.label) + '</p>' +
       '<p class="dc-sub">' + escape(place) + (speed.note ? " · " + escape(speed.note) : "") + '</p></div>' +
-      '<div><p class="dc-label">' + (isQuote(current) ? "你的实付价（每筒）" : "单筒参考价") + '</p>' +
+      '<div><p class="dc-label">' + (isQuote(current) ? "你的实付价（每筒）" : offer ? "单筒参考价" : "价格状态") + '</p>' +
       '<p class="dc-price">' + escape(priceBig) + '</p><p class="dc-sub">' +
-      escape((offer ? offer.pack : (rec?.pack ?? 12)) + " 只装") + " " + priceBadge(current) + '</p></div>' +
+      escape((offer ? offer.pack : (rec?.pack ?? 12)) + " 只装") + " " + priceBadge(current) +
+      (!offer && historical ? "<br>" + escape(historicalLine(current)) : "") + '</p></div>' +
       '<div><p class="dc-label">预计人均每小时球费</p><p class="dc-num">' +
       (costs ? escape(range(costs.hourly, moneyHour)) : "暂无") + '</p>' +
       '<p class="dc-sub">' + (costs ? "整场约 " + escape(range(costs.session, moneyRound)) +
-        (observed ? "（按实测耗球）" : "（经验估算）") : "填了价格就能算") + '</p></div>' +
-      '<div><p class="dc-label">首次购买建议</p><p class="dc-num">' +
-      (tubes ? tubes.first + " 筒" : "1 筒") + '</p><p class="dc-sub">试打后再补货' +
-      (tubes ? " · 月均约 " + escape(range(tubes.monthly, v => String(Number(v.toFixed(1))))) + " 筒" : "") + '</p></div></div>' +
+        (observed ? "（按实测耗球）" : "（经验估算）") : "价格待核实，不拿历史价算球费") + '</p></div>' +
+      '<div><p class="dc-label">第一次试打</p><p class="dc-num">' +
+      escape(tried ? "按月补货" : singleVerified ? "1 筒" : "先确认单筒") + '</p><p class="dc-sub">' +
+      escape(advice.firstText) + '<br>预计月用量：' + escape(advice.monthlyText) + '</p></div></div>' +
       warnings.map(w => '<p class="notice">' + escape(w) + '</p>').join("") +
       (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rankReason) +
         '</p><p>' + escape(rec.why) +
@@ -554,7 +612,8 @@
       metrics(fields) +
       (quote ? '<p class="meta">自录实付：' + escape((quote.source || "未填渠道") + " · " + quote.date) +
         (quote.url ? ' · <a href="' + escape(quote.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : "") + '</p>' : "") +
-      (rec ? '<p class="meta">参考价依据：' + escape(rec.ptype + " · " + rec.chan + " · " + rec.checked +
+      (rec ? '<p class="meta">' + (historical && !quote ? "历史参考价依据（已过期，不参与决策）：" : "参考价依据：") +
+        escape(rec.ptype + " · " + rec.chan + " · " + rec.checked +
         "核查 · 可信度" + rec.conf + "。" + rec.basis + "。来源：" + rec.source) + '</p>'
         : '<p class="meta">该型号暂无价格记录。</p>') +
       (Decision.heroFor(current) ? '<p class="meta">为什么算主力款：' +
@@ -562,8 +621,13 @@
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
       '</details>' +
       '<details class="dc-buy"><summary class="dc-buy-btn">查看购买渠道</summary><div class="dc-buy-body">' +
-      (rec ? '<p>参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
-        escape(rec.checked) + ' 核查（可信度' + escape(rec.conf) + '）。' + escape(rec.basis) + '。</p>'
+      (quote ? '<p>你已录入自录实付：' + escape(priceLine(current)) + '（' +
+          escape((quote.source || "未填渠道") + "，" + quote.date) +
+          '）。这是你自己的价格，不是当前公开报价；再买前复核现价。</p>'
+        : rec && !historical ? '<p>参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
+          escape(rec.checked) + ' 核查（可信度' + escape(rec.conf) + '）。' + escape(rec.basis) + '。</p>'
+        : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
+          escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
         : '<p>这款暂时没有核实过的价格记录。</p>') +
       '<p>还没接电商直达链接。去拼多多 / 淘宝 / 京东搜下面这串，认准型号和球速规格再下单，别买合并链接里的低配款：</p>' +
       '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
@@ -572,9 +636,9 @@
       '</div></details>' +
       '<div class="sharecard" aria-label="分享结果卡预览"><p class="eyebrow">分享方案预览</p>' +
       '<div class="row"><div><p class="model">' + escape(name(ball)) + " · " + escape(speed.label) + '</p>' +
-      '<p class="sub">' + escape(place) + " · " + (isQuote(current) ? "实付 " : "参考价 ") +
-      escape(priceBig) + "/筒" + (costs ? "<br>人均每小时约 " +
-        escape(range(costs.hourly, moneyHour)) : "") + '</p></div>' +
+      '<p class="sub">' + escape(place) + " · " +
+      (offer ? (isQuote(current) ? "自录实付 " : "参考价 ") + escape(priceBig) + "/筒" : "价格待核实") +
+      (costs ? "<br>人均每小时约 " + escape(range(costs.hourly, moneyHour)) : "") + '</p></div>' +
       '<div class="bignum num">' + escape(speed.label.replace(/\s*\/\s*/g, "/").replace(/\s*速$/, "") || "—") +
       "<small> 速</small></div></div></div>" +
       '<div class="dc-secondary"><a class="button" href="#picks">更换推荐</a>' +
@@ -583,7 +647,7 @@
       '<p class="status" id="share-status" role="status"></p>' +
       '<div class="actions utility"><button type="button" data-speed="' + ball.id + '">复查球速与试球</button>' +
       '<a class="button" href="#compare">看对比</a></div></article>';
-    $("purchase-result").dataset.shareText = shareText(current, speed, offer, costs, observed);
+    $("purchase-result").dataset.shareText = shareText(current, speed, offer, costs, observed, advice);
     $("cost-msg").textContent = !context
       ? "有填错的：时长 0.5–6 小时、人数 1–12 整数、一周 0–7 场。改对后球费自动重算。"
       : usedInvalid ? "「一场打坏几只球」填 0–1000，或清空按经验估。" : "";

@@ -100,6 +100,9 @@ main section { padding: 26px 0 max(34px, env(safe-area-inset-bottom)); animation
 .home-cta-text small { display: block; margin-top: 6px; font-size: .92rem; line-height: 1.55; color: rgba(246,240,226,.82) }
 .home-cta-arrow { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
   border: 1.5px solid rgba(246,240,226,.65); font-size: 1.7rem; line-height: 1; color: var(--paper) }
+.home-speed-link { text-align: center; margin: 14px 0 0 }
+.home-speed-link a { color: var(--ink); font-weight: 700; text-decoration: underline;
+  text-underline-offset: 4px; padding: 10px 8px; display: inline-block }
 .home-secondary { display: flex; gap: 10px; align-items: center; justify-content: center;
   margin: 10px 0 2px; font-size: .88rem; color: var(--muted) }
 .home-secondary a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px }

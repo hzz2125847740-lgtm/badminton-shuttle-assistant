@@ -42,8 +42,14 @@ const Decision = (() => {
     return data.balls.map(ball => ({ ball, rec: records.get(ball.brand.split(" ")[0] + "|" + ball.model) }));
   }
 
-  /* 参考价统一口径：rec.single（单筒常见价），33 款有记录者全部纳入；
-     类型/渠道/依据/可信度随卡展示，核查超 45 天标过期。预算为每筒口径。 */
+  /* 价格三态（数据层统一区分，不只在卡片上加警告）：
+     - 当前可用参考价：rec.single（单筒常见价），核查日后第 45 天仍可用；
+     - 历史参考价：第 46 天起只作历史参考，不参与预算分组、排序、
+       性价比、球费基准与任何派生金额；
+     - 用户实付：只用来复算该用户自己的球费，标来源与日期，
+       不写成所有人都买得到的当前报价。
+     没有可用价的型号显示「价格待核实」，不判定预算内/超预算，
+     也不因缺价从球库删除；耐打、打感等不依赖价格的推荐照常。 */
   const REFERENCE_TTL_DAYS = 45;
   function heroes() { return typeof HEROES !== "undefined" && Array.isArray(HEROES) ? HEROES : []; }
   function heroFor(product) {
@@ -54,11 +60,24 @@ const Decision = (() => {
     const rec = product?.rec;
     if (!rec || !(rec.single > 0)) return null;
     const age = daysBetween(rec.checked, today);
-    return { total: rec.single, tubes: 1, pack: rec.pack, date: rec.checked,
+    const expired = age === null || age > REFERENCE_TTL_DAYS;
+    return { kind: expired ? "historical" : "reference", usable: !expired,
+      total: rec.single, tubes: 1, pack: rec.pack, date: rec.checked,
       source: rec.chan, basis: rec.basis, ptype: rec.ptype, conf: rec.conf,
-      lo: rec.lo, hi: rec.hi, expired: age !== null && age > REFERENCE_TTL_DAYS, age };
+      lo: rec.lo, hi: rec.hi, expired, age };
   }
   const perTube = offer => offer ? offer.total / offer.tubes : null;
+  /* 统一价格状态：offer 只含可参与决策的价格（用户实付或未过期参考价）；
+     historical 单独返回供标注展示，调用方不得拿它算钱。 */
+  function priceState(product, quoteOffer = null, today = todayBeijing()) {
+    const ref = reference(product, today);
+    const paid = quoteOffer ? { ...quoteOffer, kind: "paid", usable: true } : null;
+    if (paid) return { kind: "paid", offer: paid, reference: ref,
+      historical: ref?.expired ? ref : null };
+    if (ref && !ref.expired) return { kind: "reference", offer: ref, reference: ref, historical: null };
+    return { kind: ref ? "historical" : "none", offer: null, reference: ref,
+      historical: ref?.expired ? ref : null };
+  }
 
   const publishedRanges = {
     "Mavis 350": { system: "nylon", ranges: [[0, 22, 33], [1, 12, 23], [2, 0, 13]] },
@@ -198,7 +217,8 @@ const Decision = (() => {
         " · 打感 " + rec.fly + "/5 档" +
         (opts.budget == null ? "；预算不限，不按便宜排序。" : "；预算内再参考性价比。");
     if (care === "easy")
-      return (value === null ? "性价比优先" : "性价比指数 " + value + "（主力款中位数=100）") +
+      return (value === null ? "价格待核实，先按耐打、打感和场景排，不拿旧价算性价比" :
+        "性价比指数 " + value + "（主力款中位数=100）") +
         (Number.isFinite(opts.hourMid) ? " · 人均每小时球费约 ¥" + opts.hourMid.toFixed(2) : "") +
         " · 耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档" + hero + "。";
     return "均衡综合：场景适配、耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档与" +
@@ -216,7 +236,8 @@ const Decision = (() => {
       const { ball, rec } = product;
       if (!rec || rec.uses[useIndex] < 3 || (key === "flight" && rec.fly < 3)) continue;
       const quoteOffer = quotes[ball.id] || null;
-      const offer = quoteOffer || reference(product, today);
+      const state = priceState(product, quoteOffer, today);
+      const offer = state.offer;
       const est = estimate(ball, rec, play, core);
       const costs = offer && est ? cost(offer, est.used, play) : null;
       const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
@@ -234,7 +255,8 @@ const Decision = (() => {
         score: Object.values(parts).reduce((a, b) => a + b, 0),
         primary: w.primary ? rec[w.primary] : null,
         reason: reasonFor(product, { care: key, budget, hourMid, anchor }),
-        offer, isQuote: !!quoteOffer, perTube: tube, hourMid, hero });
+        offer, priceState: state, historical: state.historical,
+        isQuote: !!quoteOffer, perTube: tube, hourMid, hero });
     }
     for (const list of Object.values(groups)) {
       list.sort((a, b) => (b.primary ?? 0) - (a.primary ?? 0) || b.score - a.score ||
@@ -279,7 +301,8 @@ const Decision = (() => {
     for (const product of products || []) {
       if (!heroFor(product)) continue;
       const est = estimate(product.ball, product.rec, play, core);
-      const costs = est ? cost(reference(product, today), est.used, play) : null;
+      const ref = reference(product, today);
+      const costs = est && ref && !ref.expired ? cost(ref, est.used, play) : null;
       if (costs) vals.push((costs.hourly[0] + costs.hourly[1]) / 2);
     }
     if (!vals.length) return null;
@@ -312,7 +335,7 @@ const Decision = (() => {
         basis: "飞行+击球感口碑分档 " + rec.fly + "/5，无逐款实测来源" },
       { label: "性价比", score: value, display: value === null ? "—" : String(value),
         bar: value === null ? 0 : Math.round(value / 150 * 100), conf: value === null ? "—" : "中",
-        basis: value === null ? "暂无球费估算" :
+        basis: value === null ? "价格待核实或暂无球费估算，不拿历史价算性价比" :
           "相对指数：主力款球费中位数为 100，本款人均每小时约 ¥" + hourMid.toFixed(2) +
           "；含耗球估算（已按耐打修正），与耐打不独立" }
     ];
@@ -348,12 +371,14 @@ const Decision = (() => {
      滑杆量程 60–215，215 为「不限」端；节点附近 ±3 元吸附。 */
   const BUDGET_NODES = [80, 100, 120, 150, 180, 200];
   const BUDGET_UNLIMITED = 215, BUDGET_SNAP = 3;
-  /* 滑杆下限 = 球库最低单筒参考价，数据驱动，随价格数据更新自动变化。 */
-  function lowestTubePrice(products) {
+  /* 滑杆下限 = 球库最低的当前可用单筒参考价，数据驱动。
+     参考价全部过期时返回 null：历史最低价不能再当预算下限宣传。 */
+  function lowestTubePrice(products, today = todayBeijing()) {
     let best = null;
     for (const product of products || []) {
-      const price = product?.rec?.single;
-      if (price > 0 && (!best || price < best.price)) best = { price, product };
+      const ref = reference(product, today);
+      if (ref && !ref.expired && (!best || ref.total < best.price))
+        best = { price: ref.total, product };
     }
     return best;
   }
@@ -372,7 +397,7 @@ const Decision = (() => {
     return Math.min(BUDGET_UNLIMITED, Math.max(min, n));
   }
 
-  return { number, quote, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
+  return { number, quote, priceState, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
     RANK_WEIGHTS, HERO_BONUS, budgetValueWeight, positionScore, logValue, reasonFor,
     readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics, heroAnchor, valueScore };
 })();
