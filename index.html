@@ -302,6 +302,10 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .dc-evidence { border-top: 1px dashed #cfc0a2; margin-top: 12px }
 .dc-evidence summary { color: var(--muted); font-weight: 650 }
 .dc-buy { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; background: var(--paper2) }
+.dc-ad-label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px;
+  padding-top: 12px; border-top: 1px dashed #cfc0a2; font-size: .95rem; font-weight: 700; line-height: 1.5 }
+.dc-ad-badge { flex: none; border: 1.5px solid var(--red); color: var(--red);
+  border-radius: 6px; padding: 1px 7px; font-size: .85rem; font-weight: 900; letter-spacing: .12em }
 .dc-buy-main-wrap { margin: 0 }
 .dc-buy-main { display: flex; justify-content: center; align-items: center; min-height: 56px;
   background: var(--navy); color: var(--paper); border-radius: 999px; font-size: 1.05rem;
@@ -3647,13 +3651,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   function buyLinkHtml(product, searchTerm, speedLabel) {
     const link = buyLinkFor(product);
     const direct = link && (link.promoUrl || link.directUrl);
-    if (direct) return '<p class="dc-buy-main-wrap"><a class="dc-buy-main" href="' + escape(direct) +
+    if (direct) return (link.promoUrl
+      ? '<p class="dc-ad-label"><span class="dc-ad-badge">广告</span> 推广链接，成交后本站可能获佣，佣金不影响推荐排序</p>'
+      : "") +
+      '<p class="dc-buy-main-wrap"><a class="dc-buy-main" href="' + escape(direct) +
       '" target="_blank" rel="noopener noreferrer">' +
       (link.specVerified ? "查看同款" : "去拼多多核对规格") + ' ›</a>' +
       (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
         (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
       '<p class="meta">' + (link.promoUrl
-        ? "推广链接，成交后本站可能获佣，佣金不影响推荐排序。" +
+        ? "" +
           (product.rec.model.includes("NCS PRO")
             ? link.priceNote + "（2026-12-14 核查）"
             : "链接抢购价 ¥" + link.promoPrice + "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）") +

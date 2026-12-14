@@ -592,13 +592,16 @@
   function buyLinkHtml(product, searchTerm, speedLabel) {
     const link = buyLinkFor(product);
     const direct = link && (link.promoUrl || link.directUrl);
-    if (direct) return '<p class="dc-buy-main-wrap"><a class="dc-buy-main" href="' + escape(direct) +
+    if (direct) return (link.promoUrl
+      ? '<p class="dc-ad-label"><span class="dc-ad-badge">广告</span> 推广链接，成交后本站可能获佣，佣金不影响推荐排序</p>'
+      : "") +
+      '<p class="dc-buy-main-wrap"><a class="dc-buy-main" href="' + escape(direct) +
       '" target="_blank" rel="noopener noreferrer">' +
       (link.specVerified ? "查看同款" : "去拼多多核对规格") + ' ›</a>' +
       (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
         (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
       '<p class="meta">' + (link.promoUrl
-        ? "推广链接，成交后本站可能获佣，佣金不影响推荐排序。" +
+        ? "" +
           (product.rec.model.includes("NCS PRO")
             ? link.priceNote + "（2026-12-14 核查）"
             : "链接抢购价 ¥" + link.promoPrice + "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）") +

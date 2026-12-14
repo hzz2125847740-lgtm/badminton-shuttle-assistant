@@ -653,3 +653,18 @@ test("V4.0.9 规格未核对不算差价", () => {
   // NCS PRO 保持不显示普通版价
   assert.match(fn, /PRO 价格待核实，进店选新碳音 PRO 后看价/);
 });
+
+test("V4.0.10 推广前合规：广告披露显著且与工具内容分隔", () => {
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const fn = ui.slice(ui.indexOf("function buyLinkHtml"), ui.indexOf("function renderPurchase"));
+  // 五款返佣按钮旁显著披露：广告徽标 + 完整文案，且在购买按钮之前出现
+  assert.match(fn, /dc-ad-badge">广告<\/span> 推广链接，成交后本站可能获佣，佣金不影响推荐排序/);
+  assert.ok(fn.indexOf("dc-ad-label") > -1 && fn.indexOf("dc-ad-label") < fn.indexOf("dc-buy-main"));
+  // 披露只在推广链接分支出现，非推广在售链接不冒充广告
+  assert.match(fn, /link\.promoUrl\s*\?\s*'<p class="dc-ad-label">/);
+  // 视觉分隔：虚线分隔 + 印章红徽标，不藏小字（字号与加粗下限）
+  assert.match(css, /\.dc-ad-label \{[^}]*border-top: 1px dashed/);
+  assert.match(css, /\.dc-ad-label \{[^}]*font-size: \.95rem; font-weight: 700/);
+  assert.match(css, /\.dc-ad-badge \{[^}]*border: 1\.5px solid var\(--red\)/);
+});
