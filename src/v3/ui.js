@@ -9,10 +9,21 @@
   const name = ball => ball.brand.split(" ")[0] + " " + ball.model;
   const options = products.map(({ ball }) => '<option value="' + ball.id + '">' + escape(name(ball)) + '</option>').join("");
   const money = value => "¥" + value.toFixed(2);
+  /* 估算金额别给假精度：整场/区间取整到元，人均每小时保留一位小数。 */
+  const moneyRound = value => "¥" + Math.round(value);
+  const moneyHour = value => "¥" + Number(value.toFixed(1));
   const displayPrice = value => Number.isInteger(value) ? "¥" + value : money(value);
   const range = (values, format) => values[0] === values[1] ? format(values[0]) : values.map(format).join("–");
   const count = value => String(Number(value.toFixed(2)));
   const settingsKey = "shuttle-assistant-v3";
+  let toastTimer = 0;
+  function showToast(text) {
+    const toast = $("toast");
+    toast.textContent = text;
+    toast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.hidden = true; }, 2200);
+  }
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(settingsKey)) || {}; } catch {}
   const quotes = Object.create(null);
@@ -25,6 +36,11 @@
   let selected = byId.has(String(saved.selected)) ? String(saved.selected) : "";
   const legacyHash = Decision.readLegacy(location.hash);
   let legacy = legacyHash;
+  /* 打开别人分享的链接只看不存，避免覆盖自己本机的偏好；用户动手改了才开始保存。 */
+  let suppressPersist = !!legacyHash;
+  for (const type of ["click", "input", "change"]) {
+    document.addEventListener(type, () => { suppressPersist = false; }, true);
+  }
   if (!legacy && !saved.fields && !saved.selected) {
     try {
       const previous = JSON.parse(localStorage.getItem("shuttle-assistant-v2"));
@@ -129,10 +145,12 @@
     if (legacy.v === 32 && legacy.fields) {
       for (const id of fieldIds) restore(id, legacy.fields[id]);
       if (byId.has(String(legacy.selected))) { selected = String(legacy.selected); $("speed-model").value = selected; }
-      $("legacy").innerHTML = "已打开分享的购买建议。";
+      const sharedQuote = Decision.quote(legacy.quote);
+      if (sharedQuote && selected) quotes[selected] = sharedQuote;
+      $("legacy-text").textContent = "已打开分享的购买建议。改动后会保存在这台设备上。";
+      $("legacy-link").hidden = true;
     } else if (legacy.budget !== undefined && Number(legacy.budget) !== 999) {
-      $("legacy").innerHTML = "已读取旧版设置。预算口径为<b>每筒预算</b>，与旧版一致；实付报价按每筒折算比较。 " +
-        '<a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a>';
+      $("legacy-text").innerHTML = "已读取旧版设置。预算口径为<b>每筒预算</b>，与旧版一致；实付报价按每筒折算比较。";
       if (legacyHash) $("legacy-link").href += location.hash;
     }
   }
@@ -146,21 +164,30 @@
   const play = () => Decision.scenario($("use").value, $("hours").value, $("people").value,
     $("sessions").value, $("format").value === "singles");
   const prefsBudget = () => Decision.number($("budget").value, 0, 100000);
+  /* 预算填错不能悄悄当不限：空=不限，填了但超出范围=填错，界面明说并保留输入。 */
+  const budgetInvalid = () => $("budget").value.trim() !== "" && prefsBudget() === null;
   const lowest = Decision.lowestTubePrice(products);
   const budgetMin = lowest ? lowest.price : 60;
   $("budget-slider").min = budgetMin;
   $("budget-min-label").textContent = lowest
     ? "滑杆最左是球库最低价：¥" + lowest.price + "（" + name(lowest.product.ball) + "，单筒参考价）。"
     : "";
-  $("budget-ticks").innerHTML = Decision.BUDGET_NODES.map(node =>
-    '<span style="left:' + ((node - budgetMin) / (Decision.BUDGET_UNLIMITED - budgetMin) * 100).toFixed(1) +
-    '%">' + node + "</span>").join("") + '<span class="tick-end">不限</span>';
+  $("budget-ticks").innerHTML = [budgetMin, ...Decision.BUDGET_NODES.filter(node => node - budgetMin >= 12)]
+    .map(node => '<span style="left:' +
+      ((node - budgetMin) / (Decision.BUDGET_UNLIMITED - budgetMin) * 100).toFixed(1) +
+      '%">' + node + "</span>").join("") + '<span class="tick-end">不限</span>';
   const heroPrices = products.filter(product => Decision.heroFor(product))
     .map(product => Decision.reference(product)?.total).filter(price => price > 0);
   function syncBudgetUI() {
     const budget = prefsBudget();
     const slider = $("budget-slider");
     slider.value = Decision.sliderFromBudget(budget, budgetMin);
+    if (budgetInvalid()) {
+      $("budget-display").textContent = "预算填错了";
+      slider.setAttribute("aria-valuetext", "预算填错了");
+      $("budget-hint").textContent = "每筒预算填 0–100000 之间的数字，或留空表示不限。你填的数字还留着，改对就行；现在先按不限给你看推荐。";
+      return;
+    }
     const label = budget === null ? "不限预算" : "每筒 ¥" + budget + " 以内";
     $("budget-display").textContent = label;
     slider.setAttribute("aria-valuetext", label);
@@ -168,13 +195,16 @@
       : heroPrices.filter(price => price <= budget).length;
     $("budget-hint").textContent = budget === null
       ? "主力 15 款都在考虑范围内，滑杆往左可以设上限。"
-      : "主力 15 款里有 " + within + " 款在这个预算内（按参考价）。";
+      : budget < budgetMin
+        ? "低于球库最低价 ¥" + budgetMin + "，这个预算内暂时没有款。把预算放宽到 ¥" + budgetMin + " 以上再看。"
+        : "主力 15 款里有 " + within + " 款在这个预算内（按参考价）。";
   }
   const lastValid = { ...(saved.fields || {}) };
   function persist() {
+    if (suppressPersist) return true;
     try {
       for (const id of fieldIds) if ($(id).validity.valid) lastValid[id] = $(id).value;
-      localStorage.setItem(settingsKey, JSON.stringify({ fields: { ...lastValid }, comparisons, selected, speedModel: $("speed-model").value, quotes, recentCities }));
+      localStorage.setItem(settingsKey, JSON.stringify({ fields: { ...lastValid }, comparisons, selected, speedModel: $("speed-model").value, quotes, recentCities, trial: { tested: $("tested").value, landing: $("landing").value } }));
       return true;
     } catch { return false; }
   }
@@ -204,7 +234,14 @@
     return Decision.speed(system, $("temp").value, $("alt").value, ball?.model, Core,
       { mode: $("mode").value, pref: Number($("pref").value), hum: $("hum").value });
   }
-  const speedLabels = (system, result) => result?.options.map(n => systems[system].label(n)).join(" / ");
+  const speedLabels = (system, result) => {
+    const labels = result?.options.map(n => systems[system].label(n)) || [];
+    if (labels.length === 2 && (system === "metric" || system === "yonex" || system === "old")) {
+      const unit = systems[system].unit;
+      return result.options.join("/") + (unit ? " " + unit : "");
+    }
+    return labels.join(" / ");
+  };
   function clearTrial() {
     $("landing").value = "";
     const system = $("system").value;
@@ -223,11 +260,15 @@
     const heroes = products.filter(product => Decision.heroFor(product)).slice(0, 4);
     $("home-heroes").innerHTML = heroes.map(product => {
       const price = Decision.reference(product);
-      return '<a class="listitem" href="#preferences"><span><b>' + escape(name(product.ball)) +
+      return '<button type="button" class="listitem" data-open="' + product.ball.id + '"><span><b>' +
+        escape(name(product.ball)) +
         '</b> <span class="badge hero">主力款</span><small>' + escape(product.ball.mat + " · " +
-        product.ball.use + "定位 · 单筒参考价") + '</small></span><span class="price num">' +
-        (price ? escape(displayPrice(price.total)) : "待核实") + '</span></a>';
+        product.ball.use + "定位 · 单筒参考价" + (price ? "（" + price.date + "核查）" : "")) +
+        '</small></span><span class="price num">' +
+        (price ? escape(displayPrice(price.total)) : "待核实") + ' <span aria-hidden="true">›</span></span></button>';
     }).join("");
+    $("home-compare-link").textContent = comparisons.length
+      ? "我的对比（" + comparisons.length + "）" : "我的对比";
   }
   function renderSpeed() {
     const system = $("system").value;
@@ -243,7 +284,10 @@
       button.setAttribute("aria-pressed", String(button.dataset.temp === $("temp").value));
     }
     const label = trial ? (trial.atLimit ? "" : systems[system].label(trial.n)) : speedLabels(system, result);
-    const warning = trial?.atLimit ? "试球结果超出档位范围，请核对实际可购规格。" : result.warning;
+    const humInvalid = $("hum").value.trim() !== "" && Decision.number($("hum").value, 5, 100) === null;
+    const warning = [trial?.atLimit ? "试球结果超出档位范围，请核对实际可购规格。" : result.warning,
+      humInvalid ? "湿度填错了：填 5–100 之间的数字，或清空不填。先按不填湿度算。" : ""]
+      .filter(Boolean).join(" ");
     root.innerHTML = '<p class="meta">' + (trial ? "现场试球结果" : result.grade) + '</p>' +
       '<p class="result-value">' + escape(label || "先确认当地规格") + '</p>' +
       '<p class="meta">' + escape((ball ? name(ball) + ' · ' : '') + $("temp").value + '°C · 海拔 ' + $("alt").value + ' 米') + '</p>' +
@@ -272,7 +316,7 @@
       '<p class="meta">耐打/打感为口碑分档、非实验室实测；性价比为相对指数（主力款球费中位数=100）。</p></details>';
   }
   function renderPicks() {
-    const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
+    const context = play() || Decision.scenario($("use").value, 2, 4, 2, false);
     const budget = prefsBudget();
     const limit = $("budget").validity.valid ? budget : null;
     const pool = Decision.rank(products, context, $("care").value, limit, quotes);
@@ -285,36 +329,55 @@
         '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' + scoreBars(item, item.hourMid) +
         '<p class="meta">为什么排这里：' + escape(item.reason) + '</p>' +
         '<p class="meta">' + escape(rec.why) + '</p><p class="meta">不足：' + escape(rec.caveat) + '</p>' +
-        (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + money(item.hourMid) + '（估算）</p>' : "") +
+        (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + moneyHour(item.hourMid) + '（估算）</p>' : "") +
         '<details><summary>依据与分项</summary>' +
         (item.offer && !item.isQuote ? '<p class="meta">' + escape(item.offer.ptype + " · " + item.offer.source +
           " · " + item.offer.date + "核查 · 可信度" + item.offer.conf + "。" + item.offer.basis) + '</p>' : "") +
-        (item.hero ? '<p class="meta">主力款销量信号：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
+        (item.hero ? '<p class="meta">为什么算主力款：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
-        '<p class="meta">同档内分项：场景适配 ' + parts.scene.toFixed(1) + ' · 耐打 ' + parts.dur.toFixed(1) +
-        ' · 打感 ' + parts.fly.toFixed(1) + ' · 性价比 ' + parts.value.toFixed(1) +
-        ' · 定位与主力信号 ' + parts.position.toFixed(1) +
-        '。打感/耐打优先时先比档位，价格只在完全同分时作最后参考（主观分档）。</p></details>' +
+        '<p class="meta">排序参考分（只用来同档排序，不是评分）：场景适配 ' + count(parts.scene) +
+        ' · 耐打 ' + count(parts.dur) + ' · 打感 ' + count(parts.fly) +
+        ' · 性价比 ' + count(parts.value) + ' · 定位与主力款加分 ' + count(parts.position) +
+        '。打感/耐打优先时先比档位，价格只在完全同分时作最后参考。</p></details>' +
         '<div class="actions"><button type="button" class="primary" data-open="' + ball.id + '">选这款</button>' +
         compareButton(ball.id) + '</div></article>';
     };
     const top = pool.in.slice(0, 3);
     const rest = pool.in.slice(3);
+    const note = $("picks-note");
+    const notes = [];
+    if (budgetInvalid()) notes.push("预算填错了，先按不限给你排。回去把每筒预算改成 0–100000 的数字，或留空表示不限。");
+    if (!play()) notes.push("球局设置（时长/人数/一周几场）有填错的，先按 2 小时、4 人、一周 2 场估算。在购买建议页「按我的球局算球费」里改对。");
+    if ($("care").value === "balanced") notes.push("名次按场景适配、耐打、打感、定位和主力款一起排；卡上的「均衡」分只作参考，所以均衡分高的不一定排在前面。");
+    note.textContent = notes.join(" ");
+    note.hidden = !notes.length;
     $("picks-result").innerHTML =
       (top.length ? top.map((item, i) => card(item, roles[i])).join("")
         : '<div class="panel empty"><p class="serif">这个预算内暂时没有匹配款</p><p class="muted">把预算滑杆往右放宽一点，或从下面超预算候选里看。</p><a href="#preferences">回去调预算 ›</a></div>') +
-      (rest.length ? '<details class="panel"><summary>更多预算内候选（' + rest.length + '）</summary>' +
-        rest.map(item => card(item, "")).join("") + '</details>' : "") +
+      (rest.length ? '<details class="panel"><summary>' +
+        (limit === null ? "更多候选" : "更多预算内候选") + '（' + rest.length + '）</summary>' +
+        rest.slice(0, 12).map(item => card(item, "")).join("") +
+        (rest.length > 12 ? '<p class="meta">还有 ' + (rest.length - 12) +
+          ' 款排名更靠后，想找特定型号用上面「搜索球库」。</p>' : "") + '</details>' : "") +
       (pool.over.length ? '<details class="panel"><summary>超每筒预算（' + pool.over.length + '）</summary>' +
-        pool.over.slice(0, 6).map(item => card(item, "")).join("") + '</details>' : "") +
+        pool.over.slice(0, 6).map(item => card(item, "")).join("") +
+        (pool.over.length > 6 ? '<p class="meta">还有 ' + (pool.over.length - 6) + ' 款超预算，未全部列出。</p>' : "") +
+        '</details>' : "") +
       (pool.unknown.length ? '<details class="panel"><summary>价格待核实（' + pool.unknown.length + '）</summary>' +
-        pool.unknown.slice(0, 6).map(item => card(item, "")).join("") + '</details>' : "");
+        pool.unknown.slice(0, 6).map(item => card(item, "")).join("") +
+        (pool.unknown.length > 6 ? '<p class="meta">还有 ' + (pool.unknown.length - 6) + ' 款价格待核实，未全部列出。</p>' : "") +
+        '</details>' : "");
     const q = $("search").value.trim();
-    const list = q ? products.filter(p => new Set(Core.searchBalls(DATA, q).map(b => b.id)).has(p.ball.id)).slice(0, 20) : [];
-    $("library-count").textContent = q ? "（" + list.length + "）" : "";
-    $("library-list").innerHTML = !q ? '<p class="meta">输入型号搜索全库 97 款，例如 AS-05、大师6。</p>'
-      : list.map(({ ball }) => '<button type="button" data-open="' + ball.id + '">' + escape(name(ball)) + '</button>').join("")
-        || '<p class="meta">没有搜到该型号。</p>';
+    const found = q ? products.filter(p => new Set(Core.searchBalls(DATA, q).map(b => b.id)).has(p.ball.id)) : [];
+    const list = found.slice(0, 20);
+    $("library-count").textContent = q ? "（共 " + found.length + " 款）" : "";
+    $("library-list").innerHTML = !q ? '<p class="meta">输入型号搜索全库 97 款，例如 AS-05、大师6。点一款直接看购买建议。</p>'
+      : (list.map(product => '<button type="button" data-open="' + product.ball.id + '">' +
+          escape(name(product.ball)) + '<small>' + escape(product.ball.mat + " · " + product.ball.use +
+          (product.rec ? " · 参考价 " + displayPrice(product.rec.single) : " · 价格待核实")) +
+          '</small></button>').join("") +
+        (found.length > list.length ? '<p class="meta">只显示前 ' + list.length + ' 款，再多打几个字缩小范围。</p>' : ""))
+        || '<p class="meta">没有搜到该型号。试试只打品牌或数字，例如「大师」「05」。</p>';
   }
 
   function metrics(rows, extra = "") {
@@ -335,14 +398,38 @@
         ball.mat + " · " + ball.use, priceLine(product), offer ? offer.pack + " 只 / 筒" : "待核对",
         offer ? money(offer.total / offer.tubes) : "暂无", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无",
         used ? range(used, count) + " 只" + (est.graded ? "" : "（材质估算）") : "暂无",
-        costs ? range(costs.hourly, money) : "暂无",
+        costs ? range(costs.hourly, moneyHour) : "暂无",
         rec ? "耐打 " + rec.dur + "/5 · 打感 " + rec.fly + "/5" : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
       ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
-    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "日期 / 自录渠道"];
+    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "价格日期 / 来源"];
     /* 对比页不用宽表格：手机上纵向逐款卡片，一屏宽内完整可读、无横向滚动；
        桌面宽屏三列并排。 */
-    $("compare-result").innerHTML = columns.length ? '<div class="compare-grid">' +
+    let summary = "";
+    if (columns.length > 1) {
+      const withCost = comparisons.map(id => {
+        const product = byId.get(id);
+        const est = Decision.estimate(product.ball, product.rec, context);
+        const costs = Decision.cost(priceFor(product), est?.used, context);
+        return { product, hour: costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null };
+      }).filter(x => x.hour !== null);
+      const bits = [];
+      if (withCost.length > 1) {
+        const cheapest = withCost.reduce((a, b) => b.hour < a.hour ? b : a);
+        bits.push("人均每小时最省的是 " + name(cheapest.product.ball) + "（约 " + moneyHour(cheapest.hour) + "）");
+      }
+      const graded = comparisons.map(id => byId.get(id)).filter(x => x.rec);
+      if (graded.length > 1) {
+        const dur = graded.reduce((a, b) => b.rec.dur > a.rec.dur ? b : a);
+        const fly = graded.reduce((a, b) => b.rec.fly > a.rec.fly ? b : a);
+        bits.push("耐打最高 " + name(dur.ball) + "（" + dur.rec.dur + "/5档）");
+        bits.push("打感最高 " + name(fly.ball) + "（" + fly.rec.fly + "/5档）");
+      }
+      if (bits.length) summary = '<div class="panel compare-summary"><p><b>一眼结论：</b>' +
+        escape(bits.join("；")) + '。分档是口碑经验，跨材质别直接比。</p></div>';
+    }
+    if (!context && columns.length) summary += '<p class="notice">球局设置有填错的，球费暂时算不了。在购买建议页「按我的球局算球费」里把时长、人数、一周几场改对。</p>';
+    $("compare-result").innerHTML = columns.length ? summary + '<div class="compare-grid">' +
       columns.map(c => '<article class="card compare-card"><h3>' + escape(c.name) + '</h3>' +
         (c.scores || '<p class="meta">无分档</p>') +
         metrics(fields.map((field, i) => [field, c.values[i]])) +
@@ -367,13 +454,15 @@
     const value = Decision.number($("used").value, 0, 1000);
     const est = current && Decision.estimate(current.ball, current.rec, context);
     const used = observed ? (value === null ? null : [value, value]) : est?.used;
-    return { context, observed, used, est, costs: Decision.cost(offer, used, context) };
+    const usedInvalid = observed && value === null;
+    return { context, observed, used, est, usedInvalid,
+      costs: Decision.cost(offer, used, context) };
   }
   function shareText(current, speed, offer, costs, observed) {
     const lines = ["羽毛球购买建议：" + name(current.ball) + " · " + speed.label,
       "价格：" + priceLine(current) + (isQuote(current) ? "（自录实付）" : "（参考价 " + (offer?.date || "") + " 核查，下单复核）")];
-    if (costs) lines.push("整场球费约 " + range(costs.session, money) + "，人均每小时约 " +
-      range(costs.hourly, money) + (observed ? "（按实测耗球）" : "（估算）"));
+    if (costs) lines.push("整场球费约 " + range(costs.session, moneyRound) + "，人均每小时约 " +
+      range(costs.hourly, moneyHour) + (observed ? "（按实测耗球）" : "（估算）"));
     lines.push("先试一筒，确认球速再补货。");
     return lines.join("\n");
   }
@@ -390,14 +479,15 @@
     const current = pick();
     $("quote-panel").hidden = !current;
     $("cost-panel").hidden = !current;
+    $("product-field").hidden = !!current;
     if (!current) {
-      $("purchase-result").innerHTML = '<div class="empty"><p class="serif">先选一款球</p><p class="muted">选好型号后，这里会给出球速、参考价、球费和先买几筒。</p><a href="#preferences">去挑球 ›</a></div>';
+      $("purchase-result").innerHTML = '<div class="empty"><p class="serif">先选一款球</p><p class="muted">在上面选型号，或去挑球。选好后这里会给出球速、参考价、球费和先买几筒。</p><a href="#preferences">去挑球 ›</a></div>';
       return;
     }
     const { ball, rec } = current;
     const quote = quotes[selected];
     const offer = priceFor(current);
-    const { context, costs, observed, est } = costData(current);
+    const { context, costs, observed, est, usedInvalid } = costData(current);
     const budget = prefsBudget();
     const tube = Decision.perTube(offer);
     const budgetText = budget === null ? "未设每筒预算" : !offer ? "价格待核实" :
@@ -407,9 +497,14 @@
     const tubes = context ? Core.tubesAdvice(ball, rec, context.use, context.sessions,
       { hours: context.hours, players: context.people, singles: context.singles }) : null;
     const warnings = [];
+    if (!context) warnings.push("球局设置有填错的：时长填 0.5–6 小时、人数填 1–12 的整数、一周几场填 0–7。改对前球费和先买几筒先不算，你填的数字还留着。");
+    if (usedInvalid) warnings.push("「一场打坏几只球」填错了：填 0–1000 之间的数字（可以是小数），或清空按经验估。");
+    if (budgetInvalid()) warnings.push("每筒预算填错了，先按未设预算显示。回去把预算改成 0–100000 的数字，或留空表示不限。");
+    if ($("hum").value.trim() !== "" && Decision.number($("hum").value, 5, 100) === null)
+      warnings.push("湿度填错了：填 5–100 之间的数字，或清空不填。");
     if (quote && rec && quote.pack !== rec.pack)
       warnings.push("你填的每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
-    const variantNum = quote?.variant.match(/\d{2}/)?.[0];
+    const variantNum = quote?.variant.match(/(\d{2})\s*速/)?.[1];
     if (variantNum && speed.label.includes("速") && !speed.label.includes(variantNum))
       warnings.push("你填的规格是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
     if (quote && Decision.daysBetween(quote.date, Decision.todayBeijing()) >= 30)
@@ -421,9 +516,9 @@
       ["订单条件", quote ? (quote.variant || "未填规格") + " · " + quote.tubes + " 筒 · 整笔 " + money(quote.total) : "请核对型号和球速"],
       ["预算", budgetText],
       ["单球成本", offer ? money(offer.total / offer.tubes / offer.pack) : "暂无"],
-      ["整场球费" + (observed ? "（按实测耗球）" : "（经验估算）"), costs ? range(costs.session, money) : "暂无"],
-      ["人均每小时", costs ? range(costs.hourly, money) : "暂无"],
-      ["先买几筒", tubes ? tubes.first + " 筒（月均约 " + range(tubes.monthly, count) + " 筒）" : "暂无"]
+      ["整场球费" + (observed ? "（按实测耗球）" : "（经验估算）"), costs ? range(costs.session, moneyRound) : "暂无"],
+      ["人均每小时", costs ? range(costs.hourly, moneyHour) : "暂无"],
+      ["先买几筒", tubes ? tubes.first + " 筒（月均约 " + range(tubes.monthly, v => String(Number(v.toFixed(1)))) + " 筒）" : "暂无"]
     ];
     const scene = uses[$("use").value] + " · " + cares[$("care").value] + "优先";
     const place = ($("city").value || "自填海拔") + " · 馆温 " + $("temp").value + "°C";
@@ -444,12 +539,12 @@
       '<p class="dc-price">' + escape(priceBig) + '</p><p class="dc-sub">' +
       escape((offer ? offer.pack : (rec?.pack ?? 12)) + " 只装") + " " + priceBadge(current) + '</p></div>' +
       '<div><p class="dc-label">预计人均每小时球费</p><p class="dc-num">' +
-      (costs ? escape(range(costs.hourly, v => "¥" + Number(v.toFixed(1)))) : "暂无") + '</p>' +
-      '<p class="dc-sub">' + (costs ? "整场约 " + escape(range(costs.session, money)) +
+      (costs ? escape(range(costs.hourly, moneyHour)) : "暂无") + '</p>' +
+      '<p class="dc-sub">' + (costs ? "整场约 " + escape(range(costs.session, moneyRound)) +
         (observed ? "（按实测耗球）" : "（经验估算）") : "填了价格就能算") + '</p></div>' +
       '<div><p class="dc-label">首次购买建议</p><p class="dc-num">' +
       (tubes ? tubes.first + " 筒" : "1 筒") + '</p><p class="dc-sub">试打后再补货' +
-      (tubes ? " · 月均约 " + escape(range(tubes.monthly, count)) + " 筒" : "") + '</p></div></div>' +
+      (tubes ? " · 月均约 " + escape(range(tubes.monthly, v => String(Number(v.toFixed(1))))) + " 筒" : "") + '</p></div></div>' +
       warnings.map(w => '<p class="notice">' + escape(w) + '</p>').join("") +
       (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rankReason) +
         '</p><p>' + escape(rec.why) +
@@ -462,7 +557,7 @@
       (rec ? '<p class="meta">参考价依据：' + escape(rec.ptype + " · " + rec.chan + " · " + rec.checked +
         "核查 · 可信度" + rec.conf + "。" + rec.basis + "。来源：" + rec.source) + '</p>'
         : '<p class="meta">该型号暂无价格记录。</p>') +
-      (Decision.heroFor(current) ? '<p class="meta">主力款销量信号：' +
+      (Decision.heroFor(current) ? '<p class="meta">为什么算主力款：' +
         escape(Decision.heroFor(current).signal + "（" + Decision.heroFor(current).channel + "，" +
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
       '</details>' +
@@ -479,7 +574,7 @@
       '<div class="row"><div><p class="model">' + escape(name(ball)) + " · " + escape(speed.label) + '</p>' +
       '<p class="sub">' + escape(place) + " · " + (isQuote(current) ? "实付 " : "参考价 ") +
       escape(priceBig) + "/筒" + (costs ? "<br>人均每小时约 " +
-        escape(range(costs.hourly, v => "¥" + Number(v.toFixed(1)))) : "") + '</p></div>' +
+        escape(range(costs.hourly, moneyHour)) : "") + '</p></div>' +
       '<div class="bignum num">' + escape(speed.label.replace(/\s*\/\s*/g, "/").replace(/\s*速$/, "") || "—") +
       "<small> 速</small></div></div></div>" +
       '<div class="dc-secondary"><a class="button" href="#picks">更换推荐</a>' +
@@ -489,6 +584,9 @@
       '<div class="actions utility"><button type="button" data-speed="' + ball.id + '">复查球速与试球</button>' +
       '<a class="button" href="#compare">看对比</a></div></article>';
     $("purchase-result").dataset.shareText = shareText(current, speed, offer, costs, observed);
+    $("cost-msg").textContent = !context
+      ? "有填错的：时长 0.5–6 小时、人数 1–12 整数、一周 0–7 场。改对后球费自动重算。"
+      : usedInvalid ? "「一场打坏几只球」填 0–1000，或清空按经验估。" : "";
   }
 
   function loadQuoteForm() {
@@ -576,6 +674,8 @@
     if (!action) return;
     const data = action.dataset;
     if (action.getAttribute("href") === "#compare") compareBack = active;
+    if (action.closest("#menu") && action.getAttribute("href") === location.hash) $("menu").open = false;
+    if (action.id === "legacy-close") { $("legacy").hidden = true; return; }
     if (action.getAttribute("href") === "#speed") speedBack = "home";
     if (data.choice) {
       $(data.choice).value = data.value;
@@ -597,7 +697,7 @@
       setLocation("speed");
     } else if (data.copy !== undefined) {
       const status = $("share-status");
-      const done = () => { if (status) status.textContent = "已复制搜索词，去电商 App 粘贴搜索。"; };
+      const done = () => { if (status) status.textContent = "已复制搜索词，去电商 App 粘贴搜索。"; showToast("已复制搜索词"); };
       if (navigator.clipboard?.writeText) navigator.clipboard.writeText(data.copy).then(done, () => {
         if (status) status.textContent = data.copy;
       });
@@ -607,9 +707,11 @@
       const fields = Object.fromEntries(fieldIds.map(id => [id, $(id).value]));
       const text = data.share === "link"
         ? location.origin + location.pathname + "#purchase?s=" +
-          Decision.encodeState({ v: 32, selected, fields })
+          Decision.encodeState({ v: 32, selected, fields,
+            quote: quotes[selected] ? { ...quotes[selected], url: "" } : undefined,
+            trial: { tested: $("tested").value, landing: $("landing").value } })
         : $("purchase-result").dataset.shareText || "";
-      const done = () => { if (status) status.textContent = "已复制，可粘贴到微信群。"; };
+      const done = () => { if (status) status.textContent = "已复制，可粘贴到微信群。"; showToast("已复制，可粘贴到微信群"); };
       if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => {
         if (status) status.textContent = text;
       });
@@ -621,12 +723,16 @@
       else if (comparisons.length < 3) comparisons.push(id);
       else {
         $("compare-status").textContent = "最多比较三款，请先移出一款。";
+        showToast("对比已满三款，先移出一款");
         action.textContent = "已满三款";
         setTimeout(syncComparisonButtons, 1600);
         return;
       }
       $("compare-status").textContent = "已选 " + comparisons.length + " 款对比。";
+      showToast(index >= 0 ? "已移出对比，还剩 " + comparisons.length + " 款"
+        : "已加入对比，共 " + comparisons.length + " 款");
       renderCompare();
+      renderHome();
       syncComparisonButtons();
       if (!action.isConnected) $("compare-title").focus();
       persist();
@@ -640,8 +746,16 @@
     if ($("speed-form").reportValidity()) setLocation("purchase");
   });
 
-  function updateSpeed() {
-    clearTrial();
+  function updateSpeed(clear = false) {
+    if (clear) clearTrial();
+    else {
+      const system = $("system").value;
+      const scale = systems[system];
+      const previous = $("tested").value;
+      $("tested").innerHTML = scale.scale.map(n => '<option value="' + n + '">' + escape(scale.label(n)) + '</option>').join("");
+      $("tested").value = scale.scale.map(String).includes(previous) ? previous
+        : String(speedFor(system, byId.get($("speed-model").value)?.ball)?.options[0] ?? scale.min);
+    }
     renderHome();
     renderSpeed();
     renderPurchase();
@@ -652,11 +766,11 @@
   $("speed-model").addEventListener("change", () => {
     const item = byId.get($("speed-model").value);
     if (item) $("system").value = item.ball.sys;
-    updateSpeed();
+    updateSpeed(true);
   });
   $("system").addEventListener("change", () => {
     $("speed-model").value = "";
-    updateSpeed();
+    updateSpeed(true);
   });
   $("city-search").addEventListener("input", () => {
     if ($("city-search").value.trim() !== $("city").value) {
@@ -675,6 +789,7 @@
   for (const id of ["temp", "alt"]) $(id).addEventListener("input", () => {
     if (id === "alt" && $("city").value) {
       $("city").value = "";
+      $("city-search").value = "";
       renderCityQuick();
       $("city-note").textContent = "已按自填海拔计算。想换城市就在上面搜索。";
     }
@@ -684,6 +799,7 @@
   for (const id of ["tested", "landing"]) $(id).addEventListener("change", () => {
     renderSpeed();
     renderPurchase();
+    persist();
   });
   function refresh() {
     renderPicks();
@@ -730,6 +846,13 @@
 
   $("purchase-model").value = selected;
   clearTrial();
+  const savedTrial = legacy?.v === 32 ? legacy.trial : saved.trial;
+  if (savedTrial && typeof savedTrial === "object") {
+    if ([...$("tested").options].some(o => o.value === String(savedTrial.tested)))
+      $("tested").value = String(savedTrial.tested);
+    if (["", "short", "ok", "long"].includes(savedTrial.landing))
+      $("landing").value = savedTrial.landing;
+  }
   loadQuoteForm();
   renderHome();
   renderSpeed();

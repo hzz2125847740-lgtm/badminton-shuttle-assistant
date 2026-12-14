@@ -405,7 +405,7 @@ test("移动端大数字布局防护（V4.0.1）：双档球速不挤压信息�
   assert.ok(!css.includes("clamp(4rem, 20vw, 5.5rem)"), "旧超大字号不得回归");
   // 大数字一律 clamp 屏宽适配 + max-width，不溢出卡片
   for (const token of ["clamp(3.2rem, 16vw, 4.8rem)", "clamp(2.1rem, 10.5vw, 3.6rem)",
-    "clamp(1.85rem, 8.5vw, 2.6rem)", "clamp(2.7rem, 13vw, 4.2rem)",
+    "clamp(1.5rem, 7vw, 2.4rem)", "clamp(2.7rem, 13vw, 4.2rem)",
     "overflow-x: clip", "min-width: 0", "overflow-wrap: break-word"])
     assert.ok(css.includes(token), token);
   // 分享卡同样上下布局，且双档标签保留斜杠（不得变成 7677）
@@ -434,4 +434,47 @@ test("首页入口一眼找到（V4.0.2）：唯一主入口、去掉快速查�
   assert.ok(home.includes('class="home-secondary"') && home.includes('href="#compare"') && home.includes('href="#sources"'));
   assert.ok(tpl.includes('<a href="#speed">快速查球速'), "菜单保留查球速功能");
   assert.ok(tpl.includes('id="speed"'), "查球速页保留");
+});
+
+test("全面自查自改（V4.0.3）：假入口、异常输入、假精度、内部术语与状态一致性", () => {
+  const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const model = readFileSync(new URL("../src/v3/model.js", import.meta.url), "utf8");
+  // 首页热门款直达该型号，不再统一跳选球第 1 步；对比入口文案不承诺空对比
+  assert.ok(ui.includes('class="listitem" data-open="') && !ui.includes('<a class="listitem" href="#preferences">'));
+  assert.ok(tpl.includes('id="home-compare-link">我的对比') && !tpl.includes("对比这几款</a>"));
+  // 首页文案与四步一致，球费是估算不是真实
+  assert.ok(!tpl.includes("回答三个问题") && !tpl.includes("真实球费"));
+  // 异常输入明说并保留：预算填错不当不限，球局/耗球/湿度填错有提示
+  for (const token of ["budgetInvalid", "预算填错了", "低于球库最低价", "球局设置有填错的",
+    "一场打坏几只球」填错了", "湿度填错了", "cost-msg"]) assert.ok(ui.includes(token), token);
+  // 估算取整不假精度；双档球速紧凑显示不折行
+  assert.ok(ui.includes("moneyRound") && ui.includes("moneyHour"));
+  assert.ok(ui.includes('result.options.join("/")'));
+  assert.ok(css.includes(".dc-speed") && css.includes("white-space: nowrap"));
+  // 内部术语转译
+  for (const bad of ["自录渠道", "同档内分项", "主力款销量信号", "docs/METRICS.md",
+    "docs/HEROES.md", "V2 经验模型", "销量信号"]) {
+    assert.ok(!tpl.includes(bad) && !ui.includes(bad) && !model.includes(bad), bad);
+  }
+  // 不限预算时候选标题不写预算内；均衡分与名次关系明说
+  assert.ok(ui.includes('limit === null ? "更多候选" : "更多预算内候选"'));
+  assert.ok(ui.includes("均衡」分只作参考"));
+  // 对比反馈 toast + 一眼结论；搜索计数是总数
+  assert.ok(tpl.includes('id="toast"') && ui.includes("showToast") && ui.includes("一眼结论"));
+  assert.ok(ui.includes("共 \" + found.length + \" 款"));
+  // 分享链接带实付价与试球，打开分享不覆盖本机偏好；旧路由可恢复
+  assert.ok(ui.includes("quote: quotes[selected]") && ui.includes("trial: { tested:"));
+  assert.ok(ui.includes("suppressPersist"));
+  for (const route of ["preferences", "compare", "sources", "speed"]) {
+    const hash = "#" + route + "?s=" + Buffer.from(JSON.stringify({ v: 32 })).toString("base64url");
+    assert.deepEqual(Decision.readLegacy(hash), { v: 32 }, route);
+  }
+  // 第 1 步吸底 CTA；温度钮等宽不拉满；滑杆刻度含最低价
+  assert.ok(css.includes("#preferences-form .bottom { position: sticky"));
+  assert.ok(css.includes("#temp-presets { display: grid; grid-template-columns: repeat(5,"));
+  assert.ok(ui.includes("[budgetMin, ...Decision.BUDGET_NODES.filter"));
+  // 试球记录不被改温度误清，保存到本机
+  assert.ok(ui.includes("function updateSpeed(clear = false)") && ui.includes("trial: { tested:"));
 });

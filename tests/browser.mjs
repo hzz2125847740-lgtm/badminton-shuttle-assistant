@@ -96,17 +96,17 @@ test("Chromium 端到端验收", async t => {
           variant: "77 速", source: "测试用店铺", url: "https://example.test/sku" })) {
           await page.locator('#quote-form [name="' + key + '"]').fill(value);
         }
-        await page.getByRole("button", { name: "保存报价" }).tap();
+        await page.getByRole("button", { name: "按这个价算" }).tap();
         await hasText(page, "#quote-msg", /日期不可晚于今天/);
         await page.locator('[name="date"]').fill("2025-02-28");
-        await page.getByRole("button", { name: "保存报价" }).tap();
-        await hasText(page, "#quote-msg", /报价已保存/);
-        await page.getByText("购买明细", { exact: true }).tap();
+        await page.getByRole("button", { name: "按这个价算" }).tap();
+        await hasText(page, "#quote-msg", /已按你的价格算/);
+        await page.getByText("查看推荐依据及价格来源", { exact: true }).tap();
         await hasText(page, "#purchase-result", /¥144.00[\s\S]*在每筒预算内/);
         await page.locator("#purchase-result").getByRole("button", { name: "加入对比" }).tap();
         await page.getByRole("link", { name: "看对比" }).tap();
         await route(page, "compare");
-        await hasText(page, "#compare-result", /大师6号[\s\S]*¥72.00[\s\S]*¥12.00/);
+        await hasText(page, "#compare-result", /大师6号[\s\S]*¥72\.00/);
         await page.reload();
         await hasText(page, "#compare-result", /大师6号/);
         for (const product of ["AS-05", "亚狮龙3号", "红超"]) {
@@ -120,9 +120,9 @@ test("Chromium 端到端验收", async t => {
         }
         await hasText(page, "#purchase-result", /已满三款/);
         await page.getByRole("link", { name: "看对比" }).tap();
-        assert.equal(await page.locator("#compare-result thead th").count(), 4);
+        assert.equal(await page.locator("#compare-result .compare-card").count(), 3);
         await page.locator("#compare-result").getByRole("button", { name: "移出对比" }).first().tap();
-        assert.equal(await page.locator("#compare-result thead th").count(), 3);
+        assert.equal(await page.locator("#compare-result .compare-card").count(), 2);
       });
     });
     await t.test("球费设置并入购买建议，实测耗球支持 0 与小数", async () => {
@@ -134,7 +134,7 @@ test("Chromium 端到端验收", async t => {
         await route(page, "purchase");
         await page.locator("#cost-panel summary").tap();
         await page.locator("#used").fill("0");
-        await hasText(page, "#purchase-result", /整场球费约 ¥0.00/);
+        await hasText(page, "#purchase-result", /整场约 ¥0/);
         await page.locator("#used").fill("0.5");
         await hasText(page, "#purchase-result", /按实测耗球|实测/);
         await page.reload();

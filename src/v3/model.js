@@ -154,7 +154,7 @@ const Decision = (() => {
        训练 −2、入门 −3、多球耐打 −2；耐打优先时多球耐打 +1.5、
        对抗 +1、训练 +0.5、比赛 +0.5、入门 −1；其余情况
        比赛/对抗 +0.5、入门 −0.5、训练/多球耐打 0。
-     主力款（15 款销量信号）固定 +1.5，只在同档内起作用，
+     主力款（15 款很多人买）固定 +1.5，只在同档内起作用，
      压不过明确偏好的档位差。价格只在档位与综合分完全相同时
      作最后参考（便宜靠前），其余时候不参与排序。
      care 的 easy 是旧版偏好的内部键（兼容旧偏好/链接），界面称「性价比」。 */
@@ -185,25 +185,25 @@ const Decision = (() => {
     const { ball, rec } = product || {};
     if (!ball || !rec) return "";
     const care = owns(RANK_WEIGHTS, opts.care) ? opts.care : "balanced";
-    const hero = heroFor(product) ? " · 主力款（有销量信号）" : "";
+    const hero = heroFor(product) ? " · 主力款（很多人买）" : "";
     const crossMat = ["尼龙", "人造"].includes(ball.mat)
       ? "（" + ball.mat + "球耐打与羽毛球跨材质不可直接比）" : "";
     const value = valueScore(opts.hourMid, opts.anchor);
     if (care === "flight")
       return "打感 " + rec.fly + "/5 档排在前面 · " + ball.use + "定位" + hero +
         " · 耐打 " + rec.dur + "/5 档" +
-        (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算内再参考性价比");
+        (opts.budget == null ? "；预算不限，不按便宜排序。" : "；预算内再参考性价比。");
     if (care === "durable")
       return "耐打 " + rec.dur + "/5 档排在前面" + crossMat + " · " + ball.use + "定位" + hero +
         " · 打感 " + rec.fly + "/5 档" +
-        (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算内再参考性价比");
+        (opts.budget == null ? "；预算不限，不按便宜排序。" : "；预算内再参考性价比。");
     if (care === "easy")
       return (value === null ? "性价比优先" : "性价比指数 " + value + "（主力款中位数=100）") +
         (Number.isFinite(opts.hourMid) ? " · 人均每小时球费约 ¥" + opts.hourMid.toFixed(2) : "") +
-        " · 耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档" + hero;
+        " · 耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档" + hero + "。";
     return "均衡综合：场景适配、耐打 " + rec.dur + "/5、打感 " + rec.fly + "/5 档与" +
       ball.use + "定位一起算" + hero +
-      (opts.budget == null ? "；预算不限，不按便宜排序" : "；预算越紧越看性价比");
+      (opts.budget == null ? "；预算不限，不按便宜排序。" : "；预算越紧越看性价比。");
   }
   function rank(products, play, care, budget, quotes, core = Core, today = todayBeijing()) {
     const useIndex = core.USES[play.use].i;
@@ -244,7 +244,7 @@ const Decision = (() => {
   }
 
   function readLegacy(hash) {
-    const match = /^#(?:home|picks|place|result|purchase)\?s=([A-Za-z0-9_+/=-]{1,8192})$/.exec(hash);
+    const match = /^#(?:home|preferences|picks|place|result|purchase|compare|sources|speed)\?s=([A-Za-z0-9_+/=-]{1,8192})$/.exec(hash);
     if (!match) return null;
     try {
       const bytes = Uint8Array.from(atob(match[1].replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -344,7 +344,7 @@ const Decision = (() => {
   }
 
 
-  /* 预算滑杆：节点按主力15款单筒参考价分布定（¥75–196，见 docs/HEROES.md）。
+  /* 预算滑杆：节点按主力15款单筒参考价分布定（¥75–196）。
      滑杆量程 60–215，215 为「不限」端；节点附近 ±3 元吸附。 */
   const BUDGET_NODES = [80, 100, 120, 150, 180, 200];
   const BUDGET_UNLIMITED = 215, BUDGET_SNAP = 3;

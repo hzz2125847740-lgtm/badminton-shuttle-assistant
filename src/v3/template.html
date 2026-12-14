@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f6f0e2">
-<meta name="description" content="独立、专业、可信的羽毛球选球助手：选对球速、买对型号、算清真实球费。价格有出处，排序与佣金无关。">
+<meta name="description" content="独立、专业、可信的羽毛球选球助手：选对球速、买对型号、算清估算球费。价格有出处，排序与佣金无关。">
 <link rel="icon" href="data:,">
 <title>羽毛球选球助手 · 选对球速，买对型号</title>
 <style>/*__CSS__*/</style>
@@ -24,12 +24,12 @@
     </nav></details>
 </div></header>
 <main class="wrap" id="main">
-    <aside id="legacy" class="notice" hidden>已读取旧版设置。 <a id="legacy-link" href="archive/v2-index.html">查看原 V2 结果</a></aside>
+    <aside id="legacy" class="notice" hidden><span id="legacy-text">已读取旧版设置。</span> <a id="legacy-link" href="archive/v2-index.html">查看原结果</a> <button type="button" id="legacy-close">知道了</button></aside>
   <section id="home" aria-labelledby="home-title">
     <div class="hero">
       <p class="eyebrow">羽毛工坊 · 下一筒买对球</p>
       <h1 id="home-title">下一筒，<br>买<em>什么球</em>？</h1>
-      <p class="sub">回答三个问题——怎么打、最看重什么、每筒预算多少——就给你一款能直接下单的建议：型号、球速、参考价和真实球费，一张卡说清。</p>
+      <p class="sub">先选怎么打、最看重什么、每筒预算多少，再确认场馆，四步给你一款能直接下单的建议：型号、球速、参考价和估算球费，一张卡说清。</p>
       <div class="meta-row"><span class="chip">价格有出处</span><span class="chip red">排序与佣金无关</span></div>
     </div>
     <a class="home-cta" href="#preferences">
@@ -38,9 +38,9 @@
       <span class="home-cta-arrow" aria-hidden="true">›</span>
     </a>
     <nav class="home-secondary" aria-label="其他入口">
-      <a href="#compare">对比这几款</a><span aria-hidden="true">·</span><a href="#sources">数据与依据</a>
+      <a href="#compare" id="home-compare-link">我的对比</a><span aria-hidden="true">·</span><a href="#sources">数据与依据</a>
     </nav>
-    <div class="secthead"><h2>大家都在打</h2><span class="chip">按销量证据</span></div>
+    <div class="secthead"><h2>大家都在打</h2><span class="chip">很多人买</span></div><p class="muted">点一款，直接看它在你场馆该买几速、多少钱。</p>
     <div id="home-heroes"></div>
     <footer class="footer">
       <p>参考价核查于 2026-12-14（北京时间），渠道、口径与可信度在依据页公开。不是下单价，下单前认准型号与球速规格。</p>
@@ -98,11 +98,11 @@
   </section>
 
   <section id="picks" aria-labelledby="picks-title" hidden>
-    <div class="progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="heading"><p class="step">2 / 4 · 推荐</p><h2 id="picks-title">先试这一款</h2><p>先按你最看重的排，再看定位、销量信号和球费。理由和不足都写在卡上。</p></div>
+    <div class="progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></div><div class="heading"><p class="step">2 / 4 · 推荐</p><h2 id="picks-title">先试这一款</h2><p>先按你最看重的排，再看定位、很多人买和球费。理由和不足都写在卡上。</p></div>
     <div class="pick-tools"><details class="panel" id="library"><summary>搜索球库 <span id="library-count"></span></summary>
       <label>型号<input id="search" type="search" maxlength="80" placeholder="例如 AS-05、大师6"></label><div id="library-list" class="library"></div>
     </details><a class="button" href="#compare">对比<span id="compare-count"></span></a></div>
-    <div id="picks-result"></div>
+    <p class="notice" id="picks-note" hidden></p><div id="picks-result"></div>
   </section>
 
   <section id="place" aria-labelledby="place-title" hidden>
@@ -119,15 +119,15 @@
 
   <section id="purchase" aria-labelledby="purchase-title" hidden>
     <div class="progress" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="heading"><p class="step">4 / 4 · 购买建议</p><h2 id="purchase-title">就买这一筒</h2><p>球速、参考价、球费和先买几筒，一张卡说清；依据可以点开看。</p></div>
-    <label class="product-field" hidden>所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
+    <label class="product-field" id="product-field" hidden>所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
     <div id="purchase-result" class="panel" aria-live="polite"></div>
     <details class="panel" id="quote-panel" hidden><summary>我买到的价格不一样？改成我的实付价</summary>
       <p class="muted">上面是参考价。如果你已经买了或看到更便宜的，把实际付的钱填进来，球费就按你的价格算。只填总额和筒数就行，其余可选。</p>
       <form id="quote-form" class="fields four">
         <label>实际付了多少钱（元）<input name="total" type="number" min="0.01" max="100000" step="0.01" required></label>
         <label>买了几筒<input name="tubes" type="number" min="1" max="100" step="1" required></label>
-        <label>每筒几只<input name="pack" type="number" min="1" max="100" step="1"></label>
-        <label>哪天买的/看的<input name="date" type="date"></label>
+        <label>每筒几只<input name="pack" type="number" min="1" max="100" step="1" required></label>
+        <label>哪天买的/看的<input name="date" type="date" required></label>
         <label>规格 / 球速（可选）<input name="variant" maxlength="50" placeholder="例如 77 速"></label>
         <label>在哪买的（可选）<input name="source" maxlength="80" placeholder="例如 拼多多"></label>
         <label class="wide">商品链接（可选）<input name="url" type="url" maxlength="2048" placeholder="https://"></label>
@@ -141,24 +141,25 @@
         <label>一场打几小时<input id="hours" type="number" min="0.5" max="6" step="0.1" value="2" required></label>
         <label>几个人分摊<input id="people" type="number" min="1" max="12" step="1" value="4" required></label>
         <label>一场打坏几只球（可选）<input id="used" type="number" min="0" max="1000" step="any" inputmode="decimal" placeholder="不填就按经验估"></label>
-        <label>一周打几场<input id="sessions" type="number" min="0" max="7" step="0.1" value="2.5" required></label>
+        <label>一周打几场<input id="sessions" type="number" min="0" max="7" step="0.5" value="2" required></label>
         <label>单打还是双打<select id="format"><option value="doubles">双打</option><option value="singles">单打</option></select></label>
       </form>
-      <p class="muted">不填打坏几只，就按经验估个区间；填了你数过的，就按你的真实情况算。结果里会标明是哪种。</p>
+      <p class="muted">不填打坏几只，就按经验估个区间；填了你数过的，就按你的真实情况算。结果里会标明是哪种。</p><p class="status" id="cost-msg" role="status"></p>
     </details>
   </section>
 
   <section id="sources" aria-labelledby="sources-title" hidden>
     <div class="heading"><p class="step">数据与依据</p><h2 id="sources-title">凭什么这么推荐</h2><p>价格、评分和排序的来历都写在这里。查不到的标未核实，不编造。</p></div>
     <div class="panel source-panel">
-      <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
-      <p><strong>经验评分。</strong> 四项：均衡 / 耐打 / 打感 / 性价比。耐打、打感是口碑分档（显示 x/5 档，无逐款实测来源，可信度低；尼龙/人造与羽毛球耐打跨材质不可直接比）；性价比是相对指数，以主力 15 款同一场景人均每小时球费中位数为 100，越省钱越高，含耗球估算、与耐打不独立；均衡按你的偏好加权合成，与单项重复、仅作快速参考。每张卡可点开「评分依据与可信度」。调研与定义见仓库 docs/METRICS.md。不是实验室实测，别当精确测量。</p>
-      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），价格类型、渠道与依据随卡展示，核查超过 45 天自动标过期。主力款按电商销量信号选定，证据见仓库 docs/HEROES.md。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
-      <p><strong>推荐排序。</strong> 先看你最看重什么，再看别的：选「打感」就先按打感档位排，档位高的在前，便宜的训练球不会因为便宜排到前面；选「耐打」同理先按耐打档位排。同档位时再比场景适配（×3）、另一项分档（×1.5）、定位（打感优先或对抗/比赛场景时比赛定位 +2、对抗 +1.5、训练 −2、入门 −3；耐打优先时多球耐打 +1.5、对抗 +1、训练 +0.5）和主力款销量信号（固定 +1.5，只在同档内起作用）。选「性价比」时才按球费排：性价比项权重 10，按人均每小时球费与主力款中位数的比值取对数压缩，再加场景适配×1、耐打×1、打感×2。选「均衡」按场景适配×4 + 耐打×3 + 打感×3 + 定位与主力信号综合。预算不限时不奖励便宜（性价比权重为 0）；预算有限时性价比权重 = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧越看性价比（每筒 ¥160 时权重 1、¥120 时 2、¥80 时 3）。价格只在档位和综合分完全相同时作最后参考。用途和材质来自已有球库，目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/main/docs/ALGORITHM.md">算法依据（仓库）</a></p>
-      <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
+      <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为经验推算，不是官方数据。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
+      <p><strong>经验评分。</strong> 四项：均衡 / 耐打 / 打感 / 性价比。耐打、打感是口碑分档（显示 x/5 档，无逐款实测来源，可信度低；尼龙/人造与羽毛球耐打跨材质不可直接比）；性价比是相对指数，以主力 15 款同一场景人均每小时球费中位数为 100，越省钱越高，含耗球估算、与耐打不独立；均衡按你的偏好加权合成，与单项重复、仅作快速参考。每张卡可点开「评分依据与可信度」。不是实验室实测，别当精确测量。</p>
+      <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），价格类型、渠道与依据随卡展示，核查超过 45 天自动标过期。主力款按电商销量证据选定。</p>
+      <p><strong>推荐排序。</strong> 先看你最看重什么，再看别的：选「打感」就先按打感档位排，档位高的在前，便宜的训练球不会因为便宜排到前面；选「耐打」同理先按耐打档位排。同档位时再比场景适配（×3）、另一项分档（×1.5）、定位（打感优先或对抗/比赛场景时比赛定位 +2、对抗 +1.5、训练 −2、入门 −3；耐打优先时多球耐打 +1.5、对抗 +1、训练 +0.5）和主力款加分（固定 +1.5，只在同档内起作用）。选「性价比」时才按球费排：性价比项权重 10，按人均每小时球费与主力款中位数的比值取对数压缩，再加场景适配×1、耐打×1、打感×2。选「均衡」按场景适配×4 + 耐打×3 + 打感×3 + 定位与主力信号综合。预算不限时不奖励便宜（性价比权重为 0）；预算有限时性价比权重 = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧越看性价比（每筒 ¥160 时权重 1、¥120 时 2、¥80 时 3）。价格只在档位和综合分完全相同时作最后参考。用途和材质来自球库资料，购买前请核对球筒标签。</p>
+      <p><a href="archive/v2-index.html">查看历史版本</a></p>
     </div>
   </section>
 </main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <script>/*__DATA__*/</script>
 <script>/*__CORE__*/</script>
 <script>/*__HEROES__*/</script>
