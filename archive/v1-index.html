@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="羽毛球选球助手：按偏好与预算推荐球种，结合拼多多直购价、城市与馆内温度，算出球速和买几筒。">
+<link rel="icon" href="data:,">
+<title>羽毛球选球助手</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!-- Tailwind CSS 4 + daisyUI 5（官方 CDN 搭配） -->
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style type="text/tailwindcss">
+@theme {
+  --font-sans: "Noto Sans SC", ui-sans-serif, system-ui, -apple-system, "PingFang SC", sans-serif;
+  --font-display: "Barlow", "Noto Sans SC", ui-sans-serif, system-ui, sans-serif;
+}
+</style>
+<style>
+/* daisyUI 自定义主题：球场绿 + 冷灰，浅色 / 深色跟随系统 */
+:root{
+  color-scheme:light;
+  --color-base-100:#ffffff; --color-base-200:#eef2f0; --color-base-300:#dce4df;
+  --color-base-content:#17221d;
+  --color-primary:#0b7a55; --color-primary-content:#ffffff;
+  --color-secondary:#274b6d; --color-secondary-content:#ffffff;
+  --color-accent:#c8e64d; --color-accent-content:#263500;
+  --color-neutral:#13241c; --color-neutral-content:#eef5f0;
+  --color-info:#2563eb; --color-info-content:#ffffff;
+  --color-success:#0b7a55; --color-success-content:#ffffff;
+  --color-warning:#96600a; --color-warning-content:#ffffff;
+  --color-error:#c92a1d; --color-error-content:#ffffff;
+  --trajectory:#e85d26;
+  --radius-selector:2rem; --radius-field:.75rem; --radius-box:1.25rem;
+  --border:1px; --depth:0; --noise:0;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --color-base-100:#18211d; --color-base-200:#101613; --color-base-300:#2a3630;
+    --color-base-content:#e7efea;
+    --color-primary:#35b98a; --color-primary-content:#042118;
+    --color-secondary:#8fb4d9; --color-secondary-content:#0d1d2d;
+    --color-accent:#cde86b; --color-accent-content:#243000;
+    --color-neutral:#1e3329; --color-neutral-content:#eef5f0;
+    --color-info:#7aa7f0; --color-info-content:#0a1a38;
+    --color-success:#35b98a; --color-success-content:#042118;
+    --color-warning:#e5b85c; --color-warning-content:#332100;
+    --color-error:#c92a1d; --color-error-content:#ffffff;
+    --trajectory:#ff7a45;
+  }
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+[hidden]{display:none!important}
+.input,.select{width:100%}
+output small{font-size:1rem;font-weight:600;color:color-mix(in oklab,var(--color-base-content) 55%,transparent)}
+
+/* 选中态：JS 统一切 .on，这里只管它长什么样 */
+.opt{cursor:pointer}
+.opt::after{content:"";position:absolute;top:1rem;right:1rem;width:1.25rem;height:1.25rem;
+  border-radius:999px;border:1.5px solid var(--color-base-300)}
+.opt:hover{border-color:color-mix(in oklab,var(--color-primary) 55%,var(--color-base-300))}
+.opt.on{border-color:var(--color-primary);
+  background:color-mix(in oklab,var(--color-primary) 8%,var(--color-base-100));
+  box-shadow:inset 0 0 0 1px var(--color-primary)}
+.opt.on::after{content:"✓";display:grid;place-items:center;font-size:.75rem;font-weight:700;
+  background:var(--color-primary);border-color:var(--color-primary);color:var(--color-primary-content)}
+
+.chip{background:var(--color-base-100);border-color:var(--color-base-300);
+  color:var(--color-base-content);box-shadow:none}
+.chip:hover{border-color:var(--color-primary);
+  background:color-mix(in oklab,var(--color-primary) 6%,var(--color-base-100))}
+.chip.on{background:var(--color-primary);border-color:var(--color-primary);color:var(--color-primary-content)}
+
+.seg button{cursor:pointer}
+.seg button.on{background:var(--color-base-100);color:var(--color-base-content);
+  box-shadow:0 1px 3px rgb(0 0 0/.14)}
+
+.model{cursor:pointer;background:transparent}
+.model:hover{background:color-mix(in oklab,var(--color-primary) 5%,var(--color-base-100))}
+.model .model-dot{background:var(--color-base-300)}
+.model.on{background:color-mix(in oklab,var(--color-primary) 9%,var(--color-base-100))}
+.model.on .model-dot{background:var(--color-primary)}
+
+#customPanel{display:none}
+#customPanel.open{display:block}
+#rBall b{font-size:1.125rem;color:var(--color-neutral-content)}
+#rTip b{color:var(--color-primary)}
+#priceNote a,footer a{text-decoration:underline;text-underline-offset:3px}
+</style>
+</head>
+<body class="bg-base-200 font-sans text-base-content antialiased">
+<div class="mx-auto w-full max-w-6xl px-4 pb-14 pt-4 sm:px-6 sm:pt-6">
+
+  <!-- ============ 第一步：偏好与预算 ============ -->
+  <main id="homeView" class="mx-auto max-w-3xl">
+    <header class="px-1 pt-2 sm:pt-6">
+      <div class="flex items-center justify-between gap-4">
+        <h1 class="text-[2rem] font-bold leading-tight tracking-tight sm:text-5xl">羽毛球<span class="text-primary">选球</span>助手</h1>
+        <svg class="h-16 w-16 shrink-0 sm:h-24 sm:w-24" viewBox="0 0 160 160" aria-hidden="true">
+          <g transform="rotate(24 80 80)">
+            <g stroke="var(--color-base-content)" stroke-opacity=".5" stroke-width="3" stroke-linecap="round">
+              <path d="M80 108 L38 26"/><path d="M80 108 L58 16"/><path d="M80 108 L80 12"/>
+              <path d="M80 108 L102 16"/><path d="M80 108 L122 26"/>
+            </g>
+            <g fill="none" stroke="var(--color-primary)" stroke-width="3">
+              <path d="M46 62 Q80 76 114 62"/><path d="M56 88 Q80 99 104 88"/>
+            </g>
+            <path d="M58 108 a22 22 0 0 0 44 0 z" fill="var(--color-base-100)" stroke="var(--color-base-content)" stroke-opacity=".5" stroke-width="2"/>
+            <path d="M58 108 a22 22 0 0 0 44 0 l0 6 a22 16 0 0 1 -44 0 z" fill="var(--color-primary)"/>
+          </g>
+        </svg>
+      </div>
+      <p class="mt-3 max-w-xl text-[15px] leading-relaxed text-base-content/60">买哪款、几速、买几筒？说清偏好和预算，先给你挑球；再选城市和馆内温度，球速和筒数一起出来。</p>
+    </header>
+
+    <ul class="steps my-6 w-full text-xs sm:text-sm">
+      <li class="step step-primary" data-content="1">偏好与预算</li>
+      <li class="step" data-content="2">挑球</li>
+      <li class="step" data-content="3">城市与温度</li>
+      <li class="step" data-content="4">球速</li>
+    </ul>
+
+    <section class="card border border-base-300 bg-base-100 shadow-sm">
+      <div class="p-5 sm:p-7">
+        <div class="space-y-7">
+          <div>
+            <div class="mb-3 flex items-center gap-2.5">
+              <span class="badge badge-sm badge-soft badge-primary font-display font-bold">01</span>
+              <h2 class="text-base font-bold">主要怎么打</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3" id="useOpts">
+              <button type="button" class="opt relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="beginner"><span class="block pr-6 text-[15px] font-bold leading-snug">新手 / 随便打</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">刚上手，或者公园球馆出出汗</span></button>
+              <button type="button" class="opt relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="training"><span class="block pr-6 text-[15px] font-bold leading-snug">日常训练</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">固定球局、练球，消耗量大</span></button>
+              <button type="button" class="opt on relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="duel"><span class="block pr-6 text-[15px] font-bold leading-snug">业余对抗</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">认真打比分，在乎落点和手感</span></button>
+              <button type="button" class="opt relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="match"><span class="block pr-6 text-[15px] font-bold leading-snug">正式比赛</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">校内赛、俱乐部赛，球不能拖后腿</span></button>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-3 flex items-center gap-2.5">
+              <span class="badge badge-sm badge-soft badge-primary font-display font-bold">02</span>
+              <h2 class="text-base font-bold">最看重什么</h2>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3" id="prefOpts">
+              <button type="button" class="opt on relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="durable"><span class="block pr-6 text-[15px] font-bold leading-snug">耐打</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">别一局废三颗，心疼</span></button>
+              <button type="button" class="opt relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="flight"><span class="block pr-6 text-[15px] font-bold leading-snug">飞行手感</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">落点准、声音脆，脆一点认了</span></button>
+              <button type="button" class="opt relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="balanced"><span class="block pr-6 text-[15px] font-bold leading-snug">均衡性价比</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">哪样都不差，钱花在刀刃上</span></button>
+              <button type="button" class="opt relative min-h-[4.5rem] rounded-2xl border border-base-300 bg-base-100 p-4 text-left transition-colors" data-v="easy"><span class="block pr-6 text-[15px] font-bold leading-snug">省事</span><span class="mt-1 block text-[13px] leading-relaxed text-base-content/60">不用熏球保养，拿起来就打</span></button>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span class="badge badge-sm badge-soft badge-primary font-display font-bold">03</span>
+              <h2 class="text-base font-bold">每筒预算</h2>
+              <span class="text-xs text-base-content/60">按不用凑团、可直接买的拼多多价算</span>
+            </div>
+            <div class="flex flex-wrap gap-2" id="budgetOpts">
+              <button type="button" class="chip btn rounded-full font-medium" data-v="100">100 以内</button>
+              <button type="button" class="chip btn rounded-full font-medium" data-v="130">130 以内</button>
+              <button type="button" class="chip btn on rounded-full font-medium" data-v="170">170 以内</button>
+              <button type="button" class="chip btn rounded-full font-medium" data-v="220">220 以内</button>
+              <button type="button" class="chip btn rounded-full font-medium" data-v="999">不限</button>
+            </div>
+            <p class="mt-3 text-xs leading-relaxed text-base-content/60">这里不算多人团和拼团价，只用能直接下单的价格：单筒、百亿补贴、多筒装或领券后，条件写在每张卡上。口粮球多在 90–140 元一筒；180 以上基本是红超和比赛球。</p>
+          </div>
+
+          <div>
+            <div class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span class="badge badge-sm badge-soft badge-primary font-display font-bold">04</span>
+              <h2 class="text-base font-bold">打球频率</h2>
+              <span class="text-xs text-base-content/60">用来估一次买几筒</span>
+            </div>
+            <div class="flex flex-wrap gap-2" id="freqOpts">
+              <button type="button" class="chip btn rounded-full font-medium" data-v="1">每周 1 次</button>
+              <button type="button" class="chip btn on rounded-full font-medium" data-v="2.5">每周 2–3 次</button>
+              <button type="button" class="chip btn rounded-full font-medium" data-v="4.5">每周 4 次以上</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block mt-8 text-base" id="toPicksBtn" type="button">看推荐的球 →</button>
+        <div class="mt-2 text-center">
+          <button class="btn btn-ghost text-sm text-base-content/60" id="skipBtn" type="button">已经定好打哪款了？直接从球库选</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ 第二步：推荐球种 ============ -->
+  <section id="picksView" class="mx-auto max-w-5xl" hidden>
+    <button class="btn btn-ghost -ml-3 text-sm text-base-content/70" id="picksBackBtn" type="button">← 改偏好与预算</button>
+    <ul class="steps my-5 w-full text-xs sm:text-sm">
+      <li class="step step-primary" data-content="✓">偏好与预算</li>
+      <li class="step step-primary" data-content="2">挑球</li>
+      <li class="step" data-content="3">城市与温度</li>
+      <li class="step" data-content="4">球速</li>
+    </ul>
+    <div class="px-1">
+      <h2 class="text-3xl font-bold tracking-tight" id="picksTitle">这几款适合你</h2>
+      <p class="mt-2 text-sm leading-relaxed text-base-content/60" id="picksSub"></p>
+    </div>
+    <div class="mt-6 grid gap-4 sm:grid-cols-2" id="pickGrid"></div>
+    <p class="mt-5 px-1 text-xs leading-relaxed text-base-content/60" id="priceNote"></p>
+
+    <section class="card mt-6 border border-base-300 bg-base-100 shadow-sm">
+      <div class="p-5 sm:p-7">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="card-title">没看中的？自己选</h2>
+          <span class="text-xs text-base-content/60">整个球库都在这</span>
+        </div>
+        <p class="mt-1.5 text-sm leading-relaxed text-base-content/60">推荐之外的型号照样能算球速，只是没给它们标价格。</p>
+        <button id="pickerToggle" class="btn btn-outline btn-primary mt-4 rounded-full" type="button" aria-expanded="false" aria-controls="picker">打开球库</button>
+        <div id="picker" class="mt-5" hidden>
+          <div class="flex flex-wrap gap-2" id="quick"></div>
+          <label class="mb-2 mt-6 block" for="q">
+            <span class="text-sm font-bold">搜型号</span>
+            <span class="ml-2 text-xs text-base-content/60">试试「05」「红超」「大师」「G200」「尼龙」</span>
+          </label>
+          <input type="search" id="q" class="input" placeholder="搜品牌、型号或材质…" autocomplete="off">
+          <div class="mt-3 flex flex-wrap gap-2" id="brands"></div>
+          <div class="mt-3 overflow-hidden rounded-2xl border border-base-300">
+            <div class="max-h-80 overflow-y-auto overscroll-contain" id="modelList"></div>
+            <div class="border-t border-base-300 bg-base-200 px-4 py-2.5 text-xs text-base-content/60" id="listFoot"></div>
+          </div>
+
+          <button class="btn btn-dash btn-block mt-4" id="customToggle" type="button">＋ 库里没有？自己填一款</button>
+          <div class="mt-3 rounded-2xl bg-base-200 p-5" id="customPanel">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="mb-2 block text-sm font-bold" for="cBrand">品牌</label><input type="text" id="cBrand" class="input" placeholder="如：薰风"></div>
+              <div><label class="mb-2 block text-sm font-bold" for="cModel">型号</label><input type="text" id="cModel" class="input" placeholder="如：红4"></div>
+            </div>
+            <div class="mt-4 grid gap-3 sm:grid-cols-3">
+              <div><label class="mb-2 block text-sm font-bold" for="cMat">材质</label>
+                <select id="cMat" class="select"><option>鹅毛</option><option>鸭毛</option><option>羽毛</option><option>尼龙</option><option>人造</option></select></div>
+              <div><label class="mb-2 block text-sm font-bold" for="cUse">用途</label>
+                <select id="cUse" class="select"><option>对抗</option><option>比赛</option><option>训练</option><option>入门</option><option>多球耐打</option></select></div>
+              <div><label class="mb-2 block text-sm font-bold" for="cSys">球筒怎么标速</label>
+                <select id="cSys" class="select">
+                  <option value="metric">74–79 速</option><option value="yonex">1–5 号</option>
+                  <option value="old">48–52（旧标）</option><option value="nylon">盖子颜色</option>
+                  <option value="smf">慢 / 中 / 快</option>
+                </select></div>
+            </div>
+            <button class="btn btn-primary btn-block mt-5" id="customUse" type="button">用这款算</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 第三步：城市与温度 ============ -->
+  <section id="placeView" class="mx-auto max-w-2xl" hidden>
+    <button class="btn btn-ghost -ml-3 text-sm text-base-content/70" id="placeBackBtn" type="button">← 换一款球</button>
+    <ul class="steps my-5 w-full text-xs sm:text-sm">
+      <li class="step step-primary" data-content="✓">偏好与预算</li>
+      <li class="step step-primary" data-content="✓">挑球</li>
+      <li class="step step-primary" data-content="3">城市与温度</li>
+      <li class="step" data-content="4">球速</li>
+    </ul>
+    <section class="card border border-base-300 bg-base-100 shadow-sm">
+      <div class="p-5 sm:p-7">
+        <div class="rounded-2xl bg-base-200 px-5 py-4">
+          <div class="text-lg font-bold leading-snug" id="selBallName"></div>
+          <div class="mt-1 text-[13px] leading-relaxed text-base-content/60" id="selBallMeta"></div>
+        </div>
+
+        <div class="mt-7">
+          <label class="mb-3 flex items-center gap-2.5" for="city">
+            <span class="badge badge-sm badge-soft badge-primary font-display font-bold">01</span>
+            <span class="text-base font-bold">在哪儿打</span>
+          </label>
+          <select id="city" class="select select-lg text-base"></select>
+          <div id="altWrap" class="mt-4" hidden>
+            <label class="mb-2 block text-sm font-bold" for="alt">海拔 <span class="font-normal text-base-content/60">米</span></label>
+            <input type="number" id="alt" class="input" min="0" max="5000" step="10" value="10">
+          </div>
+        </div>
+
+        <div class="mt-7">
+          <label class="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1" for="temp">
+            <span class="badge badge-sm badge-soft badge-primary font-display font-bold">02</span>
+            <span class="text-base font-bold">馆内温度</span>
+            <span class="text-xs text-base-content/60">场馆里面的，不是天气预报</span>
+          </label>
+          <div class="flex items-center gap-4">
+            <input type="range" id="temp" class="range range-primary min-w-0 flex-1" min="2" max="38" step="1" value="18">
+            <output id="tempOut" class="w-24 shrink-0 text-right font-display text-4xl font-bold leading-none">18<small> °C</small></output>
+          </div>
+          <div class="mt-1.5 flex justify-between text-xs text-base-content/50"><span>2°C 冷馆</span><span>20°C</span><span>38°C 闷热</span></div>
+          <div class="mt-4 flex flex-wrap gap-2" id="tempPresets"></div>
+        </div>
+
+        <button class="btn btn-primary btn-lg btn-block mt-8 text-base" id="goBtn" type="button">算球速 →</button>
+        <p class="mt-3 text-center text-xs leading-relaxed text-base-content/60">口径、手感、试球校准这些细节，算完在下一页调。</p>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ 结果页：重要的在上，细节在下 ============ -->
+  <section id="resultView" class="mx-auto max-w-5xl" hidden>
+    <div class="flex flex-wrap items-center gap-2">
+      <button class="btn btn-ghost -ml-3 text-sm text-base-content/70" id="backBtn" type="button">← 改城市与温度</button>
+      <button class="btn btn-ghost text-sm text-base-content/70" id="restartBtn" type="button">重新挑球</button>
+    </div>
+
+    <aside class="card relative mt-4 overflow-hidden bg-neutral text-neutral-content shadow-lg" id="result">
+      <svg class="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1200 360" preserveAspectRatio="none" aria-hidden="true">
+        <g fill="none" stroke="var(--color-neutral-content)" stroke-opacity=".09" stroke-width="2">
+          <rect x="30" y="24" width="1140" height="312"/>
+          <line x1="600" y1="24" x2="600" y2="336"/>
+          <line x1="410" y1="24" x2="410" y2="336"/><line x1="790" y1="24" x2="790" y2="336"/>
+          <line x1="105" y1="24" x2="105" y2="336"/><line x1="1095" y1="24" x2="1095" y2="336"/>
+          <line x1="30" y1="66" x2="1170" y2="66"/><line x1="30" y1="294" x2="1170" y2="294"/>
+        </g>
+      </svg>
+      <div class="relative p-6 sm:p-9">
+        <div class="text-sm leading-relaxed text-neutral-content/70" id="rBall"></div>
+        <p class="mt-7 text-sm font-medium text-neutral-content/70" id="rBuy">买这个号</p>
+        <div class="mt-1 flex flex-wrap items-baseline gap-x-3">
+          <span class="font-display text-8xl font-bold leading-none tracking-tight text-accent sm:text-9xl" id="rNum">—</span>
+          <span class="text-2xl font-bold" id="rUnit"></span>
+        </div>
+        <div class="mt-7 flex gap-1.5" id="rScale"></div>
+        <div class="hidden" id="rAlt"></div>
+        <button class="btn btn-accent mt-7 w-full sm:w-auto sm:px-8" id="copyBtn" type="button">复制结论，发给球友</button>
+      </div>
+    </aside>
+
+    <div class="mt-4 grid items-start gap-4 md:grid-cols-2">
+      <section class="card border border-base-300 bg-base-100 shadow-sm">
+        <div class="p-5 sm:p-7">
+          <h2 class="card-title">为什么是这个号</h2>
+          <div id="rWhy" class="mt-2"></div>
+          <div class="mt-4 rounded-2xl bg-primary/10 p-4 text-sm leading-relaxed" id="rTip"></div>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-100 shadow-sm">
+        <div class="p-5 sm:p-7">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="card-title">细节调整</h2>
+            <span class="text-xs text-base-content/60">改了上面的号立刻跟着变</span>
+          </div>
+
+          <div class="mt-5 space-y-6">
+            <div>
+              <label class="mb-2 block" for="sysOverride">
+                <span class="text-sm font-bold">球筒标法</span>
+                <span class="mt-0.5 block text-xs leading-relaxed text-base-content/60">同一型号不同地区版本标法可能不同，以你手里那筒为准</span>
+              </label>
+              <select id="sysOverride" class="select">
+                <option value="auto">按型号自动</option>
+                <option value="metric">筒上写 74–79 速</option>
+                <option value="yonex">筒上写 1–5 号</option>
+                <option value="old">筒上写 48–52</option>
+                <option value="nylon">尼龙球 · 看盖子颜色</option>
+                <option value="smf">慢 / 中 / 快</option>
+              </select>
+            </div>
+
+            <div>
+              <p class="mb-2 text-sm font-bold">按哪套口径算</p>
+              <div class="seg grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-base-200 p-1" id="modeSeg">
+                <button type="button" data-v="cn" class="on rounded-xl px-2 py-2.5 text-sm font-bold leading-snug text-base-content/60">国内球馆常用<small class="block text-[11px] font-normal leading-relaxed">广州冬天 77 速那套</small></button>
+                <button type="button" data-v="brand" class="rounded-xl px-2 py-2.5 text-sm font-bold leading-snug text-base-content/60">品牌温度表<small class="block text-[11px] font-normal leading-relaxed">胜利官方表，偏快一档</small></button>
+              </div>
+              <p class="mt-2.5 text-xs leading-relaxed text-base-content/60" id="modeNote"></p>
+            </div>
+
+            <div>
+              <p class="mb-2 text-sm font-bold">你喜欢球怎么飞</p>
+              <div class="seg grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-base-200 p-1" id="prefSeg">
+                <button type="button" data-v="-1" class="rounded-xl px-2 py-2.5 text-sm font-bold leading-snug text-base-content/60">偏慢<small class="block text-[11px] font-normal leading-relaxed">控球、不出界</small></button>
+                <button type="button" data-v="0" class="on rounded-xl px-2 py-2.5 text-sm font-bold leading-snug text-base-content/60">标准<small class="block text-[11px] font-normal leading-relaxed">按合格落点</small></button>
+                <button type="button" data-v="1" class="rounded-xl px-2 py-2.5 text-sm font-bold leading-snug text-base-content/60">偏快<small class="block text-[11px] font-normal leading-relaxed">省力、好借力</small></button>
+              </div>
+            </div>
+
+            <div>
+              <label class="mb-2 block" for="hum">
+                <span class="text-sm font-bold">馆里湿度</span>
+                <span class="mt-0.5 block text-xs leading-relaxed text-base-content/60">主要影响毛片脆不脆，不硬改球速</span>
+              </label>
+              <div class="flex items-center gap-4">
+                <input type="range" id="hum" class="range range-primary min-w-0 flex-1" min="20" max="95" step="5" value="60">
+                <output id="humOut" class="w-20 shrink-0 text-right font-display text-3xl font-bold leading-none">60<small> %</small></output>
+              </div>
+              <div class="mt-1.5 flex justify-between text-xs text-base-content/50"><span>20% 干</span><span>60%</span><span>95% 潮</span></div>
+            </div>
+
+            <div>
+              <label class="mb-2 block" for="test">
+                <span class="text-sm font-bold">拿一筒球试过落点了吗</span>
+                <span class="mt-0.5 block text-xs leading-relaxed text-base-content/60">试球结果比任何公式都准</span>
+              </label>
+              <select id="test" class="select">
+                <option value="none">没试过，按温度海拔算</option>
+                <option value="short">试过：落点比合格区还短（球太慢）</option>
+                <option value="ok">试过：正好落在合格区</option>
+                <option value="long">试过：飞过合格区 / 出界（球太快）</option>
+              </select>
+              <div id="testedWrap" class="mt-4" style="display:none">
+                <label class="mb-2 block text-sm font-bold" for="tested">刚试的那筒是几速</label>
+                <select id="tested" class="select"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-100 shadow-sm">
+        <div class="p-5 sm:p-7">
+          <h2 class="card-title">买几筒</h2>
+          <div id="qtyBox" class="mt-3"></div>
+        </div>
+      </section>
+
+      <section class="card border border-base-300 bg-base-100 shadow-sm">
+        <div class="p-5 sm:p-7">
+          <h2 class="card-title">到场试球，一锤定音</h2>
+          <p class="mt-2 text-sm leading-relaxed text-base-content/60" id="testSub"></p>
+          <svg class="mt-4 block h-auto w-full rounded-2xl" viewBox="0 0 560 220" role="img" aria-label="试球合格落点示意图：对方端线前53到99厘米">
+            <rect width="560" height="220" fill="var(--color-neutral)"/>
+            <g fill="none" stroke="var(--color-neutral-content)" stroke-opacity=".75" stroke-width="2.5">
+              <rect x="24" y="26" width="512" height="168"/>
+              <line x1="280" y1="26" x2="280" y2="194"/>
+              <line x1="182" y1="26" x2="182" y2="194"/><line x1="378" y1="26" x2="378" y2="194"/>
+              <line x1="52" y1="26" x2="52" y2="194"/><line x1="508" y1="26" x2="508" y2="194"/>
+              <line x1="24" y1="48" x2="536" y2="48"/><line x1="24" y1="172" x2="536" y2="172"/>
+            </g>
+            <rect x="470" y="26" width="38" height="168" fill="var(--color-accent)" fill-opacity=".85"/>
+            <path d="M30 110 Q 270 18 489 110" fill="none" stroke="var(--trajectory)" stroke-width="3.5" stroke-dasharray="7 6"/>
+            <circle cx="30" cy="110" r="7" fill="var(--color-neutral-content)"/>
+            <circle cx="489" cy="110" r="7" fill="var(--trajectory)" stroke="var(--color-neutral-content)" stroke-width="2.5"/>
+            <text x="30" y="142" fill="var(--color-neutral-content)" font-size="15" font-weight="700">站端线下手全力打</text>
+            <text x="489" y="214" fill="var(--color-accent)" font-size="15" font-weight="700" text-anchor="middle">合格区</text>
+            <text x="280" y="16" fill="var(--color-neutral-content)" fill-opacity=".7" font-size="13" text-anchor="middle">球网</text>
+          </svg>
+          <p class="mt-3 text-xs leading-relaxed text-base-content/60" id="testNote"></p>
+        </div>
+      </section>
+    </div>
+
+    <footer class="mt-6 px-1 text-xs leading-relaxed text-base-content/60" id="resultFooter"></footer>
+  </section>
+</div>
+
+<script>
+/* ---------- 型号库：[品牌, 型号, 材质, 用途, 标法, 备注] ---------- */
+var BALLS = [
+ // 尤尼克斯
+ ["尤尼克斯 YONEX","AS-50","鹅毛","比赛","yonex","顶级比赛球"],
+ ["尤尼克斯 YONEX","AS-40","鹅毛","比赛","yonex",""],
+ ["尤尼克斯 YONEX","AS-30","鹅毛","比赛","yonex","俱乐部比赛常用"],
+ ["尤尼克斯 YONEX","AS-20","鹅毛","对抗","yonex",""],
+ ["尤尼克斯 YONEX","AS-10","鹅毛","对抗","yonex",""],
+ ["尤尼克斯 YONEX","AS-9","鹅毛","对抗","yonex","主打耐打"],
+ ["尤尼克斯 YONEX","AS-05","鸭毛","对抗","yonex","鸭毛里的手感天花板，冬天偏脆"],
+ ["尤尼克斯 YONEX","AS-03","鸭毛","训练","yonex",""],
+ ["尤尼克斯 YONEX","AS-02","鸭毛","训练","yonex",""],
+ ["尤尼克斯 YONEX","Aeroclub TR","鹅毛","训练","yonex",""],
+ ["尤尼克斯 YONEX","Aeroclub 33","羽毛","训练","yonex",""],
+ ["尤尼克斯 YONEX","Mavis 2000","尼龙","训练","nylon","尼龙球里的高端"],
+ ["尤尼克斯 YONEX","Mavis 600","尼龙","训练","nylon",""],
+ ["尤尼克斯 YONEX","Mavis 350","尼龙","入门","nylon","学校和新手局最常见"],
+ ["尤尼克斯 YONEX","Mavis 300","尼龙","入门","nylon",""],
+ ["尤尼克斯 YONEX","Mavis 250","尼龙","入门","nylon",""],
+ // 胜利
+ ["胜利 VICTOR","大师 Ace","鹅毛","比赛","metric",""],
+ ["胜利 VICTOR","大师1号","鹅毛","比赛","metric",""],
+ ["胜利 VICTOR","大师3号","鹅毛","比赛","metric",""],
+ ["胜利 VICTOR","大师5号","鹅毛","对抗","metric",""],
+ ["胜利 VICTOR","大师6号","鹅毛","对抗","metric","飞行稳又耐打，口粮球常客"],
+ ["胜利 VICTOR","大师7号","鹅毛","训练","metric",""],
+ ["胜利 VICTOR","大师9号","鹅毛","训练","metric",""],
+ ["胜利 VICTOR","比赛1号 CP1","鸭毛","比赛","metric",""],
+ ["胜利 VICTOR","比赛3号 CP3","鸭毛","对抗","metric",""],
+ ["胜利 VICTOR","比赛5号 CP5","鸭毛","训练","metric",""],
+ ["胜利 VICTOR","比赛7号","鸭毛","训练","metric",""],
+ ["胜利 VICTOR","金黄1号 GD1","鸭毛","训练","metric",""],
+ ["胜利 VICTOR","金黄3号 GD3","鸭毛","训练","metric",""],
+ ["胜利 VICTOR","金黄5号 GD5","鸭毛","入门","metric",""],
+ ["胜利 VICTOR","云雀4号","羽毛","入门","metric",""],
+ ["胜利 VICTOR","新碳音 NCS PRO","人造","对抗","metric","碳纤维毛杆，不用熏球"],
+ ["胜利 VICTOR","新碳音 NCS MAX","人造","训练","metric",""],
+ ["胜利 VICTOR","新碳音 NCS Training","人造","多球耐打","metric",""],
+ ["胜利 VICTOR","NS3000","尼龙","训练","smf",""],
+ // 亚狮龙
+ ["亚狮龙 RSL","Ultimate","鹅毛","比赛","metric","鹅毛高端"],
+ ["亚狮龙 RSL","Supreme","鹅毛","比赛","metric",""],
+ ["亚狮龙 RSL","Classic","鹅毛","比赛","metric",""],
+ ["亚狮龙 RSL","D5","羽毛","比赛","metric",""],
+ ["亚狮龙 RSL","A9","鹅毛","对抗","metric",""],
+ ["亚狮龙 RSL","A5","羽毛","训练","metric",""],
+ ["亚狮龙 RSL","1号","鸭毛","比赛","metric","数字越小档次越高"],
+ ["亚狮龙 RSL","2号","鸭毛","比赛","metric",""],
+ ["亚狮龙 RSL","3号","鸭毛","对抗","metric","比赛级鸭毛，炸毛后减速明显"],
+ ["亚狮龙 RSL","4号","鸭毛","对抗","metric",""],
+ ["亚狮龙 RSL","5号","鸭毛","训练","metric","国民口粮球，冬天偏脆"],
+ ["亚狮龙 RSL","6号","鸭毛","训练","metric",""],
+ ["亚狮龙 RSL","7号","鸭毛","入门","metric","亚狮龙鸭毛里的耐打款"],
+ ["亚狮龙 RSL","8号","鸭毛","入门","metric",""],
+ ["亚狮龙 RSL","10号","鸭毛","入门","metric",""],
+ ["亚狮龙 RSL","66号","鸭毛","训练","metric","66号不是6号，中端耐打款"],
+ // 李宁
+ ["李宁 LI-NING","G900","鹅毛","比赛","metric",""],
+ ["李宁 LI-NING","G800","鹅毛","比赛","metric","原 A+300"],
+ ["李宁 LI-NING","G700","鹅毛","比赛","metric",""],
+ ["李宁 LI-NING","G600","鹅毛","对抗","metric",""],
+ ["李宁 LI-NING","G500","鹅毛","对抗","metric",""],
+ ["李宁 LI-NING","G400","鹅毛","训练","metric",""],
+ ["李宁 LI-NING","G300","鹅毛","训练","metric","原 A+70"],
+ ["李宁 LI-NING","G200","鹅毛","训练","metric","百元档耐打口粮球"],
+ ["李宁 LI-NING","G100","鹅毛","训练","metric",""],
+ ["李宁 LI-NING","A+90","鹅毛","对抗","metric","老型号，仍有在售"],
+ ["李宁 LI-NING","C90","鸭毛","比赛","metric","鹚豚鸭 C 系列"],
+ ["李宁 LI-NING","C80","鸭毛","对抗","metric",""],
+ ["李宁 LI-NING","C70","鸭毛","训练","metric",""],
+ ["李宁 LI-NING","C60","鸭毛","训练","metric",""],
+ ["李宁 LI-NING","C50","鸭毛","训练","metric",""],
+ ["李宁 LI-NING","D8","鸭毛","训练","metric","水鸭 D 系列"],
+ ["李宁 LI-NING","D6","鸭毛","入门","metric",""],
+ // 超牌
+ ["超牌","金红超","鹅毛","比赛","metric",""],
+ ["超牌","红超","鹅毛","对抗","metric","耐打口碑最好的一档，广东球馆常见"],
+ ["超牌","粉超","鹅毛","对抗","metric",""],
+ ["超牌","紫超","鹅毛","对抗","metric",""],
+ ["超牌","黄超","鹅毛","训练","metric",""],
+ ["超牌","绿超","鹅毛","训练","metric",""],
+ ["超牌","铜超","鹅毛","训练","metric",""],
+ ["超牌","橙超","羽毛","入门","metric","偏训练球"],
+ ["超牌","银超","鸭毛","入门","metric",""],
+ // 翎美
+ ["翎美 LING-MEI","F1","鹅毛","比赛","metric",""],
+ ["翎美 LING-MEI","F2","鹅毛","比赛","metric",""],
+ ["翎美 LING-MEI","F3","鹅毛","比赛","metric",""],
+ ["翎美 LING-MEI","F4","鹅毛","对抗","metric",""],
+ ["翎美 LING-MEI","F5","鹅毛","对抗","metric",""],
+ ["翎美 LING-MEI","F6","鹅毛","对抗","metric","俱乐部业余对抗常用"],
+ ["翎美 LING-MEI","F7","鹅毛","训练","metric","口粮球"],
+ ["翎美 LING-MEI","F8","鹅毛","训练","metric",""],
+ ["翎美 LING-MEI","F9","鹅毛","训练","metric","主打耐打"],
+ ["翎美 LING-MEI","L07","鸭毛","训练","metric",""],
+ // 威肯
+ ["威肯 WECAN","金威肯","鸭毛","训练","metric",""],
+ ["威肯 WECAN","红威肯","鸭毛","训练","metric",""],
+ ["威肯 WECAN","黑威肯","羽毛","训练","metric","新手耐打款，也有高原速"],
+ ["威肯 WECAN","深蓝威肯","鹅毛","训练","metric",""],
+ ["威肯 WECAN","绿威肯","羽毛","入门","metric",""],
+ ["威肯 WECAN","紫威肯","羽毛","训练","metric",""],
+ ["威肯 WECAN","橙威肯","鹅毛","入门","metric",""],
+ ["威肯 WECAN","黄威肯","羽毛","入门","metric",""],
+ ["威肯 WECAN","粉威肯","羽毛","入门","metric",""],
+ // 其他常见
+ ["航宇","白金","鹅毛","对抗","metric","大方鹅毛，性价比款"],
+ ["航宇","绿航宇","鹅毛","训练","metric",""],
+ ["空对空","CK1688","鸭毛","对抗","metric","俱乐部常用"],
+ ["空对空","KT800","羽毛","训练","metric",""],
+ ["航空 Aeroplane","EG1130","鹅毛","比赛","old","筒上标 50 / 51 那种旧标"]
+].map(function(r,i){return {id:i,brand:r[0],model:r[1],mat:r[2],use:r[3],sys:r[4],note:r[5]}});
+
+
+/* ---------- 推荐球种与价格 ----------
+   价格快照 2026-12-14，拼多多直购口径：大字价是不用凑团即可直接下单的起价
+   （单筒 / 百亿补贴 / 多筒装 / 券后，多人团与拼团价已剔除，条件写在每款小字里），
+   区间上限是 12 月拼多多单筒常见价；预算筛选同样按这个直购价算。
+   拼多多搜索要登录，公开价点来自中羽在线 12 月 9–13 日聚合的拼多多在售链接、
+   什么值得买带日期的爆料、识货截至 12-14 的渠道监控；合并链接低配引流价、
+   变体（GAME/Plus/SK/G300S 等）、二手和半筒价已剔除。大师3号未查到可核实拼多多单筒价，标天猫官方。
+   [品牌前缀, 型号, 拼多多起价, 单筒常见上限, 只数, 耐打, 飞行, 省事, [新手,训练,对抗,比赛], 为什么, 代价, 价格依据, 渠道(默认拼多多)]
+   耐打/飞行/省事是定位与口碑倾向（1–5），不是实验室测量。 */
+var REC_RAW = [
+ ["尤尼克斯","Mavis 600",72,85,6,5,2,5,[5,2,1,0],"尼龙球，一筒能打很久，不用熏球、不怕断毛。","手感和羽毛球是两回事，冷天明显发沉。","拼多多 12 月上旬单筒 72–85；34–46 的低价是 M250/M300 合并引流，别点"],
+ ["威肯","黑威肯",73,88,12,4,2,2,[5,3,1,0],"便宜的耐打口粮，学生局随便造不心疼。","飞行一致性一般，筒里个别球会飘。","拼多多 12 月中旬 8 元券后 73，无券 77–88"],
+ ["胜利","金黄3号 GD3",70,102,12,3,3,1,[4,4,2,0],"大牌里最便宜的一档，日常训练够用。","鸭毛，冬天干冷时毛片脆。","拼多多 2 筒 139，折 69.5/筒；单筒 84–102"],
+ ["翎美","F9",91,106,12,4,3,2,[3,5,2,0],"鹅毛耐打款，这个价位少见。","飞行偏训练球，对抗局略钝。","拼多多 10 元券后 90.9，单筒多在 100.9；淘宝曾有 79–83，这款可比一下淘宝"],
+ ["胜利","大师7号",82,101,12,4,3,2,[3,5,2,0],"鹅毛训练球，多筒装最划算。","对抗局飞行差一口气。","拼多多 2 筒 164，折 82/筒；单筒 91 券后–101"],
+ ["胜利","新碳音 NCS PRO",112,112,12,5,3,5,[3,4,3,1],"碳纤维人造毛，不用熏球，耐打和一致性都稳。","打感比天然羽毛硬一点，切吊手感有别。","拼多多明确 PRO 的单筒 112；70/92 的链接含 Training 疑低配。天猫官方曾 94，这款先看天猫"],
+ ["亚狮龙","7号",115,128,12,3,3,1,[3,4,2,0],"亚狮龙鸭毛里的耐打款，球馆里最常见。","球速偏快、飞行一般，冬天照样脆。","拼多多 12 月单筒直接买 115–128"],
+ ["亚狮龙","5号",113,140,12,2,4,1,[2,4,3,1],"国民口粮球，飞行比 7 号好一截。","冬天脆是老毛病，不熏球一局废两三颗。","拼多多 12 月 2 筒装直接买折 112.5–116.5/筒；只买单筒 127–140"],
+ ["威肯","红威肯",115,128,12,3,3,1,[2,4,2,0],"全圆鸭毛，威肯里飞行较好的一款。","拼多多渠道少，淘宝 108 更便宜。","拼多多 10 元券后 115，单筒 125–128"],
+ ["翎美","F7",110,123,12,4,3,2,[2,4,3,0],"鹅毛口粮，耐打和飞行都中规中矩。","没有特别突出的点。","拼多多 12 月上旬单筒 109.9–123"],
+ ["超牌","黄超",114,127,12,5,3,2,[2,4,3,1],"超牌的耐打基因，训练造不坏。","飞行不如红超细腻。","拼多多 2 筒券后折 114/筒，单筒 115.9 券后–127；99 是黄/绿/橙合并引流"],
+ ["李宁","G200",89,112,12,4,3,2,[2,4,3,1],"拼多多券后能进百元内的鹅毛，抗撕裂线圈耐打。","77 的高销量链接疑合并低配，别贪。","拼多多 27 元券后 88.8，2 筒折 93.5，单筒 91–112"],
+ ["翎美","F6",117,130,12,4,4,2,[1,3,4,2],"俱乐部业余对抗常用，鹅毛均衡。","拼多多链接少，淘宝 107。","拼多多 12 月中旬单筒 117–130"],
+ ["胜利","大师6号",119,144,12,4,4,2,[1,4,5,2],"飞行稳又耐打，业余对抗的保险选择。","高磅重杀下毛片还是会炸。","拼多多 2 筒 238，折 119/筒；第三方单筒 130.6–144，官方旗舰 168；93 是金黄合并引流"],
+ ["李宁","G300",136,163,12,4,4,2,[1,3,4,2],"比 G200 飞行好，鹅毛对抗款。","G300S 是另一规格，别买混；京东 130。","拼多多 12 月中旬 136–163，链接少"],
+ ["胜利","大师5号",169,169,12,4,4,2,[1,3,4,3],"大师6 往上一档，毛片更整。","拼多多链接极少，淘宝 129 更划算，这款别在拼多多买。","拼多多 12 月中旬仅见单筒 169"],
+ ["胜利","新碳音 NCS MAX",139,159,12,5,3,5,[2,3,3,1],"人造球，不用熏、一致性稳。","这个价已经够买不错的鹅毛球，图的就是省事。","拼多多 12 月上旬单筒 139–159；77–92 是合并低配价"],
+ ["亚狮龙","1号",148,182,12,2,5,1,[0,2,4,4],"亚狮龙鸭毛天花板，飞行干脆。","贵且脆，日常训练打太烧钱。","拼多多单筒直接买 148–182，12-14 百亿补贴 150"],
+ ["尤尼克斯","AS-05",155,199,12,2,5,1,[0,2,5,4],"鸭毛手感天花板，落点准、声音脆。","冬天偏脆，12 月直接买已经 155 起。","拼多多 12 月单筒直接买 155–199"],
+ ["亚狮龙","3号",137,161,12,2,5,1,[0,2,5,3],"比赛级鸭毛，炸毛前飞行一流。","炸毛后减速明显，耐打不是它的强项。","拼多多 12 月中旬单筒 137.2，10 筒折 138.2，多家 161"],
+ ["李宁","G600",164,206,12,4,4,2,[0,2,4,4],"鹅毛中高端，耐打比鸭毛比赛球好。","没券 206，先领券再下单。","拼多多 55 元券后 164，无券多家 206"],
+ ["胜利","大师3号",157,186,12,3,5,2,[0,1,4,5],"鹅毛比赛球，飞行和一致性都在线。","拼多多没查到靠谱单筒价，天猫官方活动价才香。","拼多多只有 399/507 异常链接，未查到可核实单筒价；天猫官方 157，京东第三方 177–186","天猫官方"],
+ ["超牌","红超",181,215,12,5,4,2,[0,2,5,4],"耐打口碑最好的一档，有人打到球托软了毛还没掉。","拼多多也还站在 180 以上，不便宜。","拼多多 12 月 181–215，多家 184–196；104 是二手修复球"],
+ ["尤尼克斯","AS-30",186,240,12,3,5,2,[0,1,3,5],"尤尼克斯鹅毛比赛球，俱乐部比赛常用。","大额券看账号，没有券就贵。","拼多多 96 元大券后 186，无券 238–240"],
+ ["李宁","G800",192,241,12,3,5,2,[0,1,3,5],"李宁鹅毛高端，原 A+300。","G800S 是另一型号，下单前核对。","拼多多 12 月上旬单筒 192–241"]
+];
+var RECS = REC_RAW.map(function(r){
+  var ball = BALLS.filter(function(b){return b.brand.indexOf(r[0])===0 && b.model===r[1]})[0];
+  return {ball:ball, lo:r[2], hi:r[3], pack:r[4], dur:r[5], fly:r[6], easy:r[7],
+          uses:r[8], why:r[9], caveat:r[10], basis:r[11], chan:r[12]||"拼多多",
+          ref:r[2]};
+}).filter(function(r){return r.ball});
+function recFor(ball){ return RECS.filter(function(r){return r.ball.id===ball.id})[0] || null; }
+
+var USES = {beginner:{i:0,label:"新手 / 随便打",per:[2,4]},
+            training:{i:1,label:"日常训练",per:[3,6]},
+            duel:{i:2,label:"业余对抗",per:[5,9]},
+            match:{i:3,label:"正式比赛",per:[6,12]}};
+var CARES = {durable:"最看重耐打",flight:"最看重飞行手感",balanced:"均衡性价比",easy:"图省事"};
+
+function recScore(r){
+  var u = r.uses[USES[state.use].i], sc = u*10 - r.ref*0.01;
+  if(state.care==="durable") sc += r.dur*6 + r.fly*1.5;
+  else if(state.care==="flight") sc += r.fly*6 + r.dur*1.5;
+  else if(state.care==="easy") sc += r.easy*7 + r.dur*2 + r.fly;
+  else sc += (r.dur+r.fly)*3.5 - r.ref/25;
+  return sc;
+}
+function pickList(){
+  var ui = USES[state.use].i;
+  var all = RECS.filter(function(r){return r.uses[ui]>=3})
+                .sort(function(a,b){return recScore(b)-recScore(a)});
+  var inB = all.filter(function(r){return r.ref<=state.budget});
+  var over = all.filter(function(r){return r.ref>state.budget});
+  var list = inB.slice(0,4).map(function(r){return {r:r,kind:"in"}});
+  if(list.length<3){
+    over.slice().sort(function(a,b){return a.ref-b.ref})
+        .slice(0,5-list.length).forEach(function(r){list.push({r:r,kind:"over"})});
+  } else if(state.budget<999){
+    var st = over.filter(function(r){return r.ref<=state.budget+55})[0];
+    if(st) list.push({r:st,kind:"stretch"});
+  }
+  return {list:list, noneIn:inB.length===0};
+}
+function barRow(label,v){
+  var word = ["","弱","偏弱","中","强","很强"][v];
+  return '<div class="flex items-center gap-3 text-xs text-base-content/60"><span class="w-8 shrink-0">'+label+'</span>'+
+    '<progress class="progress progress-primary h-2 min-w-0 flex-1" value="'+(v*20)+'" max="100" aria-label="'+label+" "+word+'"></progress>'+
+    '<span class="w-8 shrink-0 text-right">'+word+"</span></div>";
+}
+function renderPicks(){
+  var res = pickList(), budgetTxt = state.budget>=999 ? "预算不限" : "每筒 "+state.budget+" 以内";
+  $("picksTitle").textContent = res.noneIn ? "这个预算有点紧" : "这几款适合你";
+  $("picksSub").textContent = USES[state.use].label+" · "+CARES[state.care]+" · "+budgetTxt+
+    (res.noneIn ? "。这个价位里没有真正合适的，下面是最接近的，都超了预算——要么加钱，要么退一档用途。"
+                : "。点一款，接着选城市和温度算球速。");
+  $("pickGrid").innerHTML = res.list.map(function(x,idx){
+    var r=x.r, b=r.ball, top = idx===0 && x.kind==="in";
+    var tag = x.kind==="stretch" ? '<span class="badge badge-soft badge-warning font-bold">加点预算</span>'
+            : x.kind==="over" ? '<span class="badge badge-soft badge-warning font-bold">超预算</span>'
+            : idx===0 ? '<span class="badge badge-primary font-bold">首选</span>'
+                      : '<span class="badge badge-ghost font-bold">备选</span>';
+    return '<article class="card bg-base-100 shadow-sm '+(top?"border-2 border-primary":"border border-base-300")+'">'+
+      '<div class="flex flex-1 flex-col p-5 sm:p-6"><div>'+tag+"</div>"+
+      '<h3 class="mt-3 text-xl font-bold leading-snug">'+esc(b.brand.split(" ")[0])+" "+esc(b.model)+"</h3>"+
+      '<div class="mt-1 text-sm text-base-content/60">'+esc(b.mat)+" · "+esc(b.use)+" · "+r.pack+" 只装</div>"+
+      '<div class="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1"><span class="font-display text-3xl font-bold leading-none">¥'+r.lo+'</span>'+
+      '<span class="text-sm text-base-content/60">/ 筒起</span><span class="badge badge-error badge-sm font-bold">'+esc(r.chan)+"</span></div>"+
+      '<div class="mt-1.5 text-xs leading-relaxed text-base-content/60">'+esc(r.basis)+"</div>"+
+      '<div class="mt-4 border-t border-base-300 pt-4">'+
+      '<p class="text-sm leading-relaxed">'+esc(r.why)+"</p>"+
+      '<p class="mt-2 text-[13px] leading-relaxed text-base-content/60"><b class="text-warning">代价：</b>'+esc(r.caveat)+"</p></div>"+
+      '<div class="mt-4 space-y-2">'+barRow("耐打",r.dur)+barRow("飞行",r.fly)+"</div>"+
+      '<div class="mt-auto pt-5"><button type="button" class="btn btn-block '+(top?"btn-primary":"btn-outline btn-primary")+'" data-ball="'+b.id+'">就这款，算球速 →</button></div></div></article>';
+  }).join("");
+  Array.prototype.forEach.call($("pickGrid").querySelectorAll("button[data-ball]"),function(el){
+    el.onclick=function(){
+      state.ball=BALLS[+el.getAttribute("data-ball")];
+      $("sysOverride").value="auto"; renderModels(); syncTested(); calculate();
+      location.hash="place";
+    };
+  });
+  $("priceNote").innerHTML = "大字价是 2026-12-14 核的直购起价，不含多人团和拼团；渠道、要买几筒、要不要领券，都写在每张卡上。"+
+    "拼多多搜索要登录，公开价点来自中羽在线 12 月 9–13 日聚合的在售链接、什么值得买带日期的爆料和识货截至 12-14 的监控；合并链接的低配引流价、变体、二手和半筒价已剔除，账号券不同实付也会差一点。"+
+    "耐打和飞行条是定位与球友口碑的倾向，不是实验室测量。下单前复核型号、球速和结算价。 "+
+    '<a href="https://post.smzdm.com/p/avgpkvxn/" target="_blank" rel="noopener">什么值得买 10 月实测</a> · '+
+    '<a href="https://news.sina.cn/minsheng/2026-10-28/detail-iniwuehc6057283.d.html" target="_blank" rel="noopener">央视财经：价格回落</a>';
+}
+
+/* ---------- 买几筒 ---------- */
+function qtyFor(ball){
+  var r = recFor(ball), freq = state.freq;
+  var freqTxt = freq===1 ? "每周 1 次" : freq===2.5 ? "每周 2–3 次" : "每周 4 次以上";
+  if(ball.mat==="尼龙"){
+    return {first:1, rec:r, lines:["尼龙球一筒 "+(r?r.pack:6)+" 只够打很久，断了再补，不用囤。",
+      "冷天发沉是尼龙的通病，换快一档比多买一筒有用。"]};
+  }
+  if(ball.mat==="人造"){
+    return {first:freq>=4.5?3:2, rec:r, lines:["人造球耐打、不用熏，整场一次通常用掉 1–3 只。",
+      freqTxt+"的话，"+(freq>=4.5?"三筒":"两筒")+"能撑一阵；先确认打感合不合口味再多囤。"]};
+  }
+  var dur = r ? r.dur : (ball.mat==="鹅毛"?4:ball.mat==="鸭毛"?2:3);
+  var factor = {1:1.4,2:1.25,3:1,4:0.85,5:0.7}[dur];
+  var per = USES[state.use].per;
+  var loS = Math.max(1,Math.round(per[0]*factor)), hiS = Math.max(loS+1,Math.round(per[1]*factor));
+  function tubes(n){ var v=n*freq*4.3/12; return v<1 ? "不到 1" : String(Math.round(v*10)/10).replace(/\.0$/,""); }
+  var monthlyHi = hiS*freq*4.3/12;
+  return {first: monthlyHi<1.6 ? 1 : 2, rec:r, lines:[
+    "按"+USES[state.use].label+"估，整场一次约用掉 "+loS+"–"+hiS+" 只（两小时口径，打法越凶越多）；"+freqTxt+"，整场一个月约 "+tubes(loS)+"–"+tubes(hiS)+" 筒，四个人分摊再除以四。",
+    "先买 "+(monthlyHi<1.6?"一筒":"两筒")+"到场试准球速再囤——换季温度变了球速也变，毛片放久了还干，一次囤十筒容易砸手里。"]};
+}
+function renderQty(ball,sys,n){
+  var q = qtyFor(ball), r = q.rec;
+  var price = r ? "，约 ¥"+(r.lo*q.first)+" 起（"+r.chan+" ¥"+r.lo+"/筒起）" : "";
+  var check = "下单就核对两样："+ball.brand.split(" ")[0]+" "+ball.model+"、"+sys.label(n)+"。"+
+    (/\d/.test(ball.model) ? "「"+ball.model+"」是型号，"+sys.label(n)+"才是球速，两个别混。" : "");
+  var basis = r ? r.basis+"。价格是 2026-12-14 的直购快照，不用凑团，以结算页为准。"
+                : "这款没标价格，下单前自己比一下。";
+  $("qtyBox").innerHTML = '<p class="text-base leading-relaxed">先买 <b class="font-display text-3xl font-bold text-primary">'+q.first+" 筒</b>"+price+"。</p>"+
+    '<p class="mt-3 text-sm leading-relaxed">'+esc(check)+"</p>"+
+    '<p class="mt-2 text-xs leading-relaxed text-base-content/60">'+esc(basis)+"</p>"+
+    q.lines.map(function(l){return '<p class="mt-3 text-sm leading-relaxed">'+esc(l)+"</p>"}).join("");
+  return q;
+}
+
+/* ---------- 城市（海拔为市区约数） ---------- */
+var CITIES = [
+ ["华南",[["广州",10],["深圳",15],["东莞",20],["佛山",10],["珠海",10],["汕头",5],["南宁",80],["海口",15],["三亚",10],["香港",30]]],
+ ["华东",[["上海",5],["杭州",10],["南京",15],["苏州",5],["宁波",10],["合肥",30],["福州",15],["厦门",20],["济南",50],["青岛",30],["台北",10]]],
+ ["华北东北",[["北京",45],["天津",5],["石家庄",80],["太原",800],["呼和浩特",1050],["沈阳",50],["大连",30],["长春",220],["哈尔滨",150]]],
+ ["华中",[["武汉",25],["长沙",60],["郑州",110],["南昌",30]]],
+ ["西南",[["成都",500],["重庆",260],["贵阳",1100],["昆明",1890],["大理",1970],["丽江",2400],["拉萨",3650]]],
+ ["西北",[["西安",400],["兰州",1520],["西宁",2260],["银川",1100],["乌鲁木齐",800]]],
+ ["常去的国外城市",[["吉隆坡",65],["新加坡",15],["曼谷",5],["雅加达",10],["胡志明市",10],["东京",40],["首尔",40],["悉尼",40],["伦敦",15],["巴黎",35],["纽约",10],["洛杉矶",90],["多伦多",75],["温哥华",5],["丹佛",1610],["墨西哥城",2240]]]
+];
+
+var state = {
+  ball: BALLS.filter(function(b){return b.model==="AS-05"})[0],
+  brandFilter:"全部", mode:"cn", pref:0, cityName:"广州",
+  use:"duel", care:"durable", budget:170, freq:2.5
+};
+var $ = function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+
+/* ---------- 核心算法 ---------- */
+function inputs(){
+  return { t:+$("temp").value, h:clamp(+$("alt").value||0,0,5000), hum:+$("hum").value };
+}
+/* 76 系连续分：国内常用 = 18°C 海平面正好 77，每 10°C 一档；
+   品牌温度表 = 25°C 正好 77，每 7°C 一档（胜利表）；海拔每 700 米慢一档 */
+function metricScore(t,h,mode,pref){
+  var base = mode==="brand" ? 77+(25-t)/7 : 77+(18-t)/10;
+  return base - h/700 + (pref||0)*0.45;
+}
+/* 尤尼克斯官方温度表：25°C 正好 3 号，每 5°C 一档 */
+function yonexScore(t,h,pref){ return 3+(25-t)/5 - h/700 + (pref||0)*0.45; }
+/* 尼龙三档：0 慢 1 中 2 快，海拔折成等效温度 */
+function nylonScore(t,h,pref){ var te=t+h/80; return 1+(17.5-te)/10 + (pref||0)*0.3; }
+
+var SYSTEMS = {
+  metric:{min:73,max:80,unit:"速",label:function(n){return n+" 速"},
+          score:function(i){return metricScore(i.t,i.h,state.mode,state.pref)},
+          scale:[73,74,75,76,77,78,79,80]},
+  yonex:{min:1,max:5,unit:"号",label:function(n){return n+" 号"},
+         score:function(i){return yonexScore(i.t,i.h,state.pref)},scale:[1,2,3,4,5]},
+  old:{min:47,max:53,unit:"",label:function(n){return String(n)},
+       score:function(i){return metricScore(i.t,i.h,state.mode,state.pref)-27},
+       scale:[47,48,49,50,51,52,53]},
+  nylon:{min:0,max:2,unit:"",cn:true,
+         label:function(n){return ["绿盖 · 慢","蓝盖 · 中","红盖 · 快"][n]},
+         short:function(n){return ["绿盖","蓝盖","红盖"][n]},
+         score:function(i){return nylonScore(i.t,i.h,state.pref)},scale:[0,1,2]},
+  smf:{min:0,max:2,unit:"",cn:true,
+       label:function(n){return ["慢速","中速","快速"][n]},
+       short:function(n){return ["慢","中","快"][n]},
+       score:function(i){return nylonScore(i.t,i.h,state.pref)},scale:[0,1,2]}
+};
+function currentSys(){
+  var o=$("sysOverride").value;
+  return o==="auto" ? state.ball.sys : o;
+}
+function recommend(sysKey,i){
+  var s=SYSTEMS[sysKey], raw=s.score(i), n=clamp(Math.round(raw),s.min,s.max);
+  var frac=raw-Math.floor(raw);
+  var border = Math.abs(frac-0.5)<0.10 && raw>s.min && raw<s.max;
+  var other = border ? clamp(frac<0.5?Math.floor(raw)+1:Math.floor(raw),s.min,s.max) : null;
+  if(other===n) other=null;
+  return {raw:raw,n:n,other:other,clamped:Math.round(raw)!==n};
+}
+
+/* ---------- 型号列表 ---------- */
+function brands(){
+  var seen=[],out=["全部"];
+  BALLS.forEach(function(b){ if(seen.indexOf(b.brand)<0){seen.push(b.brand);out.push(b.brand)} });
+  return out;
+}
+function renderBrands(){
+  $("brands").innerHTML = brands().map(function(b){
+    return '<button type="button" class="chip btn btn-sm min-h-9 rounded-full font-medium'+(b===state.brandFilter?" on":"")+'" data-brand="'+esc(b)+'">'+esc(b.split(" ")[0])+"</button>";
+  }).join("");
+  Array.prototype.forEach.call($("brands").children,function(el){
+    el.onclick=function(){state.brandFilter=el.getAttribute("data-brand");renderBrands();renderModels()};
+  });
+}
+function renderModels(){
+  var q=$("q").value.trim().toLowerCase();
+  var list=BALLS.filter(function(b){
+    if(state.brandFilter!=="全部" && b.brand!==state.brandFilter) return false;
+    if(!q) return true;
+    return (b.brand+" "+b.model+" "+b.mat+" "+b.use+" "+b.note).toLowerCase().indexOf(q)>=0;
+  });
+  $("modelList").innerHTML = list.length ? list.map(function(b){
+    return '<button type="button" class="model flex min-h-14 w-full items-center gap-3 border-b border-base-300 px-4 py-3 text-left last:border-b-0'+(state.ball.id===b.id?" on":"")+'" data-id="'+b.id+'">'+
+      '<span class="model-dot h-2.5 w-2.5 shrink-0 rounded-full"></span>'+
+      '<span class="min-w-0 flex-1"><span class="block truncate text-[15px] font-bold">'+esc(b.model)+'</span>'+
+      '<span class="mt-0.5 block text-xs leading-relaxed text-base-content/60">'+esc(b.brand)+(b.note?" · "+esc(b.note):"")+'</span></span>'+
+      '<span class="shrink-0 text-right text-xs leading-relaxed text-base-content/60">'+esc(b.mat)+"<br>"+esc(b.use)+"</span></button>";
+  }).join("") : '<div class="px-4 py-8 text-center text-sm leading-relaxed text-base-content/60">没搜到这款。<br>点下面「自己填一款」，填了品牌型号和标法一样能算。</div>';
+  $("listFoot").textContent = "共 "+list.length+" 款" + (state.brandFilter!=="全部"?" · "+state.brandFilter:"") + " · 点一款选中";
+  Array.prototype.forEach.call($("modelList").querySelectorAll(".model"),function(el){
+    el.onclick=function(){
+      state.ball=BALLS[+el.getAttribute("data-id")];
+      $("sysOverride").value="auto"; renderModels(); syncTested(); calculate(); closePicker();
+      location.hash="place";
+    };
+  });
+}
+function renderQuick(){
+  var picks=[["AS-05","尤尼克斯 AS-05"],["3号","亚狮龙 3号"],["5号","亚狮龙 5号"],
+             ["红超","红超"],["大师6号","胜利大师6号"],["G200","李宁 G200"],["Mavis 350","尼龙 Mavis 350"]];
+  $("quick").innerHTML=picks.map(function(p,i){
+    return '<button type="button" class="chip btn btn-sm min-h-9 rounded-full font-medium" data-i="'+i+'">'+p[1]+"</button>";
+  }).join("");
+  Array.prototype.forEach.call($("quick").children,function(el){
+    el.onclick=function(){
+      var p=picks[+el.getAttribute("data-i")];
+      var b=BALLS.filter(function(x){
+        if(p[0]==="3号"||p[0]==="5号") return x.brand.indexOf("亚狮龙")===0 && x.model===p[0];
+        return x.model===p[0];
+      })[0];
+      if(!b) return;
+      state.ball=b; state.brandFilter="全部"; $("q").value=""; $("sysOverride").value="auto";
+      renderBrands(); renderModels(); syncTested(); calculate(); closePicker();
+      location.hash="place";
+    };
+  });
+}
+
+/* ---------- 城市 / 预设 ---------- */
+function renderCities(){
+  var html="";
+  CITIES.forEach(function(g){
+    html+='<optgroup label="'+g[0]+'">';
+    g[1].forEach(function(c){ html+='<option value="'+c[1]+'" data-name="'+c[0]+'"'+(c[0]==="广州"?" selected":"")+">"+c[0]+" · 约 "+c[1]+" 米</option>" });
+    html+="</optgroup>";
+  });
+  html+='<option value="custom" data-name="自定义">其他地方（自己填海拔）</option>';
+  $("city").innerHTML=html;
+}
+function renderPresets(){
+  var p=[["冷馆 12°C",12],["冬天无空调 18°C",18],["春秋 22°C",22],["夏天空调 25°C",25],["夏天无空调 31°C",31]];
+  $("tempPresets").innerHTML=p.map(function(x){
+    return '<button type="button" class="chip btn btn-sm min-h-9 rounded-full font-medium" data-t="'+x[1]+'">'+x[0]+"</button>";
+  }).join("");
+  Array.prototype.forEach.call($("tempPresets").children,function(el){
+    el.onclick=function(){ $("temp").value=el.getAttribute("data-t"); calculate(); };
+  });
+}
+function seg(id,fn){
+  Array.prototype.forEach.call($(id).children,function(el){
+    el.onclick=function(){
+      Array.prototype.forEach.call($(id).children,function(x){x.classList.remove("on")});
+      el.classList.add("on"); fn(el.getAttribute("data-v")); calculate();
+    };
+  });
+}
+function syncTested(){
+  var sys=SYSTEMS[currentSys()];
+  $("tested").innerHTML=sys.scale.map(function(n){
+    return '<option value="'+n+'">'+esc(sys.label(n))+"</option>";
+  }).join("");
+  var rec=recommend(currentSys(),inputs());
+  $("tested").value=String(rec.n);
+}
+
+/* ---------- 文案 ---------- */
+function tipFor(ball,i,sysKey,n){
+  var tips=[];
+  if(ball.mat==="鸭毛"){
+    tips.push(i.t<=20 ? "<b>鸭毛冬天偏脆</b>：打之前蒸汽熏 10–20 秒，或提前一晚在筒里放块拧干的湿纸巾，毛片润了耐打度差一截。"
+                      : "鸭毛球切削、劈吊最伤毛；热身先拉高远找手感，别一上来就杀。");
+  } else if(ball.mat==="鹅毛"){
+    tips.push("这款是鹅毛，毛杆粗、耐打些，但干冷天一样会脆，熏一下不亏。");
+  } else if(ball.mat==="尼龙"){
+    tips.push("尼龙球不用熏、不用保养，但对温度比羽毛球更敏感：冷天明显发沉，换快一档别硬扛。");
+  } else if(ball.mat==="人造"){
+    tips.push("人造球不用熏球，飞行一致性靠的是毛杆和毛叶，断了就是断了，别指望捋顺。");
+  } else {
+    tips.push("羽毛球打之前熏一下，毛片微微发润、不脆就行，宁可少熏别多熏。");
+  }
+  if(i.hum<45 && (ball.mat==="鸭毛"||ball.mat==="鹅毛"||ball.mat==="羽毛"))
+    tips.push("馆里湿度只有 "+i.hum+"%，很干——这是毛片开裂的头号原因，熏球比换品牌管用。");
+  if(i.hum>=80 && (ball.mat==="鸭毛"||ball.mat==="鹅毛"||ball.mat==="羽毛"))
+    tips.push("湿度 "+i.hum+"% 偏潮，毛片吸水会变重发飘，球别长期放馆里，筒盖盖紧。");
+  if(sysKey==="metric" && n<=75) tips.push("这个号在平原零售很少见，多半要走高原球渠道；先问当地球馆常用几速。");
+  if(sysKey==="metric" && n>=78) tips.push("78 速以上国内零售不多，买不到就用 77 速并把球熏透，或等馆里暖和点再打。");
+  if(sysKey==="yonex" && n===5) tips.push("5 号是冷馆号，国内现货少；买不到可用 4 号，落点会略短一点。");
+  if(sysKey==="yonex" && n===1) tips.push("1 号是极热或高原才用的号，现货很少，先确认馆里温度没填错。");
+  return tips.join(" ");
+}
+
+var lastSummary="";
+function calculate(){
+  var i=inputs(), ball=state.ball, sysKey=currentSys(), sys=SYSTEMS[sysKey];
+  $("selBallName").textContent=ball.brand.split(" ")[0]+" "+ball.model;
+  var _r=recFor(ball);
+  $("selBallMeta").textContent=ball.mat+" · "+ball.use+
+    (_r ? " · "+_r.chan+" ¥"+_r.lo+"/筒起（"+_r.pack+" 只）" : (ball.note?" · "+ball.note:""));
+  $("altWrap").hidden = $("city").value!=="custom";
+  $("tempOut").innerHTML=i.t+"<small> °C</small>";
+  $("humOut").innerHTML=i.hum+"<small> %</small>";
+  $("modeNote").textContent =
+      sysKey==="yonex" ? "这款球按尤尼克斯自己的官方温度表算，口径开关对它不起作用；海拔仍会修正。"
+    : sysKey==="nylon" ? "这款看盖子颜色，口径开关对它不起作用；馆内温度和海拔决定。"
+    : sysKey==="smf" ? "这款只有慢 / 中 / 快三档，口径开关对它不起作用；馆内温度和海拔决定。"
+    : sysKey==="old" ? (state.mode==="cn"
+        ? "按国内球馆常用口径折成这款筒上的旧标，50 约等于 77 速。"
+        : "按品牌温度表口径折成这款筒上的旧标，比国内球馆实际开的快一档左右，照这个买先试一筒。")
+    : state.mode==="cn"
+      ? "国内球馆实际开球的口径：海平面 18°C 用 77 速，空调馆 25°C 上下换 76 速。"
+      : "胜利公开温度表：21.5–28.5°C 用 77 速，更冷就 78 速。比国内球馆实际开的快一档左右，照这个买先试一筒。";
+
+  var rec=recommend(sysKey,i), n=rec.n, byTest=false, testNote="";
+  var test=$("test").value;
+  $("testedWrap").style.display = test==="none" ? "none" : "block";
+  if(test!=="none"){
+    var tv=+$("tested").value;
+    byTest=true;
+    if(test==="short"){ n=clamp(tv+1,sys.min,sys.max); testNote="你试的 "+sys.label(tv)+" 落点太短，快一档"; }
+    if(test==="long"){ n=clamp(tv-1,sys.min,sys.max); testNote="你试的 "+sys.label(tv)+" 飞过合格区，慢一档"; }
+    if(test==="ok"){ n=tv; testNote="你试的 "+sys.label(tv)+" 正好合格，就它"; }
+  }
+
+  $("rBall").innerHTML="<b>"+esc(ball.brand.split(" ")[0])+" "+esc(ball.model)+"</b><br>"+
+    esc(ball.mat)+" · "+esc(ball.use)+(ball.note?" · "+esc(ball.note):"")+
+    "<br>"+esc(state.cityName)+" · 海拔约 "+i.h+" 米 · 馆内 "+i.t+"°C";
+  $("rBuy").textContent = byTest ? "按你的试球结果，买这个号" : "买这个号";
+  var big = sys.cn ? sys.short(n) : String(n);
+  $("rNum").textContent=big;
+  $("rNum").className="font-display font-bold leading-none tracking-tight text-accent "+
+    (sys.cn ? "text-6xl sm:text-7xl" : "text-8xl sm:text-9xl");
+  $("rUnit").textContent = sys.cn ? (sysKey==="nylon" ? "· "+["慢","中","快"][n] : "速") : sys.unit;
+
+  $("rScale").innerHTML=sys.scale.map(function(v){
+    var cls = "min-w-0 flex-1 rounded-lg px-1 py-2 text-center font-display text-sm font-semibold "+
+      (v===n ? "bg-accent text-accent-content"
+             : (!byTest && rec.other===v ? "bg-accent/30 text-accent" : "bg-neutral-content/10 text-neutral-content/60"));
+    return '<div class="'+cls+'">'+esc(sys.cn?sys.short(v):String(v))+"</div>";
+  }).join("");
+
+  var alt=$("rAlt");
+  if(byTest && n!==rec.n){
+    alt.textContent="和按温度海拔算的 "+sys.label(rec.n)+" 不一样——听试球的。球筒批次、馆里气流都会让公式失准，落点不会。";
+    alt.className="mt-5 rounded-2xl border border-warning/40 bg-warning/20 px-4 py-3 text-sm leading-relaxed text-neutral-content";
+  } else if(!byTest && rec.other!==null){
+    alt.textContent="正卡在两档之间："+sys.label(n)+" 和 "+sys.label(rec.other)+" 都说得通。馆里偏冷、想省力选快的；偏热、怕出界选慢的。能试球就别猜。";
+    alt.className="mt-5 rounded-2xl border border-warning/40 bg-warning/20 px-4 py-3 text-sm leading-relaxed text-neutral-content";
+  } else if(rec.clamped && !byTest){
+    alt.textContent = (sysKey==="yonex" && rec.raw>5)
+      ? "馆里很冷，已经到尤尼克斯常规 1–5 号的头了（日本版还有更快的 6、7 号）。国内就买 5 号，落点略短是正常的。"
+      : "条件已经超出常规球速范围了。"+(i.h>=2500?"这个海拔多半要用当地的高原专用球，问球馆最准。":"先确认温度和海拔没填错，再问球馆常用几速。");
+    alt.className="mt-5 rounded-2xl border border-warning/40 bg-warning/20 px-4 py-3 text-sm leading-relaxed text-neutral-content";
+  } else { alt.className="hidden"; alt.textContent=""; }
+
+  var rows=[];
+  if(byTest) rows.push(["试球结果",testNote]);
+  rows.push(["馆内温度", i.t+"°C · "+(i.t<=14?"冷，空气密，球飞不远，要快球":i.t<=21?"偏凉":i.t<=27?"适中":"热，空气稀，球容易飞出界，要慢球")]);
+  rows.push(["海拔", i.h<300 ? "约 "+i.h+" 米，基本不修正" :
+    "约 "+i.h+" 米，空气稀，慢约 "+(Math.round(i.h/700*10)/10)+" 档"]);
+  rows.push(["标法", {metric:"74–79 速，号越大越快",yonex:"尤尼克斯 1–5 号，号越大越快",
+    old:"旧标 48–52，50 约等于 77 速",nylon:"尼龙球看盖子颜色",smf:"慢 / 中 / 快三档"}[sysKey]]);
+  if(state.pref!==0) rows.push(["手感偏好", state.pref>0?"偏快，已往快里推了半档":"偏慢，已往慢里推了半档"]);
+  if(!byTest) rows.push(["公式落点", sys.cn ? "落在「"+sys.label(n)+"」区" : "连续值 "+(Math.round(rec.raw*100)/100)+"，取整 "+sys.label(n)]);
+  $("rWhy").innerHTML=rows.map(function(r){
+    return '<div class="flex items-baseline justify-between gap-5 border-b border-base-300 py-3 text-sm last:border-b-0">'+
+      '<span class="shrink-0 text-base-content/60">'+esc(r[0])+'</span><b class="text-right font-semibold leading-relaxed">'+esc(r[1])+"</b></div>";
+  }).join("");
+  $("rTip").innerHTML=tipFor(ball,i,sysKey,n);
+  var _q=renderQty(ball,sys,n);
+  lastSummary=ball.brand.split(" ")[0]+" "+ball.model+"，"+state.cityName+"（海拔约"+i.h+"米）馆内"+i.t+"°C，买 "+sys.label(n)+"。"+
+    (byTest?"按试球结果修正。":"")+"先买 "+_q.first+" 筒。到场再试一下落点：端线下手全力打，落在对方端线前53–99厘米合格。";
+
+  /* 试球：只讲选出来的这款和这个号 */
+  var _name = ball.brand.split(" ")[0]+" "+ball.model;
+  $("testSub").innerHTML = "拿你买的 <b>"+esc(_name)+" "+esc(sys.label(n))+"</b> 按世界羽联规则第 3 条试：站在端线上，下手全力沿边线方向往上打，落在对方端线前 <b>53–99 厘米</b>之间就是合格。";
+  var _faster = n<sys.max ? "这款换 "+sys.label(n+1) : "这已经是这款最快的一档，先确认馆温没填错、球熏透了";
+  var _slower = n>sys.min ? "这款换 "+sys.label(n-1) : "这已经是这款最慢的一档，先确认馆温没填错";
+  $("testNote").innerHTML = "<b>落得太短</b> → "+esc(_faster)+"。<b>飞过合格区甚至出界</b> → "+esc(_slower)+"。把试球结果填回上面的「细节调整」，最上面的号会跟着改。";
+
+  /* 页脚：只留这款的算法与价格口径 */
+  var _algo =
+      sysKey==="yonex" ? "这款的 1–5 号按尤尼克斯官方温度表算（1 号 33°C 以上、2 号 27–33°C、3 号 22–28°C、4 号 17–23°C、5 号 18°C 以下），海拔另作修正。"
+    : sysKey==="nylon" ? "盖子颜色按馆内温度和海拔估算。"
+    : sysKey==="smf" ? "慢 / 中 / 快按馆内温度和海拔估算。"
+    : state.mode==="brand" ? "你选的是品牌温度表口径，按胜利公开表折算（76 速 28.5°C 以上、77 速 21.5–28.5°C、78 速更冷）；海拔约每 700 米慢一档，是估算。"
+    : "你选的是国内球馆常用口径，是经验校准，不是厂家官方说法；海拔约每 700 米慢一档，是估算。";
+  var _links = [];
+  if(sysKey==="yonex") _links.push('<a href="https://yonex-fareast.com/product/aerosensa-10/" target="_blank" rel="noopener">尤尼克斯 AEROSENSA 温度等级</a>');
+  if(state.mode==="brand" && (sysKey==="metric"||sysKey==="old")) _links.push('<a href="https://www.tipolab.org/badminton/shuttle-speed" target="_blank" rel="noopener">胜利速度表与世界羽联试球规则整理</a>');
+  if(_r) _links.push('<a href="https://post.smzdm.com/p/avgpkvxn/" target="_blank" rel="noopener">什么值得买 10 月球价实测</a>');
+  if(ball.brand.indexOf("亚狮龙")===0 && ball.model==="5号") _links.push('<a href="https://wiki.smzdm.com/p/7dqedy8/" target="_blank" rel="noopener">亚狮龙5号拼多多价记录</a>');
+  $("resultFooter").innerHTML = esc(_algo)+
+    (_r ? "这款的价格是 2026-12-14 的 "+esc(_r.chan)+" 直购快照，不用凑团，条件写在「买几筒」里；消耗量是整场口径的经验估算。" : "这款没标价格；消耗量是整场口径的经验估算。")+
+    "材质与定位按常见在售版本整理，以球筒标注为准，最后以到场试球为准。"+
+    (_links.length ? "<br>参考："+_links.join(" · ") : "");
+}
+
+/* ---------- 事件 ---------- */
+$("q").addEventListener("input",renderModels);
+$("temp").addEventListener("input",calculate);
+$("hum").addEventListener("input",calculate);
+$("alt").addEventListener("input",function(){
+  if($("city").value!=="custom" && +$("city").value!==+$("alt").value){
+    $("city").value="custom"; state.cityName="自定义地点";
+  }
+  calculate();
+});
+$("city").addEventListener("change",function(){
+  var o=$("city").selectedOptions[0];
+  state.cityName = $("city").value==="custom" ? "自定义地点" : o.getAttribute("data-name");
+  if($("city").value!=="custom") $("alt").value=$("city").value;
+  calculate();
+});
+$("sysOverride").addEventListener("change",function(){syncTested();calculate()});
+$("test").addEventListener("change",function(){ if($("test").value!=="none") syncTested(); calculate(); });
+$("tested").addEventListener("change",calculate);
+seg("modeSeg",function(v){state.mode=v});
+seg("prefSeg",function(v){state.pref=+v});
+
+$("customToggle").onclick=function(){
+  var p=$("customPanel"); p.classList.toggle("open");
+  if(p.classList.contains("open")) $("cBrand").focus();
+};
+$("customUse").onclick=function(){
+  var b=$("cBrand").value.trim()||"自定义", m=$("cModel").value.trim()||"未命名型号";
+  state.ball={id:-1,brand:b,model:m,mat:$("cMat").value,use:$("cUse").value,sys:$("cSys").value,note:"你自己填的"};
+  $("sysOverride").value="auto";
+  renderModels(); syncTested(); calculate();
+  closePicker();
+  location.hash="place";
+};
+$("copyBtn").onclick=function(){
+  var btn=$("copyBtn");
+  function done(){ btn.textContent="已复制，去发给球友吧"; setTimeout(function(){btn.textContent="复制结论，发给球友"},2200); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(lastSummary).then(done,function(){ btn.textContent=lastSummary; });
+  } else {
+    var ta=document.createElement("textarea"); ta.value=lastSummary; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand("copy");done()}catch(e){btn.textContent=lastSummary}
+    document.body.removeChild(ta);
+  }
+};
+
+
+/* ---------- 四步导航 ---------- */
+function closePicker(){
+  $("picker").hidden=true;
+  $("pickerToggle").textContent="打开球库";
+  $("pickerToggle").setAttribute("aria-expanded","false");
+}
+function openPicker(){
+  $("picker").hidden=false;
+  $("pickerToggle").textContent="收起球库";
+  $("pickerToggle").setAttribute("aria-expanded","true");
+}
+$("pickerToggle").onclick=function(){
+  if($("picker").hidden){ openPicker(); $("q").focus(); } else closePicker();
+};
+function optGroup(id,fn){
+  Array.prototype.forEach.call($(id).children,function(el){
+    el.onclick=function(){
+      Array.prototype.forEach.call($(id).children,function(x){x.classList.remove("on")});
+      el.classList.add("on"); fn(el.getAttribute("data-v")); calculate();
+    };
+  });
+}
+optGroup("useOpts",function(v){state.use=v});
+optGroup("prefOpts",function(v){state.care=v});
+optGroup("budgetOpts",function(v){state.budget=+v});
+optGroup("freqOpts",function(v){state.freq=+v});
+
+var wantLibrary=false;
+function showView(){
+  var h=location.hash.replace("#","");
+  if(["picks","place","result"].indexOf(h)<0) h="home";
+  $("homeView").hidden = h!=="home";
+  $("picksView").hidden = h!=="picks";
+  $("placeView").hidden = h!=="place";
+  $("resultView").hidden = h!=="result";
+  if(h==="picks") renderPicks();
+  window.scrollTo({top:0,behavior:"instant"});
+  if(h==="picks" && wantLibrary){
+    wantLibrary=false; openPicker();
+    $("pickerToggle").scrollIntoView();
+  }
+}
+window.addEventListener("hashchange",showView);
+$("toPicksBtn").onclick=function(){ calculate(); location.hash="picks"; if(location.hash==="#picks") showView(); };
+$("skipBtn").onclick=function(){ wantLibrary=true; location.hash="picks"; showView(); };
+$("picksBackBtn").onclick=function(){ location.hash="home"; };
+$("placeBackBtn").onclick=function(){ location.hash="picks"; };
+$("goBtn").onclick=function(){
+  calculate();
+  if(location.hash==="#result") showView(); else location.hash="result";
+};
+$("backBtn").onclick=function(){ location.hash="place"; };
+$("restartBtn").onclick=function(){ location.hash="home"; };
+
+/* ---------- 启动 ---------- */
+renderQuick(); renderBrands(); renderModels(); renderCities(); renderPresets(); syncTested(); calculate();
+showView();
+</script>
+</body>
+</html>

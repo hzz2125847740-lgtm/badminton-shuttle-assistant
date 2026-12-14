@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="羽毛球选球助手：按偏好与预算推荐球种，结合拼多多直购价、城市与馆内温度，算出球速、买几筒和每小时球费。">
+<link rel="icon" href="data:,">
+<title>羽毛球选球助手</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<main id="homeView">
+  <h1>羽毛球选球助手</h1>
+  <p class="sub">买哪款、几速、买几筒，一次算清。价格为 2026-12-14 核查的直购价，不含多人团。</p>
+  <div class="steps" id="steps"><div>偏好预算</div><div>挑球</div><div>城市温度</div><div>球速</div></div>
+  <div class="card">
+    <p class="q">主要怎么打？</p>
+    <div class="grid2" id="useOpts">
+      <button type="button" class="opt" data-v="beginner"><b>新手 / 随便打</b><span>刚上手，或者出出汗</span></button>
+      <button type="button" class="opt" data-v="training"><b>日常训练</b><span>固定球局、练球，消耗量大</span></button>
+      <button type="button" class="opt" data-v="duel"><b>业余对抗</b><span>认真打比分，在乎落点手感</span></button>
+      <button type="button" class="opt" data-v="match"><b>正式比赛</b><span>校内赛、俱乐部赛</span></button>
+    </div>
+    <p class="q">最看重什么？</p>
+    <div class="grid2" id="prefOpts">
+      <button type="button" class="opt" data-v="durable"><b>耐打</b><span>别一局废三颗，心疼</span></button>
+      <button type="button" class="opt" data-v="flight"><b>飞行手感</b><span>落点准、声音脆</span></button>
+      <button type="button" class="opt" data-v="balanced"><b>均衡性价比</b><span>按每小时球费算账</span></button>
+      <button type="button" class="opt" data-v="easy"><b>省事</b><span>不用熏球保养</span></button>
+    </div>
+    <p class="q">每筒预算（单筒直购价）</p>
+    <div class="chips" id="budgetOpts">
+      <button type="button" class="chip" data-v="100">100 以内</button>
+      <button type="button" class="chip" data-v="130">130 以内</button>
+      <button type="button" class="chip" data-v="170">170 以内</button>
+      <button type="button" class="chip" data-v="220">220 以内</button>
+      <button type="button" class="chip" data-v="999">不限</button>
+    </div>
+    <p class="q">多久打一次？几个人分摊球费？</p>
+    <div class="chips" id="freqOpts">
+      <button type="button" class="chip" data-v="1">每周 1 次</button>
+      <button type="button" class="chip" data-v="2.5">每周 2–3 次</button>
+      <button type="button" class="chip" data-v="4.5">每周 4 次以上</button>
+    </div>
+    <div class="chips" id="playerOpts" style="margin-top:10px">
+      <button type="button" class="chip" data-v="2">2 人</button>
+      <button type="button" class="chip" data-v="4">4 人</button>
+      <button type="button" class="chip" data-v="6">6 人</button>
+    </div>
+    <div class="chips" id="singlesOpts" style="margin-top:10px">
+      <button type="button" class="chip" data-v="0">主要双打</button>
+      <button type="button" class="chip" data-v="1">主要单打（耗球约 1.5 倍）</button>
+    </div>
+    <button class="btn" id="toPicksBtn" type="button">看推荐的球 →</button>
+    <button class="btn ghost" id="skipBtn" type="button">已经定好打哪款了？直接从球库选</button>
+  </div>
+</main>
+
+<section id="picksView" class="wide" hidden>
+  <button class="back" id="picksBackBtn" type="button">← 改偏好与预算</button>
+  <h2 id="picksTitle">这几款适合你</h2>
+  <p class="sub" id="picksSub"></p>
+  <div class="pickgrid" id="pickGrid"></div>
+  <p class="foot" id="priceNote"></p>
+  <div class="card">
+    <b>没看中？从球库里选</b>
+    <p class="meta" style="margin-top:4px">库里是常见在售型号，选了只算球速和筒数；有价格数据的会带上。</p>
+    <button class="btn outline" id="pickerToggle" type="button" aria-expanded="false">打开球库</button>
+    <div id="picker" hidden>
+      <div class="chips" id="quick" style="margin-top:14px"></div>
+      <input type="search" id="q" placeholder="搜品牌、型号或材质，如 as05、亚狮龙5…" autocomplete="off" style="margin-top:12px">
+      <div class="chips" id="brands" style="margin-top:12px"></div>
+      <div class="listbox" id="modelList"></div>
+      <p class="meta" id="listFoot" style="margin-top:8px"></p>
+      <button class="btn outline" id="customToggle" type="button">＋ 库里没有？自己填一款</button>
+      <div id="customPanel" hidden style="margin-top:14px">
+        <label class="lab" for="cBrand">品牌</label>
+        <input type="text" id="cBrand" placeholder="如：薰风">
+        <label class="lab" for="cModel">型号</label>
+        <input type="text" id="cModel" placeholder="如：红4">
+        <label class="lab" for="cMat">材质</label>
+        <select id="cMat"><option>鹅毛</option><option>鸭毛</option><option>羽毛</option><option>尼龙</option><option>人造</option></select>
+        <label class="lab" for="cUse">用途</label>
+        <select id="cUse"><option>对抗</option><option>比赛</option><option>训练</option><option>入门</option><option>多球耐打</option></select>
+        <label class="lab" for="cSys">球筒上怎么标球速</label>
+        <select id="cSys">
+          <option value="metric">76 / 77 / 78 速</option>
+          <option value="yonex">尤尼克斯 1–5 号</option>
+          <option value="nylon">尼龙盖子颜色（绿/蓝/红）</option>
+          <option value="smf">慢 / 中 / 快三档</option>
+          <option value="old">旧标 50 / 51</option>
+        </select>
+        <p class="meta" id="customWarn" style="color:#b3261e;margin-top:8px"></p>
+        <button class="btn" id="customUse" type="button">用这款算</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="placeView" hidden>
+  <button class="back" id="placeBackBtn" type="button">← 换一款球</button>
+  <h2>在哪儿打？</h2>
+  <p class="sub">城市决定海拔，馆内温度决定空气密度，两个一起定球速。</p>
+  <div class="card">
+    <div style="font-size:18px;font-weight:700" id="selBallName"></div>
+    <div class="meta" id="selBallMeta"></div>
+    <label class="lab" for="city">城市</label>
+    <select id="city"></select>
+    <div id="altWrap" hidden>
+      <label class="lab" for="alt">海拔（米）</label>
+      <input type="number" id="alt" min="0" max="5000" step="10" value="10">
+    </div>
+    <label class="lab" for="temp">馆内温度</label>
+    <div class="sliderow">
+      <input type="range" id="temp" min="-5" max="40" step="1" value="18">
+      <output id="tempOut">18<small> °C</small></output>
+    </div>
+    <div class="chips" id="tempPresets" style="margin-top:10px">
+      <button type="button" class="chip" data-t="12">冷馆 12°C</button>
+      <button type="button" class="chip" data-t="18">冬天无空调 18°C</button>
+      <button type="button" class="chip" data-t="22">春秋 22°C</button>
+      <button type="button" class="chip" data-t="25">夏天空调 25°C</button>
+      <button type="button" class="chip" data-t="31">夏天无空调 31°C</button>
+    </div>
+    <button class="btn" id="goBtn" type="button">算球速 →</button>
+  </div>
+</section>
+
+<section id="resultView" class="wide" hidden>
+  <button class="back" id="backBtn" type="button">← 改城市与温度</button>
+  <button class="back" id="restartBtn" type="button" style="float:right">重新挑球</button>
+  <div class="result">
+    <div class="ball" id="rBall"></div>
+    <p class="buy" id="rBuy">买这个号</p>
+    <div><span class="bignum" id="rNum">—</span><span class="bigunit" id="rUnit"></span></div>
+    <div class="scale" id="rScale"></div>
+    <div class="alert" id="rAlt" hidden></div>
+    <button class="btn" id="copyBtn" type="button" style="background:var(--accent);color:#12241a">复制结论，发给球友</button>
+    <button class="btn ghost" id="shareBtn" type="button" style="color:var(--dark-ink)">复制分享链接（带当前选择）</button>
+  </div>
+  <div class="card">
+    <b>为什么是这个号</b>
+    <div id="rWhy" style="margin-top:6px"></div>
+    <div class="tip" id="rTip"></div>
+  </div>
+  <div class="card">
+    <b>买几筒 · 花多少钱</b>
+    <div id="qtyBox" style="margin-top:10px"></div>
+  </div>
+  <div class="card">
+    <b>细节调整</b>
+    <label class="lab" for="sysOverride">球速标法</label>
+    <select id="sysOverride">
+      <option value="auto">按这款球的标法（自动）</option>
+      <option value="metric">76 / 77 / 78 速</option>
+      <option value="yonex">尤尼克斯 1–5 号</option>
+      <option value="nylon">尼龙盖子颜色</option>
+      <option value="smf">慢 / 中 / 快三档</option>
+      <option value="old">旧标 50 / 51</option>
+    </select>
+    <label class="lab">球速口径</label>
+    <div class="seg" id="modeSeg">
+      <button type="button" data-v="cn">国内球馆常用<small>广州冬天 77 速那套</small></button>
+      <button type="button" data-v="brand">品牌温度表<small>胜利表，偏快一档</small></button>
+    </div>
+    <p class="meta" id="modeNote" style="margin-top:8px"></p>
+    <label class="lab">手感偏好</label>
+    <div class="seg" id="prefSeg">
+      <button type="button" data-v="-1">偏慢<small>控球、不出界</small></button>
+      <button type="button" data-v="0">标准<small>按合格落点</small></button>
+      <button type="button" data-v="1">偏快<small>省力、好借力</small></button>
+    </div>
+    <label class="lab" for="hum">馆内湿度（只作熏球/备选参考，不改主号）</label>
+    <div class="sliderow">
+      <input type="range" id="hum" min="20" max="95" step="5" value="60">
+      <output id="humOut">60<small> %</small></output>
+    </div>
+    <label class="lab" for="test">到场试过球了？</label>
+    <select id="test">
+      <option value="none">还没试，按公式</option>
+      <option value="short">试了，落点太短</option>
+      <option value="ok">试了，正好合格</option>
+      <option value="long">试了，飞过合格区</option>
+    </select>
+    <div id="testedWrap" style="display:none">
+      <label class="lab" for="tested">试的是几号</label>
+      <select id="tested"></select>
+    </div>
+  </div>
+  <div class="card">
+    <b>到场怎么试球</b>
+    <p id="testSub" style="margin-top:8px;font-size:14px"></p>
+    <p id="testNote" style="margin-top:8px;font-size:14px"></p>
+  </div>
+  <footer class="foot" id="resultFooter"></footer>
+</section>
+<script>/*__DATA__*/</script>
+<script>/*__CORE__*/</script>
+<script>/*__UI__*/</script>
+</body>
+</html>
