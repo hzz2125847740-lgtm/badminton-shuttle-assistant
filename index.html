@@ -540,11 +540,11 @@ button.listitem { width: 100%; border: 0; border-bottom: 1px solid var(--line2);
       <p><strong>推荐排序。</strong> 先看你最看重什么，再看别的：选「打感」就先按打感档位排，档位高的在前，便宜的训练球不会因为便宜排到前面；选「耐打」同理先按耐打档位排。同档位时再比场景适配（×3）、另一项分档（×1.5）、定位（打感优先或对抗/比赛场景时比赛定位 +2、对抗 +1.5、训练 −2、入门 −3；耐打优先时多球耐打 +1.5、对抗 +1、训练 +0.5）和主力款加分（固定 +1.5，只在同档内起作用）。选「性价比」时才按球费排：性价比项权重 10，按人均每小时球费与主力款中位数的比值取对数压缩，再加场景适配×1、耐打×1、打感×2。选「均衡」按场景适配×4 + 耐打×3 + 打感×3 + 定位与主力信号综合。预算不限时不奖励便宜（性价比权重为 0）；预算有限时性价比权重 = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧越看性价比（每筒 ¥160 时权重 1、¥120 时 2、¥80 时 3）。价格只在档位和综合分完全相同时作最后参考。用途和材质来自球库资料，购买前请核对球筒标签。</p>
       <p><a href="archive/v2-index.html">查看历史版本</a></p>
     </div>
-    <div class="secthead"><h2>权威测评与来源</h2><span class="chip">2026-12-14 核查</span></div>
+    <div class="secthead"><h2>数据来源与证据</h2><span class="chip">2026-12-14 核查</span></div>
     <p class="muted">先说结论：没有覆盖国内主力 15 款的公开逐款实测数据库。BWF 给规格和认证门槛，学术研究给飞行原理，中羽在线给累计口碑；本站耐打、打感仍是低可信经验分档，不冒充实测。下面每条都标了类型、可信度、测了什么和覆盖哪些型号，点标题看原文。</p>
     <div id="reviews-sources" class="panel source-panel"></div>
     <div class="secthead"><h2>主力 15 款口碑</h2><span class="chip">中羽在线累计</span></div>
-    <p class="muted">口碑总分不是耐打或打感的实测分，样本口径（想要、用过、购买）照原文标明、不可混用。李宁 G200 未核到中羽评分，明说未覆盖。推荐卡和决策卡的依据里也能看到对应型号这一行。</p>
+    <p class="muted">口碑总分不是耐打或打感的实测分，样本口径（想要、用过、购买）照原文标明、不可混用。李宁 G200 中羽装备原页 5.2 分、1068 人点过「用过」（人数不是打分人数）。推荐卡和决策卡的依据里也能看到对应型号这一行。</p>
     <div id="reviews-models" class="panel source-panel"></div>
   </section>
 </main>
@@ -2496,7 +2496,7 @@ var HEROES = [
  { brand: "尤尼克斯", model: "Mavis 600", signal: "中羽榜单 1478 人用过；拼多多明确款销量 2000+（聚合）", channel: "中羽在线聚合", checked: "2026-12-14", conf: "中" }
 ];
 </script>
-<script>/* 权威测评与来源（2026-12-14 北京时间联网核查，全文见 docs/REVIEWS.md）。
+<script>/* 数据来源与证据（2026-12-14 北京时间联网核查，全文见 docs/REVIEWS.md）。
    结论先行：没有覆盖国内主力 15 款的公开逐款实测数据库。BWF 给规格与认证门槛，
    学术研究给飞行物理量，中羽在线给累计口碑；本站耐打/打感仍是低可信经验分档，
    不把任何外部来源包装成本站实测分。kind 区分：官方规格/官方认证/学术实测/
@@ -2523,10 +2523,10 @@ var REVIEW_SOURCES = [
     what: "Victor New Carbon Sonic Max 与 Yonex Crosswind 70 在 Grade 3 与青少年国际赛事试用，收集数据再决定是否推广。",
     cover: "仅上述 2 款；NCS PRO、Mavis 600 不在其中，不能称 BWF 赛事用球。" },
   { group: "独立测评与方法论", kind: "独立测评", conf: "低-中", date: "查于 2026-12-14",
-    title: "The Deceleration Tax – 羽毛球测评",
-    url: "https://thedecelerationtax.co.uk/shuttles",
-    what: "个人独立站，每款四项 10 分制：飞行、耐打、打感与声音、一致性，综合为平均；区分羽毛、尼龙、混合球的飞行机理。样本量与批次未披露。",
-    cover: "未核到主力 15 款的逐款分数，只借鉴四项拆分方法，不引用其分数。" },
+    title: "The Deceleration Tax – Victor NCS Pro 单人测评",
+    url: "https://thedecelerationtax.co.uk/victor-ncs-pro",
+    what: "单人测评：飞行接近传统羽毛球、网前反馈更脆；碳纤维支条一断就得换球（可靠性是短板）。四项 10 分制，样本量与批次未披露。",
+    cover: "同型号 NCS PRO；只作单人测评引用，不拿其分数改本站排序或分档。" },
   { group: "独立测评与方法论", kind: "方法论", conf: "中高（方法框架）", date: "查于 2026-12-14",
     title: "Polyfor / IBF 羽毛球表征测试（BSC）",
     url: "https://www.polyfor.se/testing.php",
@@ -2561,12 +2561,12 @@ var REVIEW_SOURCES = [
     title: "中羽在线装备库排行榜与逐款页",
     url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
     what: "累计口碑分与想要、用过或购买人数。样本口径不统一，评分无形成日期、无批次与温度分层，不是耐打或打感的实测分。",
-    cover: "主力 15 款核到 14 款口碑分；李宁 G200 未核到评分与样本，卡上明说未覆盖。" },
+    cover: "主力 15 款均有口碑分；李宁 G200 装备原页 5.2 分、1068 人点过「用过」（人数不是打分人数）。" },
   { group: "品牌规格", kind: "官方规格", conf: "中", date: "查于 2026-12-14",
     title: "品牌官网规格核查结论",
     url: "https://www.badmintoncn.com/cbo_eq/view_specs.php?eid=1114",
-    what: "AS-05、AS-9、Mavis 600、大师6号、G200、亚狮龙5/7号均未找到可公开访问的品牌官网规格页；材质、球头、毛片形状多为经销商转述，飞行 A、耐打 A+ 类分级无官方出处，本站不换算成分数。链接为 AS-05 中羽参数页示例，非官方。",
-    cover: "上述型号的结构参数按多源一致标注，等级细节未官方核实。" }
+    what: "Mavis 600 有尤尼克斯官页：天然软木、每筒 6 只，绿盖慢速 22–33°C、蓝盖中速 12–23°C、红盖快速 0–13°C。AS-05、AS-9、大师6号、G200、亚狮龙5/7号未找到品牌官网规格页，飞行 A、耐打 A+ 类分级无官方出处，不换算成分数。",
+    cover: "Mavis 600 官方规格；其余型号结构参数按多源一致标注。" }
 ];
 /* 主力 15 款逐款口碑（中羽在线累计，2026-12-14 查）：score 为口碑总分不是实测分，
    sample 口径照原文（想要/用过/购买不可混用）。extra 为带过程的球友实测或讨论。 */
@@ -2591,10 +2591,10 @@ var MODEL_REVIEWS = {
     extraUrl: "https://bbs.badmintoncn.com/forum.php?mod=viewthread&tid=1691137&extra=page%3D8%26filter%3Dtypeid%26typeid%3D10" },
   "胜利|新碳音 NCS PRO": { score: 7.6, sample: "408 人想要 · 1511 人用过", conf: "口碑中低",
     url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
-    extra: "海外单人测评：双打第一只约 11 分、第二只约 16 分毛片破损（小样本；NCS 非 PRO 的实测不可移用）",
-    extraUrl: "https://sportskedeewane.com/badminton/victor-ncs-pro-review/" },
-  "李宁|G200": { score: null, sample: "中羽评分与样本未核到", conf: "未覆盖",
-    url: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=9320&itemid=3UIh70TB14hCHD7g0r" },
+    extra: "单人测评（The Deceleration Tax）：飞行接近传统羽毛球，但碳纤维支条一断就得换球；不拿其分数改排序",
+    extraUrl: "https://thedecelerationtax.co.uk/victor-ncs-pro" },
+  "李宁|G200": { score: 5.2, sample: "1068 人点过「用过」（人数不是打分人数）", conf: "口碑低-中",
+    url: "https://www.badmintoncn.com/cbo_eq/view.php?eid=9320" },
   "亚狮龙|66号": { score: 7.3, sample: "587 人想要 · 1676 人用过", conf: "口碑中低",
     url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think" },
   "亚狮龙|3号": { score: 8.2, sample: "604 人想要 · 1863 人用过", conf: "口碑中",
@@ -2611,8 +2611,33 @@ var MODEL_REVIEWS = {
     url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7064&itemid=10087355629045&page=2" },
   "尤尼克斯|Mavis 600": { score: 8.8, sample: "1476 位中羽球友购买（非用过口径）", conf: "口碑中低",
     url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7301&itemid=46670861895&page=3",
-    extra: "单人测评打 7 场高级双打：飞行偏慢、第 5 场后破损（尼龙球与羽毛球不可同尺比较）",
-    extraUrl: "https://sportskedeewane.com/badminton/yonex-mavis-600-tested-and-compared-with-other-shuttles/" }
+    extra: "尤尼克斯官页：天然软木、每筒 6 只；绿盖慢速 22–33°C、蓝盖中速 12–23°C、红盖快速 0–13°C",
+    extraUrl: "https://www.yonex.com/badminton/shuttlecocks/m-600" }
+};
+</script>
+<script>/* 购买链接（2026-12-14 北京时间核查，记录见 docs/BUY-LINKS.md）。
+   主力 15 款逐款查中羽在线/识货/什么值得买聚合渠道：拼多多在售条目可见，
+   但公开网页不暴露 yangkeduo goods_id 直达链接，中羽外链为站内跳转且抓取 404。
+   因此 directUrl 全部为 null，不挂假链接；sourceUrl 为该型号在售条目来源页。
+   将来取得多多进宝 PID 后，把 promoUrl 填为带 PID 的推广链接并改标注，
+   排序与链接/佣金无关。失效处理：巡检发现失效或换 SKU 即下线该链接、
+   回退搜索词，并在 docs/BUY-LINKS.md 记录日期。 */
+var BUY_LINKS = {
+  "亚狮龙|7号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1198&itemid=100015130922&page=2", checked: "2026-12-14" },
+  "亚狮龙|5号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=743&itemid=JAa0jRaML&page=4", checked: "2026-12-14" },
+  "尤尼克斯|AS-05": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/view_specs.php?eid=1114", checked: "2026-12-14" },
+  "尤尼克斯|AS-9": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t=&name=&sid=0&eid=4901&itemid=391fbKkr4orraJk0hy&page=2", checked: "2026-12-14" },
+  "胜利|大师6号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=7214&itemid=x8XRAZiOjQz72jdc0", checked: "2026-12-14" },
+  "亚狮龙|4号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think", checked: "2026-12-14" },
+  "胜利|新碳音 NCS PRO": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think", checked: "2026-12-14" },
+  "李宁|G200": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/view.php?eid=9320", checked: "2026-12-14" },
+  "亚狮龙|66号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think", checked: "2026-12-14" },
+  "亚狮龙|3号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=2238&itemid=JQbRd38ggj", checked: "2026-12-14" },
+  "超牌|红超": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/view_where.php?eid=2441&t=volume&platform=", checked: "2026-12-14" },
+  "胜利|金黄3号 GD3": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7394&itemid=mYnbWQUOxqRxk3TY&page=2", checked: "2026-12-14" },
+  "翎美|F9": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=9336&itemid=3wpkM7i0Y9bwv99SqB&page=3", checked: "2026-12-14" },
+  "威肯|黑威肯": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7064&itemid=10087355629045&page=2", checked: "2026-12-14" },
+  "尤尼克斯|Mavis 600": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7301&itemid=46670861895&page=3", checked: "2026-12-14" }
 };
 </script>
 <script>/* V3: evidence and calculations shared by the interface and tests. */
@@ -3327,6 +3352,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       '<p class="result-value">' + escape(label || "先确认当地规格") + '</p>' +
       '<p class="meta">' + escape((ball ? name(ball) + ' · ' : '') + $("temp").value + '°C · 海拔 ' + $("alt").value + ' 米') + '</p>' +
       (warning ? '<p class="notice">' + escape(warning) + '</p>' : "") +
+      (ball && ball.model === "Mavis 600"
+        ? '<p class="meta">尤尼克斯官页：天然软木、每筒 6 只；绿盖慢速 22–33°C、蓝盖中速 12–23°C、红盖快速 0–13°C。' +
+          ' <a href="https://www.yonex.com/badminton/shuttlecocks/m-600" target="_blank" rel="noopener noreferrer">看官页</a></p>' : "") +
       '<a href="#sources">试球规则</a>';
   }
 
@@ -3335,7 +3363,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
-  /* 权威测评与来源：逐款口碑挂到对应型号，方法论与官方规格在依据页。
+  /* 数据来源与证据：逐款口碑挂到对应型号，方法论与官方规格在依据页。
      口碑分是中羽累计总分，不是耐打/打感实测分，文案必须说清。 */
   function modelReview(product) {
     if (!product.rec || typeof MODEL_REVIEWS === "undefined") return null;
@@ -3584,6 +3612,20 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
       ' 产品图" loading="lazy"></figure>';
   }
+  function buyLinkHtml(product, searchTerm) {
+    const link = product.rec && typeof BUY_LINKS !== "undefined"
+      ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
+    const direct = link && (link.promoUrl || link.directUrl);
+    if (direct) return '<p><a class="dc-buy-link" href="' + escape(direct) +
+      '" target="_blank" rel="noopener noreferrer">去拼多多看这款 ›</a></p>' +
+      '<p class="meta">在售链接，非广告，排序与链接无关' +
+      (link.promoUrl ? "；推广链接" : "；当前无佣金") + '。链接价格与参考价不一致时以证据卡为准，下单前核对型号、球速和单筒规格。</p>';
+    return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
+      ' 查聚合渠道，在售条目可见但公开页不暴露直达链接），不挂假链接。</p>' +
+      (link && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
+        '" target="_blank" rel="noopener noreferrer">看在售条目来源（中羽在线）›</a></p>' : "") +
+      '<p class="meta">在售链接非广告，排序与链接无关，当前无佣金。微信里拼多多链接可能被拦，复制下面搜索词去拼多多搜，认准型号和球速，别买合并链接低配款：</p>';
+  }
   function renderPurchase() {
     const current = pick();
     $("quote-panel").hidden = !current;
@@ -3697,7 +3739,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
           escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
         : '<p>这款暂时没有核实过的价格记录。</p>') +
-      '<p>还没接电商直达链接。去拼多多 / 淘宝 / 京东搜下面这串，认准型号和球速规格再下单，别买合并链接里的低配款：</p>' +
+      buyLinkHtml(current, searchTerm) +
       '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
       '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
       '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +

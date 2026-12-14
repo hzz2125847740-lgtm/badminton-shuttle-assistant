@@ -279,7 +279,7 @@ test("决策卡版式与数据完整性（V3.9 理想版式）", () => {
   const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
   for (const text of ["你的推荐球款", "建议球速", "单筒参考价", "预计人均每小时球费",
     "第一次试打", "预计月用量", "先买 1 筒试打", "先确认支持单筒购买", "为什么推荐它？", "查看推荐依据及价格来源",
-    "查看购买渠道", "更换推荐", "分享方案", "复制搜索词", "还没接电商直达链接"])
+    "查看购买渠道", "更换推荐", "分享方案", "复制搜索词", "暂无核实过的拼多多直达链接"])
     assert.ok(ui.includes(text), text);
   for (const cls of [".decision-card", ".dc-grid", ".dc-speed", ".dc-price", ".dc-buy-btn", ".dc-art"])
     assert.ok(css.includes(cls), cls);
@@ -547,7 +547,7 @@ test("国标双档球速与窄屏数字防护：24°C、海拔20米出 76/77", (
   assert.ok(ui.includes('result.options.join("/")'), "双档紧凑显示 76/77");
 });
 
-test("权威测评与来源（V4.0.5）：依据页区块、逐款口碑与未覆盖明说", () => {
+test("数据来源与证据（V4.0.6）：依据页区块、逐款口碑与未覆盖明说", () => {
   const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
@@ -564,21 +564,42 @@ test("权威测评与来源（V4.0.5）：依据页区块、逐款口碑与未�
   }
   for (const kind of ["官方规格", "官方认证", "学术实测", "独立测评", "球友口碑", "方法论"])
     assert.ok(sources.some(x => x.kind === kind), kind);
-  // 主力 15 款逐款有条目，14 款有口碑分，G200 明说未覆盖不编造
+  // 主力 15 款逐款有条目且均有口碑分；G200 装备原页 5.2 分/1068 人用过
   const heroes = sandbox.HEROES;
   assert.equal(heroes.length, 15);
   for (const hero of heroes) assert.ok(models[hero.brand + "|" + hero.model], hero.brand + hero.model);
-  assert.equal(Object.values(models).filter(x => x.score !== null).length, 14);
-  assert.equal(models["李宁|G200"].score, null);
-  assert.ok(models["李宁|G200"].sample.includes("未核到"));
+  assert.equal(Object.values(models).filter(x => x.score !== null).length, 15);
+  assert.equal(models["李宁|G200"].score, 5.2);
+  assert.ok(models["李宁|G200"].sample.includes("1068"));
+  assert.ok(models["李宁|G200"].url.includes("view.php?eid=9320"));
+  assert.ok(models["尤尼克斯|Mavis 600"].extraUrl.includes("yonex.com/badminton/shuttlecocks/m-600"));
+  assert.ok(models["胜利|新碳音 NCS PRO"].extra.includes("单人测评"));
   // 依据页两区块 + 卡片挂载 + 口碑不冒充实测
-  for (const token of ["权威测评与来源", "主力 15 款口碑", 'id="reviews-sources"', 'id="reviews-models"',
+  for (const token of ["数据来源与证据", "主力 15 款口碑", 'id="reviews-sources"', 'id="reviews-models"',
     "没有覆盖国内主力 15 款的公开逐款实测数据库"])
     assert.ok(tpl.includes(token), token);
   assert.ok(ui.includes("function reviewLine") && ui.includes("function renderReviews"));
   assert.ok((ui.match(/reviewLine\(/g) || []).length >= 3, "推荐卡与决策卡均挂逐款来源");
   assert.ok(ui.includes("总分不是耐打/打感实测分"));
+  assert.ok(ui.includes("yonex.com/badminton/shuttlecocks/m-600"), "Mavis 官页挂查速结果");
   assert.ok(css.includes(".review-group") && css.includes("overflow-wrap: anywhere"));
   // 不给主力款标 BWF 认证，不改排序价格
   assert.ok(sources.some(x => x.cover.includes("主力 15 款均不在当前名单")));
+});
+
+test("购买链接（V4.0.6）：15款数据完整、无假直达、标注与PID预留", () => {
+  const sb = {};
+  vm.runInNewContext(readFileSync(new URL("../src/v3/buy-links.js", import.meta.url), "utf8"), sb);
+  const links = sb.BUY_LINKS;
+  assert.equal(Object.keys(links).length, 15);
+  for (const hero of sandbox.HEROES) {
+    const link = links[hero.brand + "|" + hero.model];
+    assert.ok(link, hero.brand + hero.model);
+    assert.equal(link.checked, "2026-12-14");
+    assert.match(link.sourceUrl, /^https:\/\//);
+    if (link.directUrl) assert.match(link.directUrl, /yangkeduo|pinduoduo/);
+  }
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  for (const token of ["buyLinkHtml", "不挂假链接", "排序与链接无关", "当前无佣金", "微信里拼多多链接可能被拦"])
+    assert.ok(ui.includes(token), token);
 });

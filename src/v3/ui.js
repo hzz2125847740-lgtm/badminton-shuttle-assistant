@@ -305,6 +305,9 @@
       '<p class="result-value">' + escape(label || "先确认当地规格") + '</p>' +
       '<p class="meta">' + escape((ball ? name(ball) + ' · ' : '') + $("temp").value + '°C · 海拔 ' + $("alt").value + ' 米') + '</p>' +
       (warning ? '<p class="notice">' + escape(warning) + '</p>' : "") +
+      (ball && ball.model === "Mavis 600"
+        ? '<p class="meta">尤尼克斯官页：天然软木、每筒 6 只；绿盖慢速 22–33°C、蓝盖中速 12–23°C、红盖快速 0–13°C。' +
+          ' <a href="https://www.yonex.com/badminton/shuttlecocks/m-600" target="_blank" rel="noopener noreferrer">看官页</a></p>' : "") +
       '<a href="#sources">试球规则</a>';
   }
 
@@ -313,7 +316,7 @@
     return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
-  /* 权威测评与来源：逐款口碑挂到对应型号，方法论与官方规格在依据页。
+  /* 数据来源与证据：逐款口碑挂到对应型号，方法论与官方规格在依据页。
      口碑分是中羽累计总分，不是耐打/打感实测分，文案必须说清。 */
   function modelReview(product) {
     if (!product.rec || typeof MODEL_REVIEWS === "undefined") return null;
@@ -562,6 +565,20 @@
     return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
       ' 产品图" loading="lazy"></figure>';
   }
+  function buyLinkHtml(product, searchTerm) {
+    const link = product.rec && typeof BUY_LINKS !== "undefined"
+      ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
+    const direct = link && (link.promoUrl || link.directUrl);
+    if (direct) return '<p><a class="dc-buy-link" href="' + escape(direct) +
+      '" target="_blank" rel="noopener noreferrer">去拼多多看这款 ›</a></p>' +
+      '<p class="meta">在售链接，非广告，排序与链接无关' +
+      (link.promoUrl ? "；推广链接" : "；当前无佣金") + '。链接价格与参考价不一致时以证据卡为准，下单前核对型号、球速和单筒规格。</p>';
+    return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
+      ' 查聚合渠道，在售条目可见但公开页不暴露直达链接），不挂假链接。</p>' +
+      (link && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
+        '" target="_blank" rel="noopener noreferrer">看在售条目来源（中羽在线）›</a></p>' : "") +
+      '<p class="meta">在售链接非广告，排序与链接无关，当前无佣金。微信里拼多多链接可能被拦，复制下面搜索词去拼多多搜，认准型号和球速，别买合并链接低配款：</p>';
+  }
   function renderPurchase() {
     const current = pick();
     $("quote-panel").hidden = !current;
@@ -675,7 +692,7 @@
         : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
           escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
         : '<p>这款暂时没有核实过的价格记录。</p>') +
-      '<p>还没接电商直达链接。去拼多多 / 淘宝 / 京东搜下面这串，认准型号和球速规格再下单，别买合并链接里的低配款：</p>' +
+      buyLinkHtml(current, searchTerm) +
       '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
       '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
       '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +
