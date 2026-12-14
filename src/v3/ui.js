@@ -338,12 +338,12 @@
       { hours: context.hours, players: context.people, singles: context.singles }) : null;
     const warnings = [];
     if (quote && rec && quote.pack !== rec.pack)
-      warnings.push("报价每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
+      warnings.push(你填的每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
     const variantNum = quote?.variant.match(/\d{2}/)?.[0];
     if (variantNum && speed.label.includes("速") && !speed.label.includes(variantNum))
-      warnings.push("报价规格写的是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
+      warnings.push(你填的规格是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
     if (quote && Decision.daysBetween(quote.date, Decision.todayBeijing()) >= 30)
-      warnings.push("自录报价已满 30 天，建议复核价格。");
+      warnings.push("你填的价格已经超过 30 天了，建议再看一眼现在的价格。");
     if (offer && !quote && offer.expired)
       warnings.push("参考价核查已超过 45 天，可能过期，下单前复核或录入实付。");
     const fields = [
@@ -601,13 +601,13 @@
     quotes[selected] = offer;
     $("remove-quote").disabled = false;
     refresh();
-    $("quote-msg").textContent = persist() ? "报价已保存在此浏览器。" : "报价已用于当前页面，浏览器未能保存。";
+    $("quote-msg").textContent = persist() ? "已按你的价格算，并保存在这台设备上。" : "已按你的价格算，但浏览器没能保存。";
   });
   $("remove-quote").addEventListener("click", () => {
     delete quotes[selected];
     loadQuoteForm();
     refresh();
-    $("quote-msg").textContent = persist() ? "报价已删除。" : "当前页面已移除报价，浏览器未能保存变更。";
+    $("quote-msg").textContent = persist() ? "已删掉你填的价格，回到参考价。" : "已回到参考价，但浏览器没能保存变更。";
   });
 
   $("purchase-model").value = selected;

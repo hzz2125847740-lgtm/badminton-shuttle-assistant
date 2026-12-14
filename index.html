@@ -218,29 +218,30 @@ td button { margin-bottom: 4px }
     <div class="heading"><p class="step">4 / 4 · 结果</p><h2 id="purchase-title">购买建议</h2></div>
     <label class="product-field" hidden>所选型号<select id="purchase-model"><option value="">选择型号</option></select></label>
     <div id="purchase-result" class="panel" aria-live="polite"></div>
-    <details class="panel" id="quote-panel" hidden><summary>修正价格 · 录入实付</summary>
-      <p class="muted">只填实付总额和筒数就行，其余可选。总额为扣除优惠、含运费的整笔实付。</p>
+    <details class="panel" id="quote-panel" hidden><summary>我买到的价格不一样？改成我的实付价</summary>
+      <p class="muted">上面是参考价。如果你已经买了或看到更便宜的，把实际付的钱填进来，球费就按你的价格算。只填总额和筒数就行，其余可选。</p>
       <form id="quote-form" class="fields four">
-        <label>实付总额（元）<input name="total" type="number" min="0.01" max="100000" step="0.01" required></label>
-        <label>下单筒数<input name="tubes" type="number" min="1" max="100" step="1" required></label>
-        <label>每筒只数<input name="pack" type="number" min="1" max="100" step="1"></label>
-        <label>核对日期<input name="date" type="date"></label>
+        <label>实际付了多少钱（元）<input name="total" type="number" min="0.01" max="100000" step="0.01" required></label>
+        <label>买了几筒<input name="tubes" type="number" min="1" max="100" step="1" required></label>
+        <label>每筒几只<input name="pack" type="number" min="1" max="100" step="1"></label>
+        <label>哪天买的/看的<input name="date" type="date"></label>
         <label>规格 / 球速（可选）<input name="variant" maxlength="50" placeholder="例如 77 速"></label>
-        <label>渠道 / 店铺（可选）<input name="source" maxlength="80" placeholder="例如 拼多多"></label>
-        <label class="wide">商品或公开报价链接（可选）<input name="url" type="url" maxlength="2048" placeholder="https://"></label>
-        <div class="wide actions"><button class="primary">保存报价</button><button id="remove-quote" type="button">删除报价</button></div>
+        <label>在哪买的（可选）<input name="source" maxlength="80" placeholder="例如 拼多多"></label>
+        <label class="wide">商品链接（可选）<input name="url" type="url" maxlength="2048" placeholder="https://"></label>
+        <div class="wide actions"><button class="primary">按这个价算</button><button id="remove-quote" type="button">删掉我填的价格</button></div>
         <p class="wide status" id="quote-msg" role="status"></p>
       </form>
     </details>
-    <details class="panel" id="cost-panel"><summary>球费设置 · 时长 / 人数 / 实测耗球</summary>
+    <details class="panel" id="cost-panel"><summary>按我的球局算球费（时长 / 人数 / 一场打坏几只）</summary>
+      <p class="muted">改成你平时的打法，上面的人均球费会跟着变。</p>
       <form id="cost-form" class="fields">
-        <label>时长（小时）<input id="hours" type="number" min="0.5" max="6" step="0.1" value="2" required></label>
-        <label>分摊人数<input id="people" type="number" min="1" max="12" step="1" value="4" required></label>
-        <label>平均耗球（只 / 场，可选）<input id="used" type="number" min="0" max="1000" step="any" inputmode="decimal" placeholder="填了按实测算"></label>
-        <label>每周场次<input id="sessions" type="number" min="0" max="7" step="0.1" value="2.5" required></label>
-        <label>估算打法<select id="format"><option value="doubles">双打</option><option value="singles">单打</option></select></label>
+        <label>一场打几小时<input id="hours" type="number" min="0.5" max="6" step="0.1" value="2" required></label>
+        <label>几个人分摊<input id="people" type="number" min="1" max="12" step="1" value="4" required></label>
+        <label>一场打坏几只球（可选）<input id="used" type="number" min="0" max="1000" step="any" inputmode="decimal" placeholder="不填就按经验估"></label>
+        <label>一周打几场<input id="sessions" type="number" min="0" max="7" step="0.1" value="2.5" required></label>
+        <label>单打还是双打<select id="format"><option value="doubles">双打</option><option value="singles">单打</option></select></label>
       </form>
-      <p class="muted">不填耗球时按经验区间估算；填了你记录的场均耗球，按实测算。两者在结果里会标明。</p>
+      <p class="muted">不填打坏几只，就按经验估个区间；填了你数过的，就按你的真实情况算。结果里会标明是哪种。</p>
     </details>
   </section>
 
@@ -2739,12 +2740,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       { hours: context.hours, players: context.people, singles: context.singles }) : null;
     const warnings = [];
     if (quote && rec && quote.pack !== rec.pack)
-      warnings.push("报价每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
+      warnings.push(你填的每筒 " + quote.pack + " 只，与目录规格 " + rec.pack + " 只不一致，下单前核对。");
     const variantNum = quote?.variant.match(/\d{2}/)?.[0];
     if (variantNum && speed.label.includes("速") && !speed.label.includes(variantNum))
-      warnings.push("报价规格写的是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
+      warnings.push(你填的规格是 " + quote.variant + "，与建议 " + speed.label + " 不一致，确认后再下单。");
     if (quote && Decision.daysBetween(quote.date, Decision.todayBeijing()) >= 30)
-      warnings.push("自录报价已满 30 天，建议复核价格。");
+      warnings.push("你填的价格已经超过 30 天了，建议再看一眼现在的价格。");
     if (offer && !quote && offer.expired)
       warnings.push("参考价核查已超过 45 天，可能过期，下单前复核或录入实付。");
     const fields = [
@@ -3002,13 +3003,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     quotes[selected] = offer;
     $("remove-quote").disabled = false;
     refresh();
-    $("quote-msg").textContent = persist() ? "报价已保存在此浏览器。" : "报价已用于当前页面，浏览器未能保存。";
+    $("quote-msg").textContent = persist() ? "已按你的价格算，并保存在这台设备上。" : "已按你的价格算，但浏览器没能保存。";
   });
   $("remove-quote").addEventListener("click", () => {
     delete quotes[selected];
     loadQuoteForm();
     refresh();
-    $("quote-msg").textContent = persist() ? "报价已删除。" : "当前页面已移除报价，浏览器未能保存变更。";
+    $("quote-msg").textContent = persist() ? "已删掉你填的价格，回到参考价。" : "已回到参考价，但浏览器没能保存变更。";
   });
 
   $("purchase-model").value = selected;
