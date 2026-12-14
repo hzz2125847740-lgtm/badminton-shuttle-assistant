@@ -165,14 +165,16 @@ test("旧分享状态无 city 字段仍可恢复海拔，新状态含 city", () 
   assert.equal(Decision.readLegacy("#purchase?s=" + fresh).fields.city, "昆明");
 });
 
-test("经验评分：四项整数分、性价比随球费单调、无记录不编造", () => {
+test("经验评分：三项（耐打/飞行稳定/性价比）整数分、性价比随球费单调、无记录不编造", () => {
   const priced = products.filter(p => p.rec);
   for (const p of priced) {
     const list = Decision.metrics(p, 8);
-    assert.equal(list.length, 4);
+    assert.equal(list.length, 3);
+    assert.deepEqual(list.map(i => i.label), ["耐打", "飞行稳定", "性价比"]);
     for (const item of list) {
       assert.ok(Number.isInteger(item.score) && item.score >= 0 && item.score <= 100);
       assert.ok(item.basis);
+      assert.ok(!/省心|球费友好/.test(item.label));
     }
   }
   const cheap = Decision.metrics(priced[0], 4)[2].score;

@@ -121,10 +121,12 @@ const Decision = (() => {
 
   function rank(products, play, care, budget, quotes, core = Core, today = todayBeijing()) {
     const useIndex = core.USES[play.use].i;
+    /* care 的 easy 是旧版偏好的内部键（兼容旧偏好/链接），
+       界面已改称「性价比」，权重第三项即性价比权重。 */
     const weights = {
-      balanced: [3, 3, 1, 1.4], durable: [5, 2, 0, 1], flight: [2, 5, 0, 1], easy: [2, 1, 5, 1]
+      balanced: [3, 3, 2, 1.4], durable: [5, 2, 1, 1], flight: [2, 5, 1, 1], easy: [2, 1, 5, 1]
     };
-    const [dur, fly, easy, priceW] = owns(weights, care) ? weights[care] : weights.balanced;
+    const [dur, fly, valueW, priceW] = owns(weights, care) ? weights[care] : weights.balanced;
     const groups = { in: [], unknown: [], over: [] };
     for (const product of products) {
       const { ball, rec } = product;
@@ -135,7 +137,7 @@ const Decision = (() => {
       const costs = offer && est ? cost(offer, est.used, play) : null;
       const hourMid = costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null;
       const pricePart = hourMid === null ? 0 : -Math.min(18, hourMid * 1.6) * priceW;
-      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, rec.easy * easy, pricePart];
+      const parts = [rec.uses[useIndex] * 6, rec.dur * dur, rec.fly * fly, (valueScore(hourMid) ?? 50) / 20 * valueW, pricePart];
       const tube = perTube(offer);
       const group = !offer ? "unknown" : budget !== null && tube > budget ? "over" : "in";
       groups[group].push({ ...product, parts, score: parts.reduce((a, b) => a + b, 0),
@@ -166,18 +168,24 @@ const Decision = (() => {
   }
   /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
      [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
-  /* 量化指标（经验评分，非实验室实测）：耐打/飞行/省心来自口碑分档(1-5)×20；
-     性价比由人均每小时球费估算换算，取整到 5 分，避免假精确。 */
+  /* 量化指标（经验评分，非实验室实测），只留三项大白话：
+     耐打 / 飞行稳定：口碑分档(1-5)×20；
+     性价比：实际打球贵不贵。由人均每小时球费估算换算
+       （105−每小时球费×4，越省钱分越高），钳制 5–95、取整到 5 分，
+       无球费估算为 null（显「—」不编造）。 */
+  const round5 = n => Math.max(5, Math.min(95, Math.round(n / 5) * 5));
+  function valueScore(hourMid) {
+    return hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
+      : round5(105 - hourMid * 4);
+  }
   function metrics(product, hourMid) {
     const rec = product?.rec;
     if (!rec) return null;
-    const value = hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
-      : Math.max(5, Math.min(95, Math.round((105 - hourMid * 4) / 5) * 5));
+    const value = valueScore(hourMid);
     return [
       { label: "耐打", score: rec.dur * 20, basis: "口碑分档 " + rec.dur + "/5" },
       { label: "飞行稳定", score: rec.fly * 20, basis: "口碑分档 " + rec.fly + "/5" },
-      { label: "性价比", score: value, basis: value === null ? "价格待核实" : "按人均每小时球费估算" },
-      { label: "省心", score: rec.easy * 20, basis: "口碑分档 " + rec.easy + "/5" }
+      { label: "性价比", score: value, basis: value === null ? "暂无球费估算" : "按人均每小时球费估算，越省钱分越高" }
     ];
   }
 

@@ -35,7 +35,7 @@
 
   $("speed-model").insertAdjacentHTML("beforeend", options);
   $("purchase-model").insertAdjacentHTML("beforeend", options);
-  const cares = { balanced: "均衡", durable: "耐打", flight: "飞行", easy: "省心" };
+  const cares = { balanced: "均衡", durable: "耐打", flight: "飞行", easy: "性价比" };
   const uses = Object.fromEntries(Object.entries(Core.USES).map(([key, item]) => [key, item.label]));
   for (const [id, choices] of [["use", uses], ["care", cares]]) {
     $(id + "-options").innerHTML = Object.entries(choices).map(([key, label]) =>
@@ -247,7 +247,7 @@
       '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
       '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
       '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
-      '<p class="scores-note">经验评分（口碑分档 + 球费估算，非实验室实测）· <a href="#sources">依据</a></p>';
+      '<p class="scores-note">经验评分（耐打/飞行是口碑分档，性价比按人均每小时球费估算，非实验室实测）· <a href="#sources">依据</a></p>';
   }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
@@ -269,7 +269,7 @@
         (item.hero ? '<p class="meta">主力款销量信号：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
         '<p class="meta">用途 ' + parts[0] + ' · 耐打 ' + parts[1].toFixed(1) + ' · 飞行 ' + parts[2].toFixed(1) +
-        ' · 省心 ' + parts[3].toFixed(1) + ' · 价格 ' + parts[4].toFixed(1) + '（主观分档）</p></details>' +
+        ' · 性价比 ' + parts[3].toFixed(1) + ' · 价格 ' + parts[4].toFixed(1) + '（主观分档）</p></details>' +
         '<div class="actions"><button type="button" class="primary" data-open="' + ball.id + '">选这款</button>' +
         compareButton(ball.id) + '</div></article>';
     };

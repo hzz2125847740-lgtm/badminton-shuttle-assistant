@@ -124,10 +124,10 @@ td button { margin-bottom: 4px }
 .city-results .city-alt { color: var(--muted, #5b6b60); font-size: .82rem; font-weight: 500; white-space: nowrap }
 .city-results .city-empty { padding: 12px; font-size: .88rem; color: #5b6b60 }
 #city-quick button[aria-pressed="true"] { color: var(--green); border-color: #357a55; background: var(--pressed) }
-.scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 10px 0 4px }
-.score-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .82rem; font-weight: 700 }
-.score-num { font-size: 1.45rem; font-weight: 850; color: var(--green); letter-spacing: -.03em; line-height: 1 }
-.score-bar { height: 8px; border-radius: 999px; background: #e2ece4; overflow: hidden; margin-top: 3px }
+.scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 12px; margin: 12px 0 6px }
+.score-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; font-size: .85rem; font-weight: 750; white-space: nowrap }
+.score-num { font-size: 1.9rem; font-weight: 850; color: var(--green); letter-spacing: -.03em; line-height: 1 }
+.score-bar { height: 12px; border-radius: 999px; background: #e2ece4; overflow: hidden; margin-top: 5px }
 .score-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2e7d4f, #57b877) }
 .score-fill.low { background: linear-gradient(90deg, #b7791f, #d9a441) }
 .scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
