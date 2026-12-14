@@ -578,8 +578,8 @@
     return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
       ' 查聚合渠道，在售条目可见但公开页不暴露直达链接），不挂假链接。</p>' +
       (link && link.priority && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
-        '" target="_blank" rel="noopener noreferrer">去拼多多核对规格（在售条目来源）›</a>' +
-        (link.specNote ? ' <span class="meta">' + escape(link.specNote) + '</span>' : "") + '</p>' : "") +
+        '" target="_blank" rel="noopener noreferrer">看在售条目来源（中羽在线）›</a>' +
+        (link.specNote ? ' <span class="meta">去拼多多买时核对规格：' + escape(link.specNote) + '，球速按上面推荐（' + escape(searchTerm) + '）</span>' : "") + '</p>' : "") +
       '<p class="meta">在售链接非广告，排序与链接无关，当前无佣金。微信里拼多多链接可能被拦，复制下面搜索词去拼多多搜，认准型号和球速，别买合并链接低配款：</p>';
   }
   function renderPurchase() {
