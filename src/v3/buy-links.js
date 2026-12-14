@@ -3,13 +3,14 @@
    才写「查看同款」，需选规格的写「去拼多多核对规格」并标要选的那一项。
    主力 15 款逐款查中羽在线/识货/什么值得买聚合渠道：拼多多在售条目可见，
    但公开网页不暴露 yangkeduo goods_id 直达链接，中羽外链为站内跳转且抓取 404。
-   因此 directUrl 全部为 null，不挂假链接；sourceUrl 为该型号在售条目来源页。
-   将来取得多多进宝 PID 后，把 promoUrl 填为带 PID 的推广链接并改标注，
+   亚狮龙5号、7号已由用户提供多多进宝推广链接（球速规格页未核对，
+   故按钮写「去拼多多核对规格」）；其余款 directUrl/promoUrl 仍为 null，
+   不挂假链接，sourceUrl 为该型号在售条目来源页。推广链接标注披露，
    排序与链接/佣金无关。失效处理：巡检发现失效或换 SKU 即下线该链接、
    回退搜索词，并在 docs/BUY-LINKS.md 记录日期。 */
 var BUY_LINKS = {
-  "亚狮龙|7号": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 RSL7号（不是 SK7/7K）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1198&itemid=OD34ywSZ0Vqmje6C2&page=2", checked: "2026-12-14" },
-  "亚狮龙|5号": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 RSL5号（不是5 PLUS/GAME/SK5）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=743&itemid=JhXAXzsyX", checked: "2026-12-14" },
+  "亚狮龙|7号": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=1039367087292&pid=45071258_319851711&goods_sign=E9D2U5VV2ihtd9dBzfLBDnzAO9t5PEIr_JTVRgxYDl&cpsSign=CC_261214_45071258_319851711_73ae593b4214cddce04b6f895542ddc5&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "1039367087292", promoPrice: 106, merchantRefPrice: 392, specNote: "选 RSL7号（不是 SK7/7K）、选 1筒装（别选2筒/3筒装）", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1198&itemid=OD34ywSZ0Vqmje6C2&page=2", checked: "2026-12-14" },
+  "亚狮龙|5号": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=995828310207&pid=45071258_319851711&goods_sign=E9L2RbGw3ittd9dBzfLBDqWyI15v6Wdw_JYq2wL7AO&cpsSign=CC_261214_45071258_319851711_52e8a5749b3f62052e3a7c28a4213408&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "995828310207", promoPrice: 126.99, merchantRefPrice: 721, commissionRate: "3.3%", commissionEstimate: 4.19, specNote: "选 RSL5号（不是5 PLUS/GAME/SK5）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=743&itemid=JhXAXzsyX", checked: "2026-12-14" },
   "尤尼克斯|AS-05": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 AS-05（不是 AS-03/AS-9）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1114&itemid=JXmMewrYG&page=3", checked: "2026-12-14" },
   "尤尼克斯|AS-9": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=4901&itemid=kzBxN0u8jq3XbDRC50&page=1", checked: "2026-12-14" },
   "胜利|大师6号": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 大师6号（不是大师6X）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=7214&itemid=J1PbwZKU5", checked: "2026-12-14" },

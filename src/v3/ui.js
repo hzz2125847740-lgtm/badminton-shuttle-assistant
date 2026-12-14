@@ -565,16 +565,20 @@
     return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
       ' 产品图" loading="lazy"></figure>';
   }
-  function buyLinkHtml(product, searchTerm) {
+  function buyLinkHtml(product, searchTerm, speedLabel) {
     const link = product.rec && typeof BUY_LINKS !== "undefined"
       ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
     const direct = link && (link.promoUrl || link.directUrl);
     if (direct) return '<p><a class="dc-buy-link" href="' + escape(direct) +
       '" target="_blank" rel="noopener noreferrer">' +
       (link.specVerified ? "查看同款" : "去拼多多核对规格") + ' ›</a>' +
-      (link.specNote ? ' <span class="meta">' + escape(link.specNote) + '</span>' : "") + '</p>' +
-      '<p class="meta">在售链接，非广告，排序与链接无关' +
-      (link.promoUrl ? "；推广链接" : "；当前无佣金") + '。链接价格与参考价不一致时以证据卡为准，下单前核对型号、球速和单筒规格。</p>';
+      (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
+        (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
+      '<p class="meta">' + (link.promoUrl
+        ? "推广链接，排序与佣金无关。链接抢购价 ¥" + link.promoPrice +
+          "（2026-12-14 核查，1筒装抢购价，下单时以页面为准）；商家标注的 ¥" + link.merchantRefPrice + " 参考价不是售价，别按它判断贵贱，价格口径以证据卡为准。"
+        : "在售链接，非广告，排序与链接无关；当前无佣金。链接价格与参考价不一致时以证据卡为准。") +
+      '下单前核对型号、球速和单筒规格。微信里拼多多链接可能被拦，可复制下面搜索词去拼多多搜。</p>';
     return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
       ' 查聚合渠道，在售条目可见但公开页不暴露直达链接），不挂假链接。</p>' +
       (link && link.priority && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
@@ -695,7 +699,7 @@
         : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
           escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
         : '<p>这款暂时没有核实过的价格记录。</p>') +
-      buyLinkHtml(current, searchTerm) +
+      buyLinkHtml(current, searchTerm, speed.label) +
       '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
       '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
       '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +

@@ -587,7 +587,7 @@ test("数据来源与证据（V4.0.6）：依据页区块、逐款口碑与未�
   assert.ok(sources.some(x => x.cover.includes("主力 15 款均不在当前名单")));
 });
 
-test("购买链接（V4.0.6）：15款数据完整、无假直达、标注与PID预留", () => {
+test("购买链接（V4.0.7）：15款数据完整、亚5/亚7推广链接标注、无假直达", () => {
   const sb = {};
   vm.runInNewContext(readFileSync(new URL("../src/v3/buy-links.js", import.meta.url), "utf8"), sb);
   const links = sb.BUY_LINKS;
@@ -605,4 +605,18 @@ test("购买链接（V4.0.6）：15款数据完整、无假直达、标注与PID
   assert.equal(Object.values(links).filter(x => x.priority).length, 5);
   assert.ok(links["胜利|新碳音 NCS PRO"].specNote.includes("不是普通版"));
   assert.ok(ui.includes("去拼多多核对规格") && ui.includes("查看同款"));
+  // V4.0.7 推广链接：仅亚5/亚7，规格未核对不写查看同款，披露与价格口径
+  const promo = Object.entries(links).filter(([, x]) => x.promoUrl);
+  assert.deepEqual(promo.map(([k]) => k).sort(), ["亚狮龙|5号", "亚狮龙|7号"]);
+  assert.equal(links["亚狮龙|5号"].goodsId, "995828310207");
+  assert.equal(links["亚狮龙|7号"].goodsId, "1039367087292");
+  for (const [, x] of promo) {
+    assert.match(x.promoUrl, /mobile\.yangkeduo\.com\/duo_coupon_landing\.html\?goods_id=/);
+    assert.ok(x.promoUrl.includes("goods_id=" + x.goodsId));
+    assert.equal(x.specVerified, false);
+    assert.equal(x.status, "promo-spec-unverified");
+  }
+  assert.ok(links["亚狮龙|7号"].specNote.includes("1筒装"));
+  for (const token of ["推广链接，排序与佣金无关", "参考价不是售价", "球速选上面推荐的", "buyLinkHtml(current, searchTerm, speed.label)"])
+    assert.ok(ui.includes(token), token);
 });

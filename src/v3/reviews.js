@@ -1,4 +1,4 @@
-/* 权威测评与来源（2026-12-14 北京时间联网核查，全文见 docs/REVIEWS.md）。
+/* 数据来源与证据（2026-12-14 北京时间联网核查，全文见 docs/REVIEWS.md）。
    结论先行：没有覆盖国内主力 15 款的公开逐款实测数据库。BWF 给规格与认证门槛，
    学术研究给飞行物理量，中羽在线给累计口碑；本站耐打/打感仍是低可信经验分档，
    不把任何外部来源包装成本站实测分。kind 区分：官方规格/官方认证/学术实测/
@@ -25,10 +25,10 @@ var REVIEW_SOURCES = [
     what: "Victor New Carbon Sonic Max 与 Yonex Crosswind 70 在 Grade 3 与青少年国际赛事试用，收集数据再决定是否推广。",
     cover: "仅上述 2 款；NCS PRO、Mavis 600 不在其中，不能称 BWF 赛事用球。" },
   { group: "独立测评与方法论", kind: "独立测评", conf: "低-中", date: "查于 2026-12-14",
-    title: "The Deceleration Tax – 羽毛球测评",
-    url: "https://thedecelerationtax.co.uk/shuttles",
-    what: "个人独立站，每款四项 10 分制：飞行、耐打、打感与声音、一致性，综合为平均；区分羽毛、尼龙、混合球的飞行机理。样本量与批次未披露。",
-    cover: "未核到主力 15 款的逐款分数，只借鉴四项拆分方法，不引用其分数。" },
+    title: "The Deceleration Tax – Victor NCS Pro 单人测评",
+    url: "https://thedecelerationtax.co.uk/victor-ncs-pro",
+    what: "单人测评：飞行接近传统羽毛球、网前反馈更脆；碳纤维支条一断就得换球（可靠性是短板）。四项 10 分制，样本量与批次未披露。",
+    cover: "同型号 NCS PRO；只作单人测评引用，不拿其分数改本站排序或分档。" },
   { group: "独立测评与方法论", kind: "方法论", conf: "中高（方法框架）", date: "查于 2026-12-14",
     title: "Polyfor / IBF 羽毛球表征测试（BSC）",
     url: "https://www.polyfor.se/testing.php",
@@ -63,12 +63,12 @@ var REVIEW_SOURCES = [
     title: "中羽在线装备库排行榜与逐款页",
     url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
     what: "累计口碑分与想要、用过或购买人数。样本口径不统一，评分无形成日期、无批次与温度分层，不是耐打或打感的实测分。",
-    cover: "主力 15 款核到 14 款口碑分；李宁 G200 未核到评分与样本，卡上明说未覆盖。" },
+    cover: "主力 15 款均有口碑分；李宁 G200 装备原页 5.2 分、1068 人点过「用过」（人数不是打分人数）。" },
   { group: "品牌规格", kind: "官方规格", conf: "中", date: "查于 2026-12-14",
     title: "品牌官网规格核查结论",
     url: "https://www.badmintoncn.com/cbo_eq/view_specs.php?eid=1114",
-    what: "AS-05、AS-9、Mavis 600、大师6号、G200、亚狮龙5/7号均未找到可公开访问的品牌官网规格页；材质、球头、毛片形状多为经销商转述，飞行 A、耐打 A+ 类分级无官方出处，本站不换算成分数。链接为 AS-05 中羽参数页示例，非官方。",
-    cover: "上述型号的结构参数按多源一致标注，等级细节未官方核实。" }
+    what: "Mavis 600 有尤尼克斯官页：天然软木、每筒 6 只，绿盖慢速 22–33°C、蓝盖中速 12–23°C、红盖快速 0–13°C。AS-05、AS-9、大师6号、G200、亚狮龙5/7号未找到品牌官网规格页，飞行 A、耐打 A+ 类分级无官方出处，不换算成分数。",
+    cover: "Mavis 600 官方规格；其余型号结构参数按多源一致标注。" }
 ];
 /* 主力 15 款逐款口碑（中羽在线累计，2026-12-14 查）：score 为口碑总分不是实测分，
    sample 口径照原文（想要/用过/购买不可混用）。extra 为带过程的球友实测或讨论。 */
@@ -93,10 +93,10 @@ var MODEL_REVIEWS = {
     extraUrl: "https://bbs.badmintoncn.com/forum.php?mod=viewthread&tid=1691137&extra=page%3D8%26filter%3Dtypeid%26typeid%3D10" },
   "胜利|新碳音 NCS PRO": { score: 7.6, sample: "408 人想要 · 1511 人用过", conf: "口碑中低",
     url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
-    extra: "海外单人测评：双打第一只约 11 分、第二只约 16 分毛片破损（小样本；NCS 非 PRO 的实测不可移用）",
-    extraUrl: "https://sportskedeewane.com/badminton/victor-ncs-pro-review/" },
-  "李宁|G200": { score: null, sample: "中羽评分与样本未核到", conf: "未覆盖",
-    url: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=9320&itemid=3UIh70TB14hCHD7g0r" },
+    extra: "单人测评（The Deceleration Tax）：飞行接近传统羽毛球，但碳纤维支条一断就得换球；不拿其分数改排序",
+    extraUrl: "https://thedecelerationtax.co.uk/victor-ncs-pro" },
+  "李宁|G200": { score: 5.2, sample: "1068 人点过「用过」（人数不是打分人数）", conf: "口碑低-中",
+    url: "https://www.badmintoncn.com/cbo_eq/view.php?eid=9320" },
   "亚狮龙|66号": { score: 7.3, sample: "587 人想要 · 1676 人用过", conf: "口碑中低",
     url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think" },
   "亚狮龙|3号": { score: 8.2, sample: "604 人想要 · 1863 人用过", conf: "口碑中",
@@ -113,6 +113,6 @@ var MODEL_REVIEWS = {
     url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7064&itemid=10087355629045&page=2" },
   "尤尼克斯|Mavis 600": { score: 8.8, sample: "1476 位中羽球友购买（非用过口径）", conf: "口碑中低",
     url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7301&itemid=46670861895&page=3",
-    extra: "单人测评打 7 场高级双打：飞行偏慢、第 5 场后破损（尼龙球与羽毛球不可同尺比较）",
-    extraUrl: "https://sportskedeewane.com/badminton/yonex-mavis-600-tested-and-compared-with-other-shuttles/" }
+    extra: "尤尼克斯官页：天然软木、每筒 6 只；绿盖慢速 22–33°C、蓝盖中速 12–23°C、红盖快速 0–13°C",
+    extraUrl: "https://www.yonex.com/badminton/shuttlecocks/m-600" }
 };

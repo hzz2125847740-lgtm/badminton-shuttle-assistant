@@ -2620,13 +2620,14 @@ var MODEL_REVIEWS = {
    才写「查看同款」，需选规格的写「去拼多多核对规格」并标要选的那一项。
    主力 15 款逐款查中羽在线/识货/什么值得买聚合渠道：拼多多在售条目可见，
    但公开网页不暴露 yangkeduo goods_id 直达链接，中羽外链为站内跳转且抓取 404。
-   因此 directUrl 全部为 null，不挂假链接；sourceUrl 为该型号在售条目来源页。
-   将来取得多多进宝 PID 后，把 promoUrl 填为带 PID 的推广链接并改标注，
+   亚狮龙5号、7号已由用户提供多多进宝推广链接（球速规格页未核对，
+   故按钮写「去拼多多核对规格」）；其余款 directUrl/promoUrl 仍为 null，
+   不挂假链接，sourceUrl 为该型号在售条目来源页。推广链接标注披露，
    排序与链接/佣金无关。失效处理：巡检发现失效或换 SKU 即下线该链接、
    回退搜索词，并在 docs/BUY-LINKS.md 记录日期。 */
 var BUY_LINKS = {
-  "亚狮龙|7号": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 RSL7号（不是 SK7/7K）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1198&itemid=OD34ywSZ0Vqmje6C2&page=2", checked: "2026-12-14" },
-  "亚狮龙|5号": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 RSL5号（不是5 PLUS/GAME/SK5）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=743&itemid=JhXAXzsyX", checked: "2026-12-14" },
+  "亚狮龙|7号": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=1039367087292&pid=45071258_319851711&goods_sign=E9D2U5VV2ihtd9dBzfLBDnzAO9t5PEIr_JTVRgxYDl&cpsSign=CC_261214_45071258_319851711_73ae593b4214cddce04b6f895542ddc5&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "1039367087292", promoPrice: 106, merchantRefPrice: 392, specNote: "选 RSL7号（不是 SK7/7K）、选 1筒装（别选2筒/3筒装）", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1198&itemid=OD34ywSZ0Vqmje6C2&page=2", checked: "2026-12-14" },
+  "亚狮龙|5号": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=995828310207&pid=45071258_319851711&goods_sign=E9L2RbGw3ittd9dBzfLBDqWyI15v6Wdw_JYq2wL7AO&cpsSign=CC_261214_45071258_319851711_52e8a5749b3f62052e3a7c28a4213408&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "995828310207", promoPrice: 126.99, merchantRefPrice: 721, commissionRate: "3.3%", commissionEstimate: 4.19, specNote: "选 RSL5号（不是5 PLUS/GAME/SK5）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=743&itemid=JhXAXzsyX", checked: "2026-12-14" },
   "尤尼克斯|AS-05": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 AS-05（不是 AS-03/AS-9）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1114&itemid=JXmMewrYG&page=3", checked: "2026-12-14" },
   "尤尼克斯|AS-9": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=4901&itemid=kzBxN0u8jq3XbDRC50&page=1", checked: "2026-12-14" },
   "胜利|大师6号": { directUrl: null, promoUrl: null, status: "no-verified-direct", priority: true, specNote: "选 大师6号（不是大师6X）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=7214&itemid=J1PbwZKU5", checked: "2026-12-14" },
@@ -3614,16 +3615,20 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
       ' 产品图" loading="lazy"></figure>';
   }
-  function buyLinkHtml(product, searchTerm) {
+  function buyLinkHtml(product, searchTerm, speedLabel) {
     const link = product.rec && typeof BUY_LINKS !== "undefined"
       ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
     const direct = link && (link.promoUrl || link.directUrl);
     if (direct) return '<p><a class="dc-buy-link" href="' + escape(direct) +
       '" target="_blank" rel="noopener noreferrer">' +
       (link.specVerified ? "查看同款" : "去拼多多核对规格") + ' ›</a>' +
-      (link.specNote ? ' <span class="meta">' + escape(link.specNote) + '</span>' : "") + '</p>' +
-      '<p class="meta">在售链接，非广告，排序与链接无关' +
-      (link.promoUrl ? "；推广链接" : "；当前无佣金") + '。链接价格与参考价不一致时以证据卡为准，下单前核对型号、球速和单筒规格。</p>';
+      (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
+        (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
+      '<p class="meta">' + (link.promoUrl
+        ? "推广链接，排序与佣金无关。链接抢购价 ¥" + link.promoPrice +
+          "（2026-12-14 核查，1筒装抢购价，下单时以页面为准）；商家标注的 ¥" + link.merchantRefPrice + " 参考价不是售价，别按它判断贵贱，价格口径以证据卡为准。"
+        : "在售链接，非广告，排序与链接无关；当前无佣金。链接价格与参考价不一致时以证据卡为准。") +
+      '下单前核对型号、球速和单筒规格。微信里拼多多链接可能被拦，可复制下面搜索词去拼多多搜。</p>';
     return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
       ' 查聚合渠道，在售条目可见但公开页不暴露直达链接），不挂假链接。</p>' +
       (link && link.priority && link.sourceUrl ? '<p><a href="' + escape(link.sourceUrl) +
@@ -3744,7 +3749,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
           escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
         : '<p>这款暂时没有核实过的价格记录。</p>') +
-      buyLinkHtml(current, searchTerm) +
+      buyLinkHtml(current, searchTerm, speed.label) +
       '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
       '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
       '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +
