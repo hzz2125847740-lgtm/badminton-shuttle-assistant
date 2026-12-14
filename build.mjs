@@ -13,6 +13,6 @@ html = html.replace("/*__DATA__*/", () => read("src/data.js"));
 html = html.replace("/*__CORE__*/", () => read("src/core.js"));
 html = html.replace("/*__UI__*/", () => read("src/ui.js"));
 if (/__(CSS|DATA|CORE|UI)__/.test(html)) throw new Error("有占位符未替换");
-if (/https?:\/\/(cdn|fonts)\./.test(html)) throw new Error("不允许引入外部 CDN/字体依赖");
+if (/<(script|link|img)[^>]+(src|href)="https?:\/\//.test(html)) throw new Error("不允许引入外部资源依赖");
 writeFileSync(join(root, "index.html"), html);
-console.log("index.html", html.length, "bytes");
+console.log("index.html", Buffer.byteLength(html), "bytes");

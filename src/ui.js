@@ -16,7 +16,7 @@ players: 4, singles: false, hours: 2,
 ballId: null, brandFilter: "全部",
 cityName: "广州", alt: 10, temp: 18, hum: 60,
 mode: "cn", pref: 0, sysOverride: "auto",
-test: "none", tested: null
+test: "none", tested: null, custom: null
 };
 state.ballId = (DATA.balls.filter(function (b) { return b.model === "AS-05";})[0] || DATA.balls[0]).id;
 var customBall = null;
@@ -27,6 +27,28 @@ function sysKey() { return state.sysOverride === "auto"? ball().sys: state.sysOv
 var LS_KEY = "shuttle-assistant-v2";
 function save() {
 try { localStorage.setItem(LS_KEY, JSON.stringify(state));} catch (e) {}
+}
+function validateState() {
+var enums = { use: ["beginner","training","duel","match"], care: ["durable","flight","balanced","easy"],
+mode: ["cn","brand"], sysOverride: ["auto","metric","yonex","nylon","smf","old"], test: ["none","short","ok","long"] };
+var dft = { use: "duel", care: "durable", mode: "cn", sysOverride: "auto", test: "none" };
+Object.keys(enums).forEach(function (k) { if (enums[k].indexOf(state[k]) < 0) state[k] = dft[k]; });
+state.budget = [100,130,170,220,999].indexOf(+state.budget) >= 0 ? +state.budget : 170;
+state.freq = [1,2.5,4.5].indexOf(+state.freq) >= 0 ? +state.freq : 2.5;
+state.players = [2,4,6].indexOf(+state.players) >= 0 ? +state.players : 4;
+state.singles = !!state.singles;
+state.hours = Core.clamp(+state.hours || 2, 0.5, 6);
+state.temp = Core.clamp(state.temp !== "" && isFinite(+state.temp) ? +state.temp : 18, -5, 40);
+state.alt = Core.clamp(isFinite(+state.alt) ? +state.alt : 10, 0, 5000);
+state.hum = Core.clamp(isFinite(+state.hum) ? +state.hum : 60, 20, 95);
+state.pref = [-1,0,1].indexOf(+state.pref) >= 0 ? +state.pref : 0;
+if (!DATA.balls[state.ballId]) state.ballId = 0;
+if (state.custom && typeof state.custom === "object" && Core.SYSTEMS[state.custom.sys] && state.custom.model) {
+customBall = { id: -1, brand: String(state.custom.brand || "自定义").slice(0,40),
+model: String(state.custom.model).slice(0,40), mat: String(state.custom.mat || "羽毛"),
+use: String(state.custom.use || "对抗"), sys: state.custom.sys, note: "你自己填的" };
+} else { state.custom = null; customBall = null; }
+if (state.tested != null && !isFinite(+state.tested)) state.tested = null;
 }
 function load() {
 try {
@@ -40,7 +62,7 @@ var s2 = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").repla
 Object.keys(state).forEach(function (k) { if (k in s2) state[k] = s2[k];});
 } catch (e) {}
 }
-if (!DATA.balls[state.ballId]) state.ballId = 0;
+validateState();
 }
 function shareHash(view) {
 var enc = btoa(unescape(encodeURIComponent(JSON.stringify(state))))
@@ -128,7 +150,7 @@ $("priceNote").textContent = "价格 2026-12-14 核查：拼多多搜索需登�
 
 /* ---------- 球库 ---------- */
 function selectBall(b) {
-customBall = null; state.ballId = b.id;
+customBall = null; state.custom = null; state.ballId = b.id;
 state.sysOverride = "auto";
 /* 换球必须清掉试球结果，防止把上一款的试球结论套到新球上 */
 state.test = "none"; state.tested = null;
@@ -282,7 +304,7 @@ rows.push(["海拔", i.h < 300? "约 " + i.h + " 米，基本不修正"
 : "约 " + i.h + " 米，经验修正慢约 " + (Math.round(i.h / 700 * 10) / 10) + " 档（估算）"]);
 rows.push(["标法", { metric: "74–79 速，号越大越快", yonex: "尤尼克斯 1–5 号，号越大越快",
 old: "旧标 48–52，50 约等于 77 速", nylon: "尼龙球看盖子颜色", smf: "慢 / 中 / 快三档"}[sk]]);
-if (state.pref!== 0) rows.push(["手感偏好", state.pref > 0? "偏快（标准号 " + sys.label(rec.n) + "，偏好只在临界时翻档）": "偏慢（标准号 " + sys.label(rec.n) + "，偏好只在临界时翻档）"]);
+if (state.pref!== 0) rows.push(["手感偏好", state.pref > 0? "偏快（标准号 " + sys.label(rec.n) + "，偏好会推半档不到）": "偏慢（标准号 " + sys.label(rec.n) + "，偏好会推半档不到）"]);
 if (!byTest) rows.push(["公式落点", sys.cn? "落在「" + sys.label(n) + "」区": "连续值 " + rec.raw.toFixed(2) + "，取整 " + sys.label(n)]);
 $("rWhy").innerHTML = rows.map(function (x) {
 return '<div class="row"><span>' + esc(x[0]) + "</span><b>" + esc(x[1]) + "</b></div>";
@@ -333,6 +355,7 @@ $("resultFooter").innerHTML =
 lastSummary = name + "，" + state.cityName + "（海拔约" + i.h + "米）馆内" + i.t + "°C，买 " + sys.label(n) +
 "。先买 " + adv.first + " 筒。到场试落点：端线下手全力打，落在对方端线前53–99厘米合格。";
 save();
+try { history.replaceState(null, "", shareHash(curView())); } catch (e) {}
 }
 
 /* ---------- 导航 ---------- */
@@ -416,6 +439,7 @@ $("customWarn").textContent = "";
 customBall = { id: -1, brand: $("cBrand").value.trim() || "自定义",
 model: $("cModel").value.trim() || "未命名型号", mat: mat,
 use: $("cUse").value, sys: sys, note: "你自己填的"};
+state.custom = { brand: customBall.brand, model: customBall.model, mat: customBall.mat, use: customBall.use, sys: customBall.sys };
 state.sysOverride = "auto"; state.test = "none"; state.tested = null;
 $("sysOverride").value = "auto"; $("test").value = "none";
 renderModels(); syncTested(); calculate(); closePicker(); go("place");

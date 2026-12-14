@@ -136,3 +136,12 @@ test("极端温度滑杆可达 -5 与 40", () => {
   els.temp.value = "40"; els.temp.dispatch("input");
   assert.ok(els.rNum.textContent.length > 0);
 });
+
+test("坏分享状态不崩页，自定义球可恢复", () => {
+  const bad = Buffer.from(JSON.stringify({ use: "xxx", sysOverride: "evil", players: 0, temp: "" }), "utf8").toString("base64url");
+  const { els } = loadUI("#result?s=" + bad);
+  assert.ok(els.rNum.textContent.length > 0);
+  const custom = Buffer.from(JSON.stringify({ custom: { brand: "薰风", model: "红4", mat: "鹅毛", use: "对抗", sys: "metric" }, temp: 18, alt: 10, cityName: "广州" }), "utf8").toString("base64url");
+  const r2 = loadUI("#result?s=" + custom);
+  assert.match(r2.els.rBall.innerHTML, /红4/);
+});

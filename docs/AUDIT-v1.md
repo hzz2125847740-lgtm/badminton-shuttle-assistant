@@ -10,7 +10,7 @@ v1 原文件保留在 `archive/v1-index.html`，回滚方法见 README。
 1. **CDN 强依赖与大陆/微信访问矛盾**：Tailwind browser JIT（实测 287KB JS）+ daisyUI（1.18MB CSS）+
    Google Fonts，只锁大版本、无 SRI、无回退。Google Fonts 在大陆基本不可达、jsDelivr 不稳，
    任一失败全页无样式；与 README「直接打开 index.html 即可」冲突。用户实测微信内很卡。
-   → v2：手写 CSS + 系统字体，零外部依赖，单文件约 77KB。
+   → v2：手写 CSS + 系统字体，零外部依赖，单文件 91,522 字节（gzip 约 24.5KB）。
 2. **试球状态串扰（已复现）**：选大师6号试球"太短"后换 AS-05，直接给出 5 号并声称"按你的试球结果"，
    系统替用户编造试球记录，会买错球速。→ v2：换球/换标法清试球，回归测试覆盖。
 3. **状态不持久化、不进 URL**：刷新或分享 #result 静默变默认 AS-05/广州/18°C，
