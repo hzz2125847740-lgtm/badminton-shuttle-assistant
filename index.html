@@ -132,6 +132,15 @@ td button { margin-bottom: 4px }
 .city-results .city-alt { color: var(--muted, #5b6b60); font-size: .82rem; font-weight: 500; white-space: nowrap }
 .city-results .city-empty { padding: 12px; font-size: .88rem; color: #5b6b60 }
 #city-quick button[aria-pressed="true"] { color: var(--green); border-color: #357a55; background: var(--pressed) }
+.scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 10px 0 4px }
+.score-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .82rem; font-weight: 700 }
+.score-num { font-size: 1.45rem; font-weight: 850; color: var(--green); letter-spacing: -.03em; line-height: 1 }
+.score-bar { height: 8px; border-radius: 999px; background: #e2ece4; overflow: hidden; margin-top: 3px }
+.score-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2e7d4f, #57b877) }
+.score-fill.low { background: linear-gradient(90deg, #b7791f, #d9a441) }
+.scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
+.scores-note a { color: var(--green) }
+td .scores { grid-template-columns: 1fr; min-width: 130px }
 </style>
 </head>
 <body>
@@ -249,6 +258,7 @@ td button { margin-bottom: 4px }
     <div class="heading"><h2 id="sources-title">数据与依据</h2></div>
     <div class="panel source-panel">
       <p><strong>球速。</strong> 世界羽联规则 §3 规定，沿边线方向下手全力向上击球，在本方端线上方触球。落在对方端线前 53–99 厘米为合格。MAVIS 350 和 AS-10 品牌温度表之外的标法为 V2 经验模型。<br><a href="https://corporate.bwfbadminton.com/statutes/">世界羽联规则目录</a> · <a href="https://www.yonex.com/mavis-350">尤尼克斯 MAVIS 350 温度表</a> · <a href="https://yonex-fareast.com/product/aerosensa-10/">尤尼克斯区域站 AS-10 温度表</a></p>
+      <p><strong>经验评分。</strong> 耐打、飞行稳定、省心来自定位与口碑分档（1–5 档 ×20），性价比由人均每小时球费估算换算并取整到 5 分。都是经验判断，不是实验室实测，分数只帮你一眼比较，别当精确测量。</p>
       <p><strong>价格。</strong> 报价由你在本机记录，链接供回查。参考价为 2026-12-14 核查的单筒常见价（拼多多为主，聚合渠道），价格类型、渠道与依据随卡展示，核查超过 45 天自动标过期。主力款按电商销量信号选定，证据见仓库 docs/HEROES.md。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/DATA.md">V2 数据记录</a></p>
       <p><strong>推荐。</strong> 用途和材质来自已有球库。目录规格与主观分档继承自 V2，购买前请核对球筒标签。<br><a href="https://github.com/hzz2125847740-lgtm/badminton-shuttle-assistant/blob/22eb5009563f733aebfa7ac4a6c6792d6581d51c/docs/ALGORITHM.md">V2 算法依据</a></p>
       <p><a href="archive/v2-index.html">查看 V2.1 归档</a></p>
@@ -2370,6 +2380,21 @@ const Decision = (() => {
   }
   /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
      [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
+  /* 量化指标（经验评分，非实验室实测）：耐打/飞行/省心来自口碑分档(1-5)×20；
+     性价比由人均每小时球费估算换算，取整到 5 分，避免假精确。 */
+  function metrics(product, hourMid) {
+    const rec = product?.rec;
+    if (!rec) return null;
+    const value = hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
+      : Math.max(5, Math.min(95, Math.round((105 - hourMid * 4) / 5) * 5));
+    return [
+      { label: "耐打", score: rec.dur * 20, basis: "口碑分档 " + rec.dur + "/5" },
+      { label: "飞行稳定", score: rec.fly * 20, basis: "口碑分档 " + rec.fly + "/5" },
+      { label: "性价比", score: value, basis: value === null ? "价格待核实" : "按人均每小时球费估算" },
+      { label: "省心", score: rec.easy * 20, basis: "口碑分档 " + rec.easy + "/5" }
+    ];
+  }
+
   function searchCities(cities, query, limit = 12) {
     const q = String(query ?? "").trim().toLowerCase().replace(/\s+/g, "");
     if (!q || !Array.isArray(cities)) return [];
@@ -2396,7 +2421,7 @@ const Decision = (() => {
   }
 
   return { number, quote, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
-    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities };
+    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
 </script>
@@ -2617,6 +2642,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
+  function scoreBars(product, hourMid) {
+    const list = Decision.metrics(product, hourMid);
+    if (!list) return "";
+    return '<div class="scores" aria-label="经验评分">' + list.map(item =>
+      '<div><div class="score-head"><span>' + escape(item.label) + '</span>' +
+      '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
+      '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
+      '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
+      '<p class="scores-note">经验评分（口碑分档 + 球费估算，非实验室实测）· <a href="#sources">依据</a></p>';
+  }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
     const budget = prefsBudget();
@@ -2628,7 +2663,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       return '<article class="card' + (role === "首选" ? ' first' : '') + '"><div class="card-head"><div><h3>' +
         (role ? '<span class="badge role">' + role + '</span> ' : "") + escape(name(ball)) + " " + heroBadge(item) +
         '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div>' +
-        '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' +
+        '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' + scoreBars(item, item.hourMid) +
         '<p class="meta">' + escape(rec.why) + '</p><p class="meta">不足：' + escape(rec.caveat) + '</p>' +
         (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + money(item.hourMid) + '（估算）</p>' : "") +
         '<details><summary>依据与分项</summary>' +
@@ -2680,11 +2715,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         used ? range(used, count) + " 只" + (est.graded ? "" : "（材质估算）") : "暂无",
         costs ? range(costs.hourly, money) : "暂无",
         rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
-      ] };
+      ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
     const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 飞行分档", "日期 / 自录渠道"];
     $("compare-result").innerHTML = columns.length ? '<div class="table-scroll" tabindex="0" aria-label="商品比较表"><table><thead><tr><th scope="col">项目</th>' +
       columns.map(c => '<th scope="col">' + escape(c.name) + '</th>').join("") + '</tr></thead><tbody>' +
+      '<tr><th scope="row">经验评分</th>' + columns.map(c => '<td>' + (c.scores || "无分档") + '</td>').join("") + '</tr>' +
       fields.map((field, i) => '<tr><th scope="row">' + field + '</th>' +
         columns.map(c => '<td>' + escape(c.values[i]) + '</td>').join("") + '</tr>').join("") +
       '<tr><th scope="row">操作</th>' + columns.map(c => '<td><button type="button" data-open="' + c.id +
@@ -2762,6 +2798,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       escape($("temp").value + "°C · 海拔 " + $("alt").value + " 米") + '</p>' +
       (speed.note ? '<p class="meta">' + escape(speed.note) + '</p>' : "") + '</div><div class="decision-info"><h3>' +
       escape(priceLine(current)) + " " + priceBadge(current) + '</h3>' +
+      scoreBars(current, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) +
       (costs ? '<p class="meta">整场球费约 ' + range(costs.session, money) + ' · 人均每小时约 ' +
         range(costs.hourly, money) + (observed ? "（实测）" : "（估算）") + '</p>' : "") +
       '<p class="meta">先试一筒，确认球速再补货。</p>' +

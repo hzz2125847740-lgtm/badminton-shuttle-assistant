@@ -166,6 +166,21 @@ const Decision = (() => {
   }
   /* 城市搜索：中文名 / 拼音全拼 / 首字母 / 省份均可，cities 条目为
      [名称, 海拔约值, 拼音, 首字母, 省份, 附加检索词]。 */
+  /* 量化指标（经验评分，非实验室实测）：耐打/飞行/省心来自口碑分档(1-5)×20；
+     性价比由人均每小时球费估算换算，取整到 5 分，避免假精确。 */
+  function metrics(product, hourMid) {
+    const rec = product?.rec;
+    if (!rec) return null;
+    const value = hourMid === null || hourMid === undefined || !Number.isFinite(hourMid) ? null
+      : Math.max(5, Math.min(95, Math.round((105 - hourMid * 4) / 5) * 5));
+    return [
+      { label: "耐打", score: rec.dur * 20, basis: "口碑分档 " + rec.dur + "/5" },
+      { label: "飞行稳定", score: rec.fly * 20, basis: "口碑分档 " + rec.fly + "/5" },
+      { label: "性价比", score: value, basis: value === null ? "价格待核实" : "按人均每小时球费估算" },
+      { label: "省心", score: rec.easy * 20, basis: "口碑分档 " + rec.easy + "/5" }
+    ];
+  }
+
   function searchCities(cities, query, limit = 12) {
     const q = String(query ?? "").trim().toLowerCase().replace(/\s+/g, "");
     if (!q || !Array.isArray(cities)) return [];
@@ -192,6 +207,6 @@ const Decision = (() => {
   }
 
   return { number, quote, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
-    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities };
+    readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;

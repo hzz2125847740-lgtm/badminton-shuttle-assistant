@@ -164,3 +164,20 @@ test("旧分享状态无 city 字段仍可恢复海拔，新状态含 city", () 
   const fresh = Decision.encodeState({ v: 32, selected: "1", fields: { city: "昆明", alt: "1895" } });
   assert.equal(Decision.readLegacy("#purchase?s=" + fresh).fields.city, "昆明");
 });
+
+test("经验评分：四项整数分、性价比随球费单调、无记录不编造", () => {
+  const priced = products.filter(p => p.rec);
+  for (const p of priced) {
+    const list = Decision.metrics(p, 8);
+    assert.equal(list.length, 4);
+    for (const item of list) {
+      assert.ok(Number.isInteger(item.score) && item.score >= 0 && item.score <= 100);
+      assert.ok(item.basis);
+    }
+  }
+  const cheap = Decision.metrics(priced[0], 4)[2].score;
+  const dear = Decision.metrics(priced[0], 18)[2].score;
+  assert.ok(cheap > dear);
+  assert.equal(Decision.metrics(priced[0], null)[2].score, null);
+  assert.equal(Decision.metrics(products.find(p => !p.rec), 8), null);
+});

@@ -215,6 +215,16 @@
     return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
+  function scoreBars(product, hourMid) {
+    const list = Decision.metrics(product, hourMid);
+    if (!list) return "";
+    return '<div class="scores" aria-label="经验评分">' + list.map(item =>
+      '<div><div class="score-head"><span>' + escape(item.label) + '</span>' +
+      '<span class="score-num">' + (item.score === null ? "—" : item.score) + '</span></div>' +
+      '<div class="score-bar"><div class="score-fill' + (item.score !== null && item.score < 50 ? " low" : "") +
+      '" style="width:' + (item.score ?? 0) + '%"></div></div></div>').join("") + '</div>' +
+      '<p class="scores-note">经验评分（口碑分档 + 球费估算，非实验室实测）· <a href="#sources">依据</a></p>';
+  }
   function renderPicks() {
     const context = play() || Decision.scenario($("use").value, 2, 4, 2.5, false);
     const budget = prefsBudget();
@@ -226,7 +236,7 @@
       return '<article class="card' + (role === "首选" ? ' first' : '') + '"><div class="card-head"><div><h3>' +
         (role ? '<span class="badge role">' + role + '</span> ' : "") + escape(name(ball)) + " " + heroBadge(item) +
         '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div>' +
-        '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' +
+        '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' + scoreBars(item, item.hourMid) +
         '<p class="meta">' + escape(rec.why) + '</p><p class="meta">不足：' + escape(rec.caveat) + '</p>' +
         (item.hourMid !== null ? '<p class="meta">人均每小时球费约 ' + money(item.hourMid) + '（估算）</p>' : "") +
         '<details><summary>依据与分项</summary>' +
@@ -278,11 +288,12 @@
         used ? range(used, count) + " 只" + (est.graded ? "" : "（材质估算）") : "暂无",
         costs ? range(costs.hourly, money) : "暂无",
         rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
-      ] };
+      ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
     const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 飞行分档", "日期 / 自录渠道"];
     $("compare-result").innerHTML = columns.length ? '<div class="table-scroll" tabindex="0" aria-label="商品比较表"><table><thead><tr><th scope="col">项目</th>' +
       columns.map(c => '<th scope="col">' + escape(c.name) + '</th>').join("") + '</tr></thead><tbody>' +
+      '<tr><th scope="row">经验评分</th>' + columns.map(c => '<td>' + (c.scores || "无分档") + '</td>').join("") + '</tr>' +
       fields.map((field, i) => '<tr><th scope="row">' + field + '</th>' +
         columns.map(c => '<td>' + escape(c.values[i]) + '</td>').join("") + '</tr>').join("") +
       '<tr><th scope="row">操作</th>' + columns.map(c => '<td><button type="button" data-open="' + c.id +
@@ -360,6 +371,7 @@
       escape($("temp").value + "°C · 海拔 " + $("alt").value + " 米") + '</p>' +
       (speed.note ? '<p class="meta">' + escape(speed.note) + '</p>' : "") + '</div><div class="decision-info"><h3>' +
       escape(priceLine(current)) + " " + priceBadge(current) + '</h3>' +
+      scoreBars(current, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) +
       (costs ? '<p class="meta">整场球费约 ' + range(costs.session, money) + ' · 人均每小时约 ' +
         range(costs.hourly, money) + (observed ? "（实测）" : "（估算）") + '</p>' : "") +
       '<p class="meta">先试一筒，确认球速再补货。</p>' +
