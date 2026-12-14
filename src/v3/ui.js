@@ -313,6 +313,50 @@
     return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
+  /* 权威测评与来源：逐款口碑挂到对应型号，方法论与官方规格在依据页。
+     口碑分是中羽累计总分，不是耐打/打感实测分，文案必须说清。 */
+  function modelReview(product) {
+    if (!product.rec || typeof MODEL_REVIEWS === "undefined") return null;
+    return MODEL_REVIEWS[product.rec.brand + "|" + product.rec.model] || null;
+  }
+  function reviewLine(product) {
+    const review = modelReview(product);
+    if (!review) return "";
+    const head = review.score === null
+      ? "外部口碑：中羽在线评分与样本未核到（未覆盖，不编造）"
+      : "外部口碑：中羽在线累计 " + review.score.toFixed(1) + " 分（" + review.sample +
+        "，可信度" + review.conf + "；总分不是耐打/打感实测分）";
+    return '<p class="meta">' + escape(head) +
+      ' <a href="' + escape(review.url) + '" target="_blank" rel="noopener noreferrer">看来源</a>' +
+      (review.extra ? "<br>" + escape(review.extra) +
+        ' <a href="' + escape(review.extraUrl) + '" target="_blank" rel="noopener noreferrer">看实测/讨论</a>' : "") +
+      "<br>没有覆盖主力款的公开逐款实测数据库，更多来源见<a href=\"#sources\">数据与依据</a>。</p>";
+  }
+  function renderReviews() {
+    const sources = typeof REVIEW_SOURCES !== "undefined" ? REVIEW_SOURCES : [];
+    let group = "";
+    $("reviews-sources").innerHTML = sources.map(item => {
+      const head = item.group !== group ? '<p class="review-group">' + escape(item.group) + "</p>" : "";
+      group = item.group;
+      return head + '<p><strong><a href="' + escape(item.url) +
+        '" target="_blank" rel="noopener noreferrer">' + escape(item.title) + "</a></strong>" +
+        ' <span class="chip">' + escape(item.kind) + "</span> 可信度" + escape(item.conf) +
+        " · " + escape(item.date) + "<br>" + escape(item.what) +
+        "<br>覆盖：" + escape(item.cover) + "</p>";
+    }).join("");
+    $("reviews-models").innerHTML = (typeof HEROES !== "undefined" ? HEROES : []).map(hero => {
+      const review = MODEL_REVIEWS[hero.brand + "|" + hero.model];
+      if (!review) return "";
+      return "<p><strong>" + escape(hero.brand + " " + hero.model) + "</strong> " +
+        (review.score === null ? "中羽评分未核到（未覆盖）"
+          : "中羽口碑 " + review.score.toFixed(1) + " 分 · " + escape(review.sample)) +
+        " · 可信度" + escape(review.conf) +
+        ' <a href="' + escape(review.url) + '" target="_blank" rel="noopener noreferrer">看来源</a>' +
+        (review.extra ? "<br>" + escape(review.extra) +
+          ' <a href="' + escape(review.extraUrl) + '" target="_blank" rel="noopener noreferrer">看实测/讨论</a>' : "") +
+        "</p>";
+    }).join("");
+  }
   function scoreBars(product, hourMid) {
     const context = play();
     const anchor = context ? Decision.heroAnchor(products, context) : null;
@@ -354,6 +398,7 @@
           "。已过期，只作历史参考。") + '</p>' : "") +
         (item.hero ? '<p class="meta">为什么算主力款：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
+        reviewLine(item) +
         '<p class="meta">排序参考分（只用来同档排序，不是评分）：场景适配 ' + count(parts.scene) +
         ' · 耐打 ' + count(parts.dur) + ' · 打感 ' + count(parts.fly) +
         ' · 性价比 ' + count(parts.value) + ' · 定位与主力款加分 ' + count(parts.position) +
@@ -619,6 +664,7 @@
       (Decision.heroFor(current) ? '<p class="meta">为什么算主力款：' +
         escape(Decision.heroFor(current).signal + "（" + Decision.heroFor(current).channel + "，" +
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
+      reviewLine(current) +
       '</details>' +
       '<details class="dc-buy"><summary class="dc-buy-btn">查看购买渠道</summary><div class="dc-buy-body">' +
       (quote ? '<p>你已录入自录实付：' + escape(priceLine(current)) + '（' +
@@ -918,6 +964,7 @@
       $("landing").value = savedTrial.landing;
   }
   loadQuoteForm();
+  renderReviews();
   renderHome();
   renderSpeed();
   refresh();

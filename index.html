@@ -351,6 +351,10 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .source-panel p:first-child { padding-top: 2px }
 .source-panel p:last-child { border-bottom: 0; padding-bottom: 2px }
 .source-panel strong { color: var(--navy) }
+.source-panel .review-group { font-family: var(--serif, serif); font-weight: 800; color: var(--red);
+  letter-spacing: .12em; padding-bottom: 0; border-bottom: 0 }
+.source-panel a { overflow-wrap: anywhere }
+#sources .secthead { margin-top: 28px }
 
 /* 状态与空状态 */
 .status { color: var(--red); font-weight: 700; margin-block: 6px; line-height: 1.7 }
@@ -536,6 +540,12 @@ button.listitem { width: 100%; border: 0; border-bottom: 1px solid var(--line2);
       <p><strong>推荐排序。</strong> 先看你最看重什么，再看别的：选「打感」就先按打感档位排，档位高的在前，便宜的训练球不会因为便宜排到前面；选「耐打」同理先按耐打档位排。同档位时再比场景适配（×3）、另一项分档（×1.5）、定位（打感优先或对抗/比赛场景时比赛定位 +2、对抗 +1.5、训练 −2、入门 −3；耐打优先时多球耐打 +1.5、对抗 +1、训练 +0.5）和主力款加分（固定 +1.5，只在同档内起作用）。选「性价比」时才按球费排：性价比项权重 10，按人均每小时球费与主力款中位数的比值取对数压缩，再加场景适配×1、耐打×1、打感×2。选「均衡」按场景适配×4 + 耐打×3 + 打感×3 + 定位与主力信号综合。预算不限时不奖励便宜（性价比权重为 0）；预算有限时性价比权重 = min(3, max(0, (200 − 每筒预算) ÷ 40))，预算越紧越看性价比（每筒 ¥160 时权重 1、¥120 时 2、¥80 时 3）。价格只在档位和综合分完全相同时作最后参考。用途和材质来自球库资料，购买前请核对球筒标签。</p>
       <p><a href="archive/v2-index.html">查看历史版本</a></p>
     </div>
+    <div class="secthead"><h2>权威测评与来源</h2><span class="chip">2026-12-14 核查</span></div>
+    <p class="muted">先说结论：没有覆盖国内主力 15 款的公开逐款实测数据库。BWF 给规格和认证门槛，学术研究给飞行原理，中羽在线给累计口碑；本站耐打、打感仍是低可信经验分档，不冒充实测。下面每条都标了类型、可信度、测了什么和覆盖哪些型号，点标题看原文。</p>
+    <div id="reviews-sources" class="panel source-panel"></div>
+    <div class="secthead"><h2>主力 15 款口碑</h2><span class="chip">中羽在线累计</span></div>
+    <p class="muted">口碑总分不是耐打或打感的实测分，样本口径（想要、用过、购买）照原文标明、不可混用。李宁 G200 未核到中羽评分，明说未覆盖。推荐卡和决策卡的依据里也能看到对应型号这一行。</p>
+    <div id="reviews-models" class="panel source-panel"></div>
   </section>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -2486,6 +2496,125 @@ var HEROES = [
  { brand: "尤尼克斯", model: "Mavis 600", signal: "中羽榜单 1478 人用过；拼多多明确款销量 2000+（聚合）", channel: "中羽在线聚合", checked: "2026-12-14", conf: "中" }
 ];
 </script>
+<script>/* 权威测评与来源（2026-12-14 北京时间联网核查，全文见 docs/REVIEWS.md）。
+   结论先行：没有覆盖国内主力 15 款的公开逐款实测数据库。BWF 给规格与认证门槛，
+   学术研究给飞行物理量，中羽在线给累计口碑；本站耐打/打感仍是低可信经验分档，
+   不把任何外部来源包装成本站实测分。kind 区分：官方规格/官方认证/学术实测/
+   独立测评/球友口碑/方法论。 */
+var REVIEW_SOURCES = [
+  { group: "官方规格与认证", kind: "官方规格", conf: "高", date: "查于 2026-12-14",
+    title: "BWF Laws of Badminton（Statutes Section 4.1）",
+    url: "https://system.bwfbadminton.com/documents/folder_1_81/Statutes/CHAPTER-4---RULES-OF-THE-GAME/SECTION%204.1-%20Laws%20of%20Badminton.pdf",
+    what: "球的规格与测速方法：16 根羽毛、羽长 62–70mm、整球 4.74–5.50g；测速落点应在对方底线前 530–990mm。76/77/78 是厂家标法，BWF 不定义数字档。",
+    cover: "所有球通用，不针对型号，不给耐打/打感分数。" },
+  { group: "官方规格与认证", kind: "官方认证", conf: "高", date: "2024 版文件，查于 2026-12-14",
+    title: "BWF Equipment Certification Programme – Shuttlecock",
+    url: "https://extranet.bwf.sport/docs/document-system/81/140/165/Shuttlecocks Overview 2024.pdf",
+    what: "认证通过门槛：每型号送 3 筒，认可实验室加国际球员测轨迹、飞行偏差、翻滚稳定性；一筒 12 只落点差小于 25cm、左右偏差小于 15cm；抗杀球为 3 只各 10 次杀球后裙径缩小小于 10% 且不断羽。这是及格线，不是排名分。",
+    cover: "通用门槛，不公布逐款分数。" },
+  { group: "官方规格与认证", kind: "官方认证", conf: "高", date: "查于 2026-12-14",
+    title: "BWF Approved Shuttlecocks（获批名单）",
+    url: "https://corporate.bwfbadminton.com/events/approved-shuttles/",
+    what: "通过认证的型号名单，只有批或未批、带证书到期日，没有分数。认证是厂家自愿付费送检，不在名单不等于质量差。",
+    cover: "主力 15 款均不在当前名单（AS-05、AS-9、Mavis 600、大师6号等），本站不给它们标 BWF 认证；商家宣称以官网名单为准。" },
+  { group: "官方规格与认证", kind: "官方认证", conf: "高", date: "2026-04-08",
+    title: "BWF 批准合成羽毛球在选定赛事试用",
+    url: "https://bwfbadminton.com/news-single/2026/04/08/bwf-approves-use-of-synthetic-shuttlecocks-at-selected-tournaments",
+    what: "Victor New Carbon Sonic Max 与 Yonex Crosswind 70 在 Grade 3 与青少年国际赛事试用，收集数据再决定是否推广。",
+    cover: "仅上述 2 款；NCS PRO、Mavis 600 不在其中，不能称 BWF 赛事用球。" },
+  { group: "独立测评与方法论", kind: "独立测评", conf: "低-中", date: "查于 2026-12-14",
+    title: "The Deceleration Tax – 羽毛球测评",
+    url: "https://thedecelerationtax.co.uk/shuttles",
+    what: "个人独立站，每款四项 10 分制：飞行、耐打、打感与声音、一致性，综合为平均；区分羽毛、尼龙、混合球的飞行机理。样本量与批次未披露。",
+    cover: "未核到主力 15 款的逐款分数，只借鉴四项拆分方法，不引用其分数。" },
+  { group: "独立测评与方法论", kind: "方法论", conf: "中高（方法框架）", date: "查于 2026-12-14",
+    title: "Polyfor / IBF 羽毛球表征测试（BSC）",
+    url: "https://www.polyfor.se/testing.php",
+    what: "三部分：目视检查、视频飞行监测、国际球员不知道品牌盲打问卷；厂家送 2 筒，一筒称重后 83% 湿度存 3 周再称重。",
+    cover: "不公布逐款数据；借鉴盲测、恒湿、称重、飞行监测的测试设计。" },
+  { group: "独立测评与方法论", kind: "方法论", conf: "中高（方法框架）", date: "查于 2026-12-14",
+    title: "RunRepeat Testing Methodology",
+    url: "https://runrepeat.com/testing-methodology",
+    what: "鞋类实验室方法：恒温恒湿、遵循 ISO/SATRA/ASTM、自费购样、实穿加实验室双轨、公布原始数据、方法版本化。",
+    cover: "测鞋不测球；只借鉴自购、固定条件、双轨与公开方法的机制。" },
+  { group: "学术实测", kind: "学术实测", conf: "高", date: "2015-06-01",
+    title: "The physics of badminton（Cohen 等）",
+    url: "https://iopscience.iop.org/article/10.1088/1367-2630/17/6/063001",
+    what: "高速摄像测翻转：强击约 15ms 翻转、约 130ms 稳定，弱击更慢；阻力系数约 0.6–0.7。解释网前与平抽为什么看翻转快慢。",
+    cover: "通用羽毛球，无具体型号。" },
+  { group: "学术实测", kind: "学术实测", conf: "高", date: "2020-06-15",
+    title: "羽毛球与合成球气动对比（Nakagawa 等）",
+    url: "https://www.mdpi.com/2504-3900/49/1/104",
+    what: "风洞 10–30m/s：羽毛球翻转振荡周期更短、稳定更快（稳定时间比 1.1–1.2），合成球裙部透气性是稳定性较弱的原因之一。",
+    cover: "Yonex NEW OFFICIAL 与 MAVIS 2000；不是 Mavis 600，同类推断需谨慎。" },
+  { group: "学术实测", kind: "学术实测", conf: "中", date: "2025-03-18 上线 PubMed",
+    title: "羽毛球气动特性与轨迹分析（Zhou）",
+    url: "https://pubmed.ncbi.nlm.nih.gov/40100993/",
+    what: "风洞测 2 款羽毛球加 2 款合成球，10–50m/s；封堵裙部间隙可降阻，裙部刚度影响飞行。",
+    cover: "AS-50、李宁 G-990 等；不含 AS-05、AS-9、大师6号、G200。" },
+  { group: "学术实测", kind: "学术实测", conf: "高", date: "2026",
+    title: "杀球与切球后球速衰减（Collet）",
+    url: "https://iopscience.iop.org/article/10.1088/1402-4896/ae5361",
+    what: "高速摄像测终端速度：AS20 的 76/77/78 速约 6.19/6.34/6.48 m/s，相邻一档只差约 0.15 m/s，别把一档差异说得过大。",
+    cover: "AS20、AS50、Mavis 300；不含主力 15 款。" },
+  { group: "球友口碑", kind: "球友口碑", conf: "口碑中，性能低-中", date: "查于 2026-12-14",
+    title: "中羽在线装备库排行榜与逐款页",
+    url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
+    what: "累计口碑分与想要、用过或购买人数。样本口径不统一，评分无形成日期、无批次与温度分层，不是耐打或打感的实测分。",
+    cover: "主力 15 款核到 14 款口碑分；李宁 G200 未核到评分与样本，卡上明说未覆盖。" },
+  { group: "品牌规格", kind: "官方规格", conf: "中", date: "查于 2026-12-14",
+    title: "品牌官网规格核查结论",
+    url: "https://www.badmintoncn.com/cbo_eq/view_specs.php?eid=1114",
+    what: "AS-05、AS-9、Mavis 600、大师6号、G200、亚狮龙5/7号均未找到可公开访问的品牌官网规格页；材质、球头、毛片形状多为经销商转述，飞行 A、耐打 A+ 类分级无官方出处，本站不换算成分数。链接为 AS-05 中羽参数页示例，非官方。",
+    cover: "上述型号的结构参数按多源一致标注，等级细节未官方核实。" }
+];
+/* 主力 15 款逐款口碑（中羽在线累计，2026-12-14 查）：score 为口碑总分不是实测分，
+   sample 口径照原文（想要/用过/购买不可混用）。extra 为带过程的球友实测或讨论。 */
+var MODEL_REVIEWS = {
+  "亚狮龙|7号": { score: 7.0, sample: "1459 人想要 · 6095 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1198&itemid=100015130922&page=2" },
+  "亚狮龙|5号": { score: 7.4, sample: "808 人想要 · 3331 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=743&itemid=JAa0jRaML&page=4",
+    extra: "2021 年亚狮龙全家桶单人横评称飞行稳定、耐打良好（年代较旧、纯主观）",
+    extraUrl: "https://bbs.badmintoncn.com/forum.php?mod=viewthread&tid=1691137&extra=page%3D8%26filter%3Dtypeid%26typeid%3D10" },
+  "尤尼克斯|AS-05": { score: 8.4, sample: "3067 人想要 · 7086 人用过 · 评价 1525 条", conf: "口碑中高",
+    url: "https://www.badmintoncn.com/cbo_eq/view_specs.php?eid=1114",
+    extra: "2024 年社区讨论：飞行可，但毛片脆、高强度男双耐打受质疑，总分掩盖耐打短板",
+    extraUrl: "https://bbs.badmintoncn.com/forum.php?mod=viewthread&tid=3230579&extra=page%3D17%26filter%3Dauthor%26orderby%3Ddateline%26typeid%3D10&page=2" },
+  "尤尼克斯|AS-9": { score: 7.7, sample: "866 人想要 · 4249 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t=&name=&sid=0&eid=4901&itemid=391fbKkr4orraJk0hy&page=2" },
+  "胜利|大师6号": { score: 8.3, sample: "1501 人想要 · 2324 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=7214&itemid=x8XRAZiOjQz72jdc0" },
+  "亚狮龙|4号": { score: 7.7, sample: "588 人想要 · 2695 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
+    extra: "2021 年全家桶横评称飞行很棒、耐打一般（单人主观）",
+    extraUrl: "https://bbs.badmintoncn.com/forum.php?mod=viewthread&tid=1691137&extra=page%3D8%26filter%3Dtypeid%26typeid%3D10" },
+  "胜利|新碳音 NCS PRO": { score: 7.6, sample: "408 人想要 · 1511 人用过", conf: "口碑中低",
+    url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think",
+    extra: "海外单人测评：双打第一只约 11 分、第二只约 16 分毛片破损（小样本；NCS 非 PRO 的实测不可移用）",
+    extraUrl: "https://sportskedeewane.com/badminton/victor-ncs-pro-review/" },
+  "李宁|G200": { score: null, sample: "中羽评分与样本未核到", conf: "未覆盖",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=9320&itemid=3UIh70TB14hCHD7g0r" },
+  "亚狮龙|66号": { score: 7.3, sample: "587 人想要 · 1676 人用过", conf: "口碑中低",
+    url: "https://www.badmintoncn.com/cbo_eq/list.php?brand=0&sort=0&class=8&fee&name&order=think" },
+  "亚狮龙|3号": { score: 8.2, sample: "604 人想要 · 1863 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=2238&itemid=JQbRd38ggj",
+    extra: "2021 年全家桶横评称与亚4相近、毛片更耐打（单人主观）",
+    extraUrl: "https://bbs.badmintoncn.com/forum.php?mod=viewthread&tid=1691137&extra=page%3D8%26filter%3Dtypeid%26typeid%3D10" },
+  "超牌|红超": { score: 9.0, sample: "1616 人想要 · 2334 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/view_where.php?eid=2441&t=volume&platform=" },
+  "胜利|金黄3号 GD3": { score: 6.9, sample: "560 人想要 · 2204 人用过", conf: "口碑中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7394&itemid=mYnbWQUOxqRxk3TY&page=2" },
+  "翎美|F9": { score: 6.4, sample: "478 位中羽球友购买（非用过口径）", conf: "口碑低-中",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=9336&itemid=3wpkM7i0Y9bwv99SqB&page=3" },
+  "威肯|黑威肯": { score: 7.1, sample: "641 人想要 · 1124 人用过", conf: "口碑中低",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7064&itemid=10087355629045&page=2" },
+  "尤尼克斯|Mavis 600": { score: 8.8, sample: "1476 位中羽球友购买（非用过口径）", conf: "口碑中低",
+    url: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=7301&itemid=46670861895&page=3",
+    extra: "单人测评打 7 场高级双打：飞行偏慢、第 5 场后破损（尼龙球与羽毛球不可同尺比较）",
+    extraUrl: "https://sportskedeewane.com/badminton/yonex-mavis-600-tested-and-compared-with-other-shuttles/" }
+};
+</script>
 <script>/* V3: evidence and calculations shared by the interface and tests. */
 const Decision = (() => {
   const owns = (object, key) => Object.hasOwn(object, key);
@@ -3206,6 +3335,50 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return '<button type="button" data-compare="' + id + '" aria-pressed="' + checked + '">' +
       (checked ? "移出对比" : "加入对比") + '</button>';
   }
+  /* 权威测评与来源：逐款口碑挂到对应型号，方法论与官方规格在依据页。
+     口碑分是中羽累计总分，不是耐打/打感实测分，文案必须说清。 */
+  function modelReview(product) {
+    if (!product.rec || typeof MODEL_REVIEWS === "undefined") return null;
+    return MODEL_REVIEWS[product.rec.brand + "|" + product.rec.model] || null;
+  }
+  function reviewLine(product) {
+    const review = modelReview(product);
+    if (!review) return "";
+    const head = review.score === null
+      ? "外部口碑：中羽在线评分与样本未核到（未覆盖，不编造）"
+      : "外部口碑：中羽在线累计 " + review.score.toFixed(1) + " 分（" + review.sample +
+        "，可信度" + review.conf + "；总分不是耐打/打感实测分）";
+    return '<p class="meta">' + escape(head) +
+      ' <a href="' + escape(review.url) + '" target="_blank" rel="noopener noreferrer">看来源</a>' +
+      (review.extra ? "<br>" + escape(review.extra) +
+        ' <a href="' + escape(review.extraUrl) + '" target="_blank" rel="noopener noreferrer">看实测/讨论</a>' : "") +
+      "<br>没有覆盖主力款的公开逐款实测数据库，更多来源见<a href=\"#sources\">数据与依据</a>。</p>";
+  }
+  function renderReviews() {
+    const sources = typeof REVIEW_SOURCES !== "undefined" ? REVIEW_SOURCES : [];
+    let group = "";
+    $("reviews-sources").innerHTML = sources.map(item => {
+      const head = item.group !== group ? '<p class="review-group">' + escape(item.group) + "</p>" : "";
+      group = item.group;
+      return head + '<p><strong><a href="' + escape(item.url) +
+        '" target="_blank" rel="noopener noreferrer">' + escape(item.title) + "</a></strong>" +
+        ' <span class="chip">' + escape(item.kind) + "</span> 可信度" + escape(item.conf) +
+        " · " + escape(item.date) + "<br>" + escape(item.what) +
+        "<br>覆盖：" + escape(item.cover) + "</p>";
+    }).join("");
+    $("reviews-models").innerHTML = (typeof HEROES !== "undefined" ? HEROES : []).map(hero => {
+      const review = MODEL_REVIEWS[hero.brand + "|" + hero.model];
+      if (!review) return "";
+      return "<p><strong>" + escape(hero.brand + " " + hero.model) + "</strong> " +
+        (review.score === null ? "中羽评分未核到（未覆盖）"
+          : "中羽口碑 " + review.score.toFixed(1) + " 分 · " + escape(review.sample)) +
+        " · 可信度" + escape(review.conf) +
+        ' <a href="' + escape(review.url) + '" target="_blank" rel="noopener noreferrer">看来源</a>' +
+        (review.extra ? "<br>" + escape(review.extra) +
+          ' <a href="' + escape(review.extraUrl) + '" target="_blank" rel="noopener noreferrer">看实测/讨论</a>' : "") +
+        "</p>";
+    }).join("");
+  }
   function scoreBars(product, hourMid) {
     const context = play();
     const anchor = context ? Decision.heroAnchor(products, context) : null;
@@ -3247,6 +3420,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
           "。已过期，只作历史参考。") + '</p>' : "") +
         (item.hero ? '<p class="meta">为什么算主力款：' + escape(item.hero.signal + "（" + item.hero.channel + "，" +
           item.hero.checked + "，可信度" + item.hero.conf + "）") + '</p>' : "") +
+        reviewLine(item) +
         '<p class="meta">排序参考分（只用来同档排序，不是评分）：场景适配 ' + count(parts.scene) +
         ' · 耐打 ' + count(parts.dur) + ' · 打感 ' + count(parts.fly) +
         ' · 性价比 ' + count(parts.value) + ' · 定位与主力款加分 ' + count(parts.position) +
@@ -3512,6 +3686,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       (Decision.heroFor(current) ? '<p class="meta">为什么算主力款：' +
         escape(Decision.heroFor(current).signal + "（" + Decision.heroFor(current).channel + "，" +
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
+      reviewLine(current) +
       '</details>' +
       '<details class="dc-buy"><summary class="dc-buy-btn">查看购买渠道</summary><div class="dc-buy-body">' +
       (quote ? '<p>你已录入自录实付：' + escape(priceLine(current)) + '（' +
@@ -3811,6 +3986,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       $("landing").value = savedTrial.landing;
   }
   loadQuoteForm();
+  renderReviews();
   renderHome();
   renderSpeed();
   refresh();

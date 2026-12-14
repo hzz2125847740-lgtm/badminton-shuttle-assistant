@@ -342,6 +342,10 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .source-panel p:first-child { padding-top: 2px }
 .source-panel p:last-child { border-bottom: 0; padding-bottom: 2px }
 .source-panel strong { color: var(--navy) }
+.source-panel .review-group { font-family: var(--serif, serif); font-weight: 800; color: var(--red);
+  letter-spacing: .12em; padding-bottom: 0; border-bottom: 0 }
+.source-panel a { overflow-wrap: anywhere }
+#sources .secthead { margin-top: 28px }
 
 /* 状态与空状态 */
 .status { color: var(--red); font-weight: 700; margin-block: 6px; line-height: 1.7 }

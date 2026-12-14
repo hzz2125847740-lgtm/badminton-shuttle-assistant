@@ -546,3 +546,39 @@ test("国标双档球速与窄屏数字防护：24°C、海拔20米出 76/77", (
   assert.ok(css.includes(".dc-speed") && css.includes("white-space: nowrap"));
   assert.ok(ui.includes('result.options.join("/")'), "双档紧凑显示 76/77");
 });
+
+test("权威测评与来源（V4.0.5）：依据页区块、逐款口碑与未覆盖明说", () => {
+  const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const sandbox2 = {};
+  vm.runInNewContext(readFileSync(new URL("../src/v3/reviews.js", import.meta.url), "utf8"), sandbox2);
+  const sources = sandbox2.REVIEW_SOURCES;
+  const models = sandbox2.MODEL_REVIEWS;
+  // 来源齐全且每条有类型/可信度/日期/覆盖/真实链接
+  assert.ok(sources.length >= 12);
+  for (const item of sources) {
+    for (const key of ["group", "kind", "conf", "date", "title", "what", "cover"])
+      assert.ok(item[key], item.title + " 缺 " + key);
+    assert.match(item.url, /^https:\/\//, item.title);
+  }
+  for (const kind of ["官方规格", "官方认证", "学术实测", "独立测评", "球友口碑", "方法论"])
+    assert.ok(sources.some(x => x.kind === kind), kind);
+  // 主力 15 款逐款有条目，14 款有口碑分，G200 明说未覆盖不编造
+  const heroes = sandbox.HEROES;
+  assert.equal(heroes.length, 15);
+  for (const hero of heroes) assert.ok(models[hero.brand + "|" + hero.model], hero.brand + hero.model);
+  assert.equal(Object.values(models).filter(x => x.score !== null).length, 14);
+  assert.equal(models["李宁|G200"].score, null);
+  assert.ok(models["李宁|G200"].sample.includes("未核到"));
+  // 依据页两区块 + 卡片挂载 + 口碑不冒充实测
+  for (const token of ["权威测评与来源", "主力 15 款口碑", 'id="reviews-sources"', 'id="reviews-models"',
+    "没有覆盖国内主力 15 款的公开逐款实测数据库"])
+    assert.ok(tpl.includes(token), token);
+  assert.ok(ui.includes("function reviewLine") && ui.includes("function renderReviews"));
+  assert.ok((ui.match(/reviewLine\(/g) || []).length >= 3, "推荐卡与决策卡均挂逐款来源");
+  assert.ok(ui.includes("总分不是耐打/打感实测分"));
+  assert.ok(css.includes(".review-group") && css.includes("overflow-wrap: anywhere"));
+  // 不给主力款标 BWF 认证，不改排序价格
+  assert.ok(sources.some(x => x.cover.includes("主力 15 款均不在当前名单")));
+});
