@@ -357,21 +357,14 @@
     lines.push("先试一筒，确认球速再补货。");
     return lines.join("\n");
   }
-  const brandColors = { "尤尼克斯": "#1b4f9c", "胜利": "#155c43", "亚狮龙": "#b03a2e",
-    "李宁": "#c0392b", "超牌": "#7d3c98", "翎美": "#1a7f8e", "威肯": "#333333" };
+  /* 产品图：仅当 PRODUCT_IMAGES 里有授权真图时才显示；无图时不渲染任何占位图形，
+     决策卡型号区为纯文字排版。将来取得品牌授权图或自拍球筒后在此映射逐款接入。 */
   function productArt(ball) {
     const brand = ball.brand.split(" ")[0];
-    const color = brandColors[brand] || "#155c43";
     const img = (typeof PRODUCT_IMAGES !== "undefined" && PRODUCT_IMAGES[brand + " " + ball.model]) || "";
-    if (img) return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
+    if (!img) return "";
+    return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
       ' 产品图" loading="lazy"></figure>';
-    return '<figure class="dc-art dc-art-ph" role="img" aria-label="' + escape(name(ball)) + '（暂无产品图）">' +
-      '<svg viewBox="0 0 72 96" aria-hidden="true"><rect x="22" y="6" width="28" height="84" rx="4" fill="#fff" stroke="' +
-      color + '" stroke-width="2"/><rect x="22" y="6" width="28" height="16" rx="4" fill="' + color + '"/>' +
-      '<text x="36" y="52" text-anchor="middle" font-size="11" font-weight="700" fill="' + color +
-      '" writing-mode="vertical-rl">' + escape(ball.model) + '</text>' +
-      '<circle cx="36" cy="80" r="4" fill="' + color + '"/></svg>' +
-      '<figcaption>' + escape(brand) + '</figcaption></figure>';
   }
   function renderPurchase() {
     const current = pick();

@@ -279,6 +279,8 @@ test("决策卡版式与数据完整性（V3.9 理想版式）", () => {
   for (const expr of ["uses[$(\"use\").value]", "$(\"city\").value", "rec.why", "rec.caveat",
     "rec.chan", "rec.checked", "tubes.first", "costs.hourly", "productArt(ball)"])
     assert.ok(ui.includes(expr), expr);
-  // 主力款产品图占位优雅降级：无图时品牌色图形，不冒充产品图
-  assert.ok(ui.includes("暂无产品图") && ui.includes("PRODUCT_IMAGES"));
+  // 无授权真图时不显示任何占位图形，型号区纯文字；保留 PRODUCT_IMAGES 映射供将来真图接入
+  assert.ok(ui.includes("PRODUCT_IMAGES"));
+  assert.ok(!ui.includes("暂无产品图") && !ui.includes("dc-art-ph") && !css.includes("dc-art-ph"));
+  assert.ok(ui.includes('if (!img) return "";'));
 });
