@@ -576,7 +576,9 @@
         (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
       '<p class="meta">' + (link.promoUrl
         ? "推广链接，排序与佣金无关。链接抢购价 ¥" + link.promoPrice +
-          "（2026-12-14 核查，1筒装抢购价，下单时以页面为准）；商家标注的 ¥" + link.merchantRefPrice + " 参考价不是售价，别按它判断贵贱，价格口径以证据卡为准。"
+          "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）" +
+          (link.merchantRefPrice ? "；商家标注的 ¥" + link.merchantRefPrice + " 参考价不是售价，别按它判断贵贱" : "") +
+          "，价格口径以证据卡为准。"
         : "在售链接，非广告，排序与链接无关；当前无佣金。链接价格与参考价不一致时以证据卡为准。") +
       '下单前核对型号、球速和单筒规格。微信里拼多多链接可能被拦，可复制下面搜索词去拼多多搜。</p>';
     return '<p>这款暂无核实过的拼多多直达链接（' + escape(link ? link.checked : "2026-12-14") +
