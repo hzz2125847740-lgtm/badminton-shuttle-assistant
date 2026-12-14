@@ -314,15 +314,16 @@
         rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
       ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
-    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 飞行分档", "日期 / 自录渠道"];
-    $("compare-result").innerHTML = columns.length ? '<div class="table-scroll" tabindex="0" aria-label="商品比较表"><table><thead><tr><th scope="col">项目</th>' +
-      columns.map(c => '<th scope="col">' + escape(c.name) + '</th>').join("") + '</tr></thead><tbody>' +
-      '<tr><th scope="row">经验评分</th>' + columns.map(c => '<td>' + (c.scores || "无分档") + '</td>').join("") + '</tr>' +
-      fields.map((field, i) => '<tr><th scope="row">' + field + '</th>' +
-        columns.map(c => '<td>' + escape(c.values[i]) + '</td>').join("") + '</tr>').join("") +
-      '<tr><th scope="row">操作</th>' + columns.map(c => '<td><button type="button" data-open="' + c.id +
-        '">选择</button>' + compareButton(c.id) + '</td>').join("") + '</tr></tbody></table></div>' :
-      '<p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a>';
+    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "日期 / 自录渠道"];
+    /* 对比页不用宽表格：手机上纵向逐款卡片，一屏宽内完整可读、无横向滚动；
+       桌面宽屏三列并排。 */
+    $("compare-result").innerHTML = columns.length ? '<div class="compare-grid">' +
+      columns.map(c => '<article class="card compare-card"><h3>' + escape(c.name) + '</h3>' +
+        (c.scores || '<p class="meta">无分档</p>') +
+        metrics(fields.map((field, i) => [field, c.values[i]])) +
+        '<div class="actions"><button type="button" class="primary" data-open="' + c.id +
+        '">选这款</button>' + compareButton(c.id) + '</div></article>').join("") + '</div>' :
+      '<div class="panel"><p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a></div>';
   }
 
   function purchaseSpeed(ball) {

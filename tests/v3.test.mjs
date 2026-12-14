@@ -230,3 +230,27 @@ test("预算滑杆：节点吸附、不限端、旧值恢复不丢失", () => {
   const unlimited = Decision.rank(products, play, "balanced", Decision.budgetFromSlider(215), {}, Core, "2026-12-14");
   assert.equal(unlimited.over.length, 0);
 });
+
+test("对比页无宽表格横滑，球费永不为负（截图回归）", () => {
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  assert.ok(!ui.includes("table-scroll") && !ui.includes("<table"));
+  assert.ok(ui.includes("compare-grid") && ui.includes("compare-card"));
+  assert.ok(!/省心|飞行稳定/.test(ui));
+  assert.ok(css.includes(".compare-grid"));
+  // 截图场景：Mavis 600 参考价 ¥75/6只装，尼龙耗球 0.2–0.5 只，4人2小时
+  const mavis = products.find(({ ball }) => ball.model === "Mavis 600");
+  const est = Decision.estimate(mavis.ball, mavis.rec, play, Core);
+  const costs = Decision.cost(Decision.reference(mavis, "2026-12-14"), est.used, play);
+  assert.deepEqual(costs.hourly.map(n => Math.round(n * 100) / 100), [0.31, 0.78]);
+  // 异常输入拒绝，绝不产出负数
+  for (const bad of [
+    [{ total: -75, tubes: 1, pack: 6 }, [0.2, 0.5], play],
+    [{ total: 75, tubes: 0, pack: 6 }, [0.2, 0.5], play],
+    [{ total: 75, tubes: 1, pack: 0 }, [0.2, 0.5], play],
+    [{ total: 75, tubes: 1, pack: 6 }, [-1, 0.5], play],
+    [{ total: 75, tubes: 1, pack: 6 }, [0.2, 0.5], { ...play, people: 0 }],
+    [{ total: 75, tubes: 1, pack: 6 }, [0.2, 0.5], { ...play, hours: -2 }],
+    [{ total: 75, tubes: 1, pack: 6 }, [0.2, 0.5], { ...play, sessions: -1 }]
+  ]) assert.equal(Decision.cost(...bad), null);
+});

@@ -101,11 +101,14 @@ details[open] > summary { margin-bottom: 2px }
 .metrics dd { font-weight: 680 }
 .status { color: var(--green); margin-block: 4px }
 .status:empty { display: none }
-.table-scroll { overflow: auto }
-table { border-collapse: collapse; width: 100%; font-size: .84rem }
-th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 110px }
-tr > :first-child { min-width: 85px; position: sticky; left: 0; background: var(--surface) }
-td button { margin-bottom: 4px }
+.compare-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+.compare-card { margin: 0; min-width: 0 }
+.compare-card h3 { margin: 0 0 4px; overflow-wrap: anywhere }
+.compare-card .metrics dd { overflow-wrap: anywhere }
+@media (min-width: 820px) {
+  .wrap:has(#compare:not([hidden])) { width: min(100% - 32px, 980px) }
+  .compare-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start }
+}
 @media (max-width: 370px) {
   .wrap { width: calc(100% - 24px) }
   .panel, .card { padding: 12px }
@@ -140,7 +143,6 @@ td button { margin-bottom: 4px }
 .score-fill.low { background: linear-gradient(90deg, #b7791f, #d9a441) }
 .scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
 .scores-note a { color: var(--green) }
-td .scores { grid-template-columns: 1fr; min-width: 130px }
 .budget-box { display: grid; gap: 4px }
 .budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
 .budget-head span { font-size: .9rem; font-weight: 700 }
@@ -243,9 +245,9 @@ td .scores { grid-template-columns: 1fr; min-width: 130px }
   </section>
 
   <section id="compare" aria-labelledby="compare-title" hidden>
-    <div class="heading"><h2 id="compare-title" tabindex="-1">商品横向对比</h2><p>最多选三款。估算球费用同一场景、时长和人数。</p></div>
+    <div class="heading"><h2 id="compare-title" tabindex="-1">对比这几款</h2><p>最多选三款。估算球费用同一场景、时长和人数。</p></div>
     <p id="compare-status" class="status" role="status"></p>
-    <div id="compare-result" class="panel"></div>
+    <div id="compare-result"></div>
   </section>
 
   <section id="purchase" aria-labelledby="purchase-title" hidden>
@@ -2348,13 +2350,24 @@ const Decision = (() => {
   }
 
   function cost(offer, used, play) {
+    /* 异常输入一律拒绝，绝不产出负数球费：报价总额/筒数/装量、
+       人数/时长/周场次、耗球区间都必须在合理范围内。 */
     if (!offer || !play || !Array.isArray(used) || used.length !== 2 ||
-        used.some(value => number(value, 0, 1000) === null) || Number(used[0]) > Number(used[1])) return null;
-    const perBall = offer.total / offer.tubes / offer.pack;
-    const session = used.map(n => n * perBall);
+        number(offer.total, 0.01, 100000) === null ||
+        number(offer.tubes, 1, 100, true) === null ||
+        number(offer.pack, 1, 100, true) === null ||
+        number(play.people, 1, 12, true) === null ||
+        number(play.hours, 0.5, 6) === null ||
+        number(play.sessions, 0, 7) === null ||
+        used.some(value => number(value, 0, 1000) === null) ||
+        Number(used[0]) > Number(used[1])) return null;
+    const perBall = Math.max(0, Number(offer.total) / Number(offer.tubes) / Number(offer.pack));
+    const session = used.map(n => Math.max(0, Number(n) * perBall));
     return {
-      perBall, session, hourly: session.map(n => n / play.people / play.hours),
-      monthlyTubes: used.map(n => n * play.sessions * 52 / 12 / offer.pack)
+      perBall, session,
+      hourly: session.map(n => Math.max(0, n / Number(play.people) / Number(play.hours))),
+      monthlyTubes: used.map(n => Math.max(0,
+        Number(n) * Number(play.sessions) * 52 / 12 / Number(offer.pack)))
     };
   }
 
@@ -2810,15 +2823,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         rec ? rec.dur + " / " + rec.fly : "无分档", offer ? offer.date + (isQuote(product) ? " · " + offer.source : "") : "暂无"
       ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
-    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 飞行分档", "日期 / 自录渠道"];
-    $("compare-result").innerHTML = columns.length ? '<div class="table-scroll" tabindex="0" aria-label="商品比较表"><table><thead><tr><th scope="col">项目</th>' +
-      columns.map(c => '<th scope="col">' + escape(c.name) + '</th>').join("") + '</tr></thead><tbody>' +
-      '<tr><th scope="row">经验评分</th>' + columns.map(c => '<td>' + (c.scores || "无分档") + '</td>').join("") + '</tr>' +
-      fields.map((field, i) => '<tr><th scope="row">' + field + '</th>' +
-        columns.map(c => '<td>' + escape(c.values[i]) + '</td>').join("") + '</tr>').join("") +
-      '<tr><th scope="row">操作</th>' + columns.map(c => '<td><button type="button" data-open="' + c.id +
-        '">选择</button>' + compareButton(c.id) + '</td>').join("") + '</tr></tbody></table></div>' :
-      '<p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a>';
+    const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "日期 / 自录渠道"];
+    /* 对比页不用宽表格：手机上纵向逐款卡片，一屏宽内完整可读、无横向滚动；
+       桌面宽屏三列并排。 */
+    $("compare-result").innerHTML = columns.length ? '<div class="compare-grid">' +
+      columns.map(c => '<article class="card compare-card"><h3>' + escape(c.name) + '</h3>' +
+        (c.scores || '<p class="meta">无分档</p>') +
+        metrics(fields.map((field, i) => [field, c.values[i]])) +
+        '<div class="actions"><button type="button" class="primary" data-open="' + c.id +
+        '">选这款</button>' + compareButton(c.id) + '</div></article>').join("") + '</div>' :
+      '<div class="panel"><p>在推荐结果或购买建议中加入球款。</p><a href="#picks">去挑球</a></div>';
   }
 
   function purchaseSpeed(ball) {

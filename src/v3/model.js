@@ -109,13 +109,24 @@ const Decision = (() => {
   }
 
   function cost(offer, used, play) {
+    /* 异常输入一律拒绝，绝不产出负数球费：报价总额/筒数/装量、
+       人数/时长/周场次、耗球区间都必须在合理范围内。 */
     if (!offer || !play || !Array.isArray(used) || used.length !== 2 ||
-        used.some(value => number(value, 0, 1000) === null) || Number(used[0]) > Number(used[1])) return null;
-    const perBall = offer.total / offer.tubes / offer.pack;
-    const session = used.map(n => n * perBall);
+        number(offer.total, 0.01, 100000) === null ||
+        number(offer.tubes, 1, 100, true) === null ||
+        number(offer.pack, 1, 100, true) === null ||
+        number(play.people, 1, 12, true) === null ||
+        number(play.hours, 0.5, 6) === null ||
+        number(play.sessions, 0, 7) === null ||
+        used.some(value => number(value, 0, 1000) === null) ||
+        Number(used[0]) > Number(used[1])) return null;
+    const perBall = Math.max(0, Number(offer.total) / Number(offer.tubes) / Number(offer.pack));
+    const session = used.map(n => Math.max(0, Number(n) * perBall));
     return {
-      perBall, session, hourly: session.map(n => n / play.people / play.hours),
-      monthlyTubes: used.map(n => n * play.sessions * 52 / 12 / offer.pack)
+      perBall, session,
+      hourly: session.map(n => Math.max(0, n / Number(play.people) / Number(play.hours))),
+      monthlyTubes: used.map(n => Math.max(0,
+        Number(n) * Number(play.sessions) * 52 / 12 / Number(offer.pack)))
     };
   }
 

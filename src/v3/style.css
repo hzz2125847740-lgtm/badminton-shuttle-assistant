@@ -93,11 +93,14 @@ details[open] > summary { margin-bottom: 2px }
 .metrics dd { font-weight: 680 }
 .status { color: var(--green); margin-block: 4px }
 .status:empty { display: none }
-.table-scroll { overflow: auto }
-table { border-collapse: collapse; width: 100%; font-size: .84rem }
-th, td { text-align: left; padding: 9px 7px; border-bottom: 1px solid var(--line); vertical-align: top; min-width: 110px }
-tr > :first-child { min-width: 85px; position: sticky; left: 0; background: var(--surface) }
-td button { margin-bottom: 4px }
+.compare-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px }
+.compare-card { margin: 0; min-width: 0 }
+.compare-card h3 { margin: 0 0 4px; overflow-wrap: anywhere }
+.compare-card .metrics dd { overflow-wrap: anywhere }
+@media (min-width: 820px) {
+  .wrap:has(#compare:not([hidden])) { width: min(100% - 32px, 980px) }
+  .compare-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start }
+}
 @media (max-width: 370px) {
   .wrap { width: calc(100% - 24px) }
   .panel, .card { padding: 12px }
@@ -132,7 +135,6 @@ td button { margin-bottom: 4px }
 .score-fill.low { background: linear-gradient(90deg, #b7791f, #d9a441) }
 .scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
 .scores-note a { color: var(--green) }
-td .scores { grid-template-columns: 1fr; min-width: 130px }
 .budget-box { display: grid; gap: 4px }
 .budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
 .budget-head span { font-size: .9rem; font-weight: 700 }
