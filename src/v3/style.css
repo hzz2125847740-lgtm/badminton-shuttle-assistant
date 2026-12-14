@@ -292,7 +292,12 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .decision-card .scores { border-top: 3px double var(--navy); margin-top: 20px; padding-top: 16px }
 .dc-evidence { border-top: 1px dashed #cfc0a2; margin-top: 12px }
 .dc-evidence summary { color: var(--muted); font-weight: 650 }
-.dc-buy { margin-top: 14px }
+.dc-buy { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; background: var(--paper2) }
+.dc-buy-main-wrap { margin: 0 }
+.dc-buy-main { display: flex; justify-content: center; align-items: center; min-height: 56px;
+  background: var(--navy); color: var(--paper); border-radius: 999px; font-size: 1.05rem;
+  font-weight: 850; letter-spacing: .03em; text-decoration: none; padding: 10px 18px; text-align: center }
+.dc-buy-main:active { transform: scale(.99) }
 .dc-buy-btn { display: flex; justify-content: center; align-items: center; min-height: 56px;
   background: var(--navy); color: var(--paper); border-radius: 999px; font-size: 1.02rem;
   font-weight: 850; letter-spacing: .03em; cursor: pointer; list-style: none; padding: 0 }

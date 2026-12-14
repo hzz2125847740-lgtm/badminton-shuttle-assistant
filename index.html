@@ -301,7 +301,12 @@ details.panel > summary, details.card > summary { list-style-position: outside }
 .decision-card .scores { border-top: 3px double var(--navy); margin-top: 20px; padding-top: 16px }
 .dc-evidence { border-top: 1px dashed #cfc0a2; margin-top: 12px }
 .dc-evidence summary { color: var(--muted); font-weight: 650 }
-.dc-buy { margin-top: 14px }
+.dc-buy { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; background: var(--paper2) }
+.dc-buy-main-wrap { margin: 0 }
+.dc-buy-main { display: flex; justify-content: center; align-items: center; min-height: 56px;
+  background: var(--navy); color: var(--paper); border-radius: 999px; font-size: 1.05rem;
+  font-weight: 850; letter-spacing: .03em; text-decoration: none; padding: 10px 18px; text-align: center }
+.dc-buy-main:active { transform: scale(.99) }
 .dc-buy-btn { display: flex; justify-content: center; align-items: center; min-height: 56px;
   background: var(--navy); color: var(--paper); border-radius: 999px; font-size: 1.02rem;
   font-weight: 850; letter-spacing: .03em; cursor: pointer; list-style: none; padding: 0 }
@@ -3437,6 +3442,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         (role ? '<span class="badge role">' + role + '</span> ' : "") + escape(name(ball)) + " " + heroBadge(item) +
         '</h3><p class="meta">' + escape(ball.mat + " · " + ball.use) + '</p></div></div>' +
         '<p class="card-price">' + escape(priceLine(item)) + " " + priceBadge(item) + '</p>' +
+        (promoPriceNote(item, item.offer && !item.isQuote ? Decision.perTube(item.offer) : null)
+          ? '<p class="meta">' + escape(promoPriceNote(item, item.offer && !item.isQuote ? Decision.perTube(item.offer) : null)) + '</p>' : "") +
         (historicalLine(item) && !item.isQuote ? '<p class="meta">' + escape(historicalLine(item)) + '</p>' : "") +
         scoreBars(item, item.hourMid) +
         '<p class="meta">为什么排这里：' + escape(item.reason) + '</p>' +
@@ -3615,11 +3622,29 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
       ' 产品图" loading="lazy"></figure>';
   }
-  function buyLinkHtml(product, searchTerm, speedLabel) {
-    const link = product.rec && typeof BUY_LINKS !== "undefined"
+  function buyLinkFor(product) {
+    return product.rec && typeof BUY_LINKS !== "undefined"
       ? BUY_LINKS[product.rec.brand + "|" + product.rec.model] : null;
+  }
+  /* 参考价与推广链接抢购价并排明示：两者渠道/券/规格口径不同，差价说清，不让用户以为被骗。
+     NCS PRO 的 ¥92 是普通版价，与参考价不可比，单独说明。 */
+  function promoPriceNote(product, refTube) {
+    const link = buyLinkFor(product);
+    if (!link || !link.promoUrl || link.promoPrice == null) return "";
+    if (product.rec.model.includes("NCS PRO"))
+      return "拼多多推广链接页面价 ¥" + link.promoPrice + " 大概率是普通版 NCS 的价格，不是 PRO 价格，不能和上面参考价直接比；选新碳音PRO 后以页面价为准（" + link.checked + " 核查）。";
+    if (refTube == null)
+      return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "）；规格未核对，下单时以页面为准。";
+    const diff = Math.round((link.promoPrice - refTube) * 100) / 100;
+    const diffText = diff === 0 ? "和参考价一致"
+      : diff > 0 ? "比参考价贵 ¥" + Math.abs(diff) : "比参考价便宜 ¥" + Math.abs(diff);
+    return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "），" +
+      diffText + "。差价来自渠道、券和规格口径不同，规格未核对，下单时以页面为准；上面参考价是多渠道核查的单筒常见价，用来算预算和球费。";
+  }
+  function buyLinkHtml(product, searchTerm, speedLabel) {
+    const link = buyLinkFor(product);
     const direct = link && (link.promoUrl || link.directUrl);
-    if (direct) return '<p><a class="dc-buy-link" href="' + escape(direct) +
+    if (direct) return '<p class="dc-buy-main-wrap"><a class="dc-buy-main" href="' + escape(direct) +
       '" target="_blank" rel="noopener noreferrer">' +
       (link.specVerified ? "查看同款" : "去拼多多核对规格") + ' ›</a>' +
       (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
@@ -3716,7 +3741,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       '<div><p class="dc-label">' + (isQuote(current) ? "你的实付价（每筒）" : offer ? "单筒参考价" : "价格状态") + '</p>' +
       '<p class="dc-price">' + escape(priceBig) + '</p><p class="dc-sub">' +
       escape((offer ? offer.pack : (rec?.pack ?? 12)) + " 只装") + " " + priceBadge(current) +
-      (!offer && historical ? "<br>" + escape(historicalLine(current)) : "") + '</p></div>' +
+      (!offer && historical ? "<br>" + escape(historicalLine(current)) : "") +
+      (promoPriceNote(current, offer && !quote ? tube : null)
+        ? "<br>" + escape(promoPriceNote(current, offer && !quote ? tube : null)) : "") + '</p></div>' +
       '<div><p class="dc-label">预计人均每小时球费</p><p class="dc-num">' +
       (costs ? escape(range(costs.hourly, moneyHour)) : "暂无") + '</p>' +
       '<p class="dc-sub">' + (costs ? "整场约 " + escape(range(costs.session, moneyRound)) +
@@ -3724,6 +3751,20 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       '<div><p class="dc-label">第一次试打</p><p class="dc-num">' +
       escape(tried ? "按月补货" : singleVerified ? "1 筒" : "先确认单筒") + '</p><p class="dc-sub">' +
       escape(advice.firstText) + '<br>预计月用量：' + escape(advice.monthlyText) + '</p></div></div>' +
+      '<section class="dc-buy" aria-label="购买渠道"><div class="dc-buy-body">' +
+      (quote ? '<p>你已录入自录实付：' + escape(priceLine(current)) + '（' +
+          escape((quote.source || "未填渠道") + "，" + quote.date) +
+          '）。这是你自己的价格，不是当前公开报价；再买前复核现价。</p>'
+        : rec && !historical ? '<p>参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
+          escape(rec.checked) + ' 核查（可信度' + escape(rec.conf) + '）。' + escape(rec.basis) + '。</p>'
+        : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
+          escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
+        : '<p>这款暂时没有核实过的价格记录。</p>') +
+      buyLinkHtml(current, searchTerm, speed.label) +
+      '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
+      '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
+      '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +
+      '</div></section>' +
       warnings.map(w => '<p class="notice">' + escape(w) + '</p>').join("") +
       (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rankReason) +
         '</p><p>' + escape(rec.why) +
@@ -3742,20 +3783,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
       reviewLine(current) +
       '</details>' +
-      '<details class="dc-buy"><summary class="dc-buy-btn">查看购买渠道</summary><div class="dc-buy-body">' +
-      (quote ? '<p>你已录入自录实付：' + escape(priceLine(current)) + '（' +
-          escape((quote.source || "未填渠道") + "，" + quote.date) +
-          '）。这是你自己的价格，不是当前公开报价；再买前复核现价。</p>'
-        : rec && !historical ? '<p>参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
-          escape(rec.checked) + ' 核查（可信度' + escape(rec.conf) + '）。' + escape(rec.basis) + '。</p>'
-        : rec ? '<p>价格待核实。历史参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
-          escape(rec.checked) + ' 核查，已过期，只作历史参考，不能当当前报价。下单前确认现价。</p>'
-        : '<p>这款暂时没有核实过的价格记录。</p>') +
-      buyLinkHtml(current, searchTerm, speed.label) +
-      '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
-      '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
-      '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +
-      '</div></details>' +
       '<div class="sharecard" aria-label="分享结果卡预览"><p class="eyebrow">分享方案预览</p>' +
       '<div class="row"><div><p class="model">' + escape(name(ball)) + " · " + escape(speed.label) + '</p>' +
       '<p class="sub">' + escape(place) + " · " +
