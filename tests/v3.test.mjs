@@ -279,7 +279,7 @@ test("决策卡版式与数据完整性（V3.9 理想版式）", () => {
   const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
   for (const text of ["你的推荐球款", "建议球速", "单筒参考价", "预计人均每小时球费",
     "第一次试打", "预计月用量", "先买 1 筒试打", "先确认支持单筒购买", "为什么推荐它？", "查看推荐依据及价格来源",
-    "去拼多多核对规格", "推广链接，排序与佣金无关", "更换推荐", "分享方案", "复制搜索词", "暂无核实过的拼多多直达链接"])
+    "去拼多多核对规格", "成交后本站可能获佣，佣金不影响推荐排序", "PRO 价格待核实，进店选新碳音 PRO 后看价", "更换推荐", "分享方案", "复制搜索词", "暂无核实过的拼多多直达链接"])
     assert.ok(ui.includes(text), text);
   for (const cls of [".decision-card", ".dc-grid", ".dc-speed", ".dc-price", ".dc-buy-btn", ".dc-art"])
     assert.ok(css.includes(cls), cls);
@@ -618,10 +618,10 @@ test("购买链接（V4.0.7）：15款数据完整、亚5/亚7推广链接标注
   }
   assert.ok(links["亚狮龙|7号"].specNote.includes("1筒装"));
   assert.equal(links["胜利|新碳音 NCS PRO"].goodsId, "903160641619");
-  assert.ok(links["胜利|新碳音 NCS PRO"].priceNote.includes("不是 PRO 价格"));
+  assert.ok(links["胜利|新碳音 NCS PRO"].priceNote.includes("PRO 价格待核实"));
   assert.equal(links["胜利|大师6号"].goodsId, "1027040808698", "大师6号挂非X版MS6");
   assert.equal(links["尤尼克斯|AS-05"].goodsId, "1037582442201");
-  for (const token of ["推广链接，排序与佣金无关", "参考价不是售价", "球速选上面推荐的", "buyLinkHtml(current, searchTerm, speed.label)"])
+  for (const token of ["成交后本站可能获佣，佣金不影响推荐排序", "PRO 价格待核实，进店选新碳音 PRO 后看价", "参考价不是售价", "球速选上面推荐的", "buyLinkHtml(current, searchTerm, speed.label)"])
     assert.ok(ui.includes(token), token);
 });
 

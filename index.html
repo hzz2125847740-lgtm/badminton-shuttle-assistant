@@ -2637,7 +2637,7 @@ var BUY_LINKS = {
   "尤尼克斯|AS-9": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=4901&itemid=kzBxN0u8jq3XbDRC50&page=1", checked: "2026-12-14" },
   "胜利|大师6号": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=1027040808698&pid=45071258_319851711&goods_sign=E9D2TUop8G5td9dBzfLBDiBi6PuCzBaO_JEoLBA0Nl&cpsSign=CC_261214_45071258_319851711_be0385bd26eb97ac8a7200a9c09db31a&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "1027040808698", promoPrice: 130.61, merchantRefPrice: 200, priceNote: "1筒装抢购价", specNote: "选 大师6号 MS6（不是大师6X）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=7214&itemid=J1PbwZKU5", checked: "2026-12-14" },
   "亚狮龙|4号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=1116&itemid=JjbANiTrO&page=2", checked: "2026-12-14" },
-  "胜利|新碳音 NCS PRO": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=903160641619&pid=45071258_319851711&goods_sign=E972cCLfRsdtd9dBzfLBDmPJkgqqAtRA_JQkGv6SgoX&cpsSign=CC_261214_45071258_319851711_fdff9e90410f7c6fe51f700293554405&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "903160641619", promoPrice: 92, priceNote: "页面抢购价 ¥92 大概率是普通版 NCS 的价格，不是 PRO 价格；选新碳音PRO 后价格以页面为准", specNote: "选新碳音PRO（不是普通版 NCS、不是 Training）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=22467&itemid=3DFasx8kO5jz9fWBQ0&page=1", checked: "2026-12-14" },
+  "胜利|新碳音 NCS PRO": { directUrl: null, promoUrl: "https://mobile.yangkeduo.com/duo_coupon_landing.html?goods_id=903160641619&pid=45071258_319851711&goods_sign=E972cCLfRsdtd9dBzfLBDmPJkgqqAtRA_JQkGv6SgoX&cpsSign=CC_261214_45071258_319851711_fdff9e90410f7c6fe51f700293554405&_x_ddjb_act=%7B%22st%22%3A%221%22%7D&duoduo_type=2", status: "promo-spec-unverified", priority: true, specVerified: false, goodsId: "903160641619", promoPrice: 92, priceNote: "PRO 价格待核实，进店选新碳音 PRO 后看价", specNote: "选新碳音PRO（不是普通版 NCS、不是 Training）、12只装单筒", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?t&name&sid=0&eid=22467&itemid=3DFasx8kO5jz9fWBQ0&page=1", checked: "2026-12-14" },
   "李宁|G200": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=9320&itemid=JQsnmLcml4", checked: "2026-12-14" },
   "亚狮龙|66号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=8751&itemid=3XCy3b5rR06dBtLhBv", checked: "2026-12-14" },
   "亚狮龙|3号": { directUrl: null, promoUrl: null, status: "no-verified-direct", sourceUrl: "https://www.badmintoncn.com/cbo_eq/tao.php?eid=2238&itemid=3JKSToFzOMXhUOEbFD", checked: "2026-12-14" },
@@ -3632,7 +3632,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     const link = buyLinkFor(product);
     if (!link || !link.promoUrl || link.promoPrice == null) return "";
     if (product.rec.model.includes("NCS PRO"))
-      return "拼多多推广链接页面价 ¥" + link.promoPrice + " 大概率是普通版 NCS 的价格，不是 PRO 价格，不能和上面参考价直接比；选新碳音PRO 后以页面价为准（" + link.checked + " 核查）。";
+      return "PRO 价格待核实，进店选新碳音 PRO 后看价（" + link.checked + " 核查；页面默认价是普通版的，不能和上面参考价直接比）。";
     if (refTube == null)
       return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "）；规格未核对，下单时以页面为准。";
     const diff = Math.round((link.promoPrice - refTube) * 100) / 100;
@@ -3650,8 +3650,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
         (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
       '<p class="meta">' + (link.promoUrl
-        ? "推广链接，排序与佣金无关。链接抢购价 ¥" + link.promoPrice +
-          "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）" +
+        ? "推广链接，成交后本站可能获佣，佣金不影响推荐排序。" +
+          (product.rec.model.includes("NCS PRO")
+            ? link.priceNote + "（2026-12-14 核查）"
+            : "链接抢购价 ¥" + link.promoPrice + "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）") +
           (link.merchantRefPrice ? "；商家标注的 ¥" + link.merchantRefPrice + " 参考价不是售价，别按它判断贵贱" : "") +
           "，价格口径以证据卡为准。"
         : "在售链接，非广告，排序与链接无关；当前无佣金。链接价格与参考价不一致时以证据卡为准。") +

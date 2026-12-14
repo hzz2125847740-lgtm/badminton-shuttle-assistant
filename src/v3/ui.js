@@ -577,7 +577,7 @@
     const link = buyLinkFor(product);
     if (!link || !link.promoUrl || link.promoPrice == null) return "";
     if (product.rec.model.includes("NCS PRO"))
-      return "拼多多推广链接页面价 ¥" + link.promoPrice + " 大概率是普通版 NCS 的价格，不是 PRO 价格，不能和上面参考价直接比；选新碳音PRO 后以页面价为准（" + link.checked + " 核查）。";
+      return "PRO 价格待核实，进店选新碳音 PRO 后看价（" + link.checked + " 核查；页面默认价是普通版的，不能和上面参考价直接比）。";
     if (refTube == null)
       return "拼多多推广链接抢购价 ¥" + link.promoPrice + "（" + link.checked + " 核查，" + link.priceNote + "）；规格未核对，下单时以页面为准。";
     const diff = Math.round((link.promoPrice - refTube) * 100) / 100;
@@ -595,8 +595,10 @@
       (link.specNote ? ' <span class="meta">' + escape(link.specNote) +
         (speedLabel ? "，球速选上面推荐的 " + escape(speedLabel) : "") + '</span>' : "") + '</p>' +
       '<p class="meta">' + (link.promoUrl
-        ? "推广链接，排序与佣金无关。链接抢购价 ¥" + link.promoPrice +
-          "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）" +
+        ? "推广链接，成交后本站可能获佣，佣金不影响推荐排序。" +
+          (product.rec.model.includes("NCS PRO")
+            ? link.priceNote + "（2026-12-14 核查）"
+            : "链接抢购价 ¥" + link.promoPrice + "（2026-12-14 核查，" + link.priceNote + "，下单时以页面为准）") +
           (link.merchantRefPrice ? "；商家标注的 ¥" + link.merchantRefPrice + " 参考价不是售价，别按它判断贵贱" : "") +
           "，价格口径以证据卡为准。"
         : "在售链接，非广告，排序与链接无关；当前无佣金。链接价格与参考价不一致时以证据卡为准。") +
