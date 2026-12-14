@@ -1,7 +1,7 @@
 # 羽毛球选球助手
 
 独立、专业、可信、简洁的羽毛球消费决策工具：选对球速、买对型号、算清真实使用成本。
-当前公开站点运行 V3.3（城市搜索：378 个城市，中文/拼音/首字母可搜）。[在线使用](https://hzz2125847740-lgtm.github.io/badminton-shuttle-assistant/)
+当前公开站点运行 V3.4（预算滑杆：主要价格节点吸附，最左端为球库最低价；城市搜索 378 个城市）。[在线使用](https://hzz2125847740-lgtm.github.io/badminton-shuttle-assistant/)
 
 ## 使用
 
@@ -27,6 +27,7 @@ python3 -m http.server 3000
 
 ## 文档
 
+- [V3.4 发布说明（预算滑杆）](docs/V3.4.md)
 - [V3.3 发布说明（城市搜索）](docs/V3.3.md)
 - [城市与海拔数据来源](docs/CITIES.md)
 - [V3.2 发布说明与修复清单](docs/V3.2.md)

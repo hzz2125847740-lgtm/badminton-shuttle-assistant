@@ -187,3 +187,41 @@ test("全部源码脚本语法合法（防文案替换破坏引号）", async ()
   for (const f of ["src/data.js", "src/core.js", "src/v3/heroes.js", "src/v3/model.js", "src/v3/ui.js"])
     new Script(readFileSync(new URL("../" + f, import.meta.url), "utf8"), { filename: f });
 });
+
+test("预算滑杆：节点吸附、不限端、旧值恢复不丢失", () => {
+  assert.deepEqual(Decision.BUDGET_NODES, [80, 100, 120, 150, 180, 200]);
+  // 节点附近 ±3 元吸附到节点
+  for (const node of Decision.BUDGET_NODES) {
+    assert.equal(Decision.budgetFromSlider(node), node);
+    assert.equal(Decision.budgetFromSlider(node - 3), node);
+    assert.equal(Decision.budgetFromSlider(node + 3), node);
+  }
+  // 节点之间保留整数值
+  assert.equal(Decision.budgetFromSlider(135), 135);
+  assert.equal(Decision.budgetFromSlider(60), 60);
+  // 滑杆下限 = 球库最低单筒参考价（数据驱动，不写死）
+  const lowest = Decision.lowestTubePrice(products);
+  const pricedSingles = products.map(p => p.rec?.single).filter(x => x > 0);
+  assert.equal(lowest.price, Math.min(...pricedSingles));
+  assert.equal(lowest.product.rec.single, lowest.price);
+  assert.equal(Decision.budgetFromSlider(lowest.price, lowest.price), lowest.price);
+  assert.equal(Decision.sliderFromBudget(lowest.price, lowest.price), lowest.price);
+  assert.equal(Decision.sliderFromBudget(10, lowest.price), lowest.price);
+  // 最右端为不限，靠近右端也吸附为不限
+  assert.equal(Decision.budgetFromSlider(215), null);
+  assert.equal(Decision.budgetFromSlider(212), null);
+  assert.equal(Decision.budgetFromSlider(205), 205);
+  // 旧偏好/分享链接的非节点值原样定位，不被吸附改掉
+  assert.equal(Decision.sliderFromBudget(137), 137);
+  assert.equal(Decision.sliderFromBudget(120), 120);
+  assert.equal(Decision.sliderFromBudget(""), 215);
+  assert.equal(Decision.sliderFromBudget(null), 215);
+  assert.equal(Decision.sliderFromBudget(238), 215); // 超量程旧值滑杆靠右，数值本身仍保存在输入框
+  assert.equal(Decision.sliderFromBudget(50), 60);
+  // 筛选一致性：滑杆节点预算与手填同值筛选结果一致
+  const viaSlider = Decision.rank(products, play, "balanced", Decision.budgetFromSlider(121), {}, Core, "2026-12-14");
+  const viaInput = Decision.rank(products, play, "balanced", 120, {}, Core, "2026-12-14");
+  assert.deepEqual(viaSlider.in.map(x => x.ball.id), viaInput.in.map(x => x.ball.id));
+  const unlimited = Decision.rank(products, play, "balanced", Decision.budgetFromSlider(215), {}, Core, "2026-12-14");
+  assert.equal(unlimited.over.length, 0);
+});

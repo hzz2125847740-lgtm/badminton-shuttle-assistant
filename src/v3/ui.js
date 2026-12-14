@@ -139,6 +139,30 @@
   const play = () => Decision.scenario($("use").value, $("hours").value, $("people").value,
     $("sessions").value, $("format").value === "singles");
   const prefsBudget = () => Decision.number($("budget").value, 0, 100000);
+  const lowest = Decision.lowestTubePrice(products);
+  const budgetMin = lowest ? lowest.price : 60;
+  $("budget-slider").min = budgetMin;
+  $("budget-min-label").textContent = lowest
+    ? "滑杆最左是球库最低价：¥" + lowest.price + "（" + name(lowest.product.ball) + "，单筒参考价）。"
+    : "";
+  $("budget-ticks").innerHTML = Decision.BUDGET_NODES.map(node =>
+    '<span style="left:' + ((node - budgetMin) / (Decision.BUDGET_UNLIMITED - budgetMin) * 100).toFixed(1) +
+    '%">' + node + "</span>").join("") + '<span class="tick-end">不限</span>';
+  const heroPrices = products.filter(product => Decision.heroFor(product))
+    .map(product => Decision.reference(product)?.total).filter(price => price > 0);
+  function syncBudgetUI() {
+    const budget = prefsBudget();
+    const slider = $("budget-slider");
+    slider.value = Decision.sliderFromBudget(budget, budgetMin);
+    const label = budget === null ? "不限预算" : "每筒 ¥" + budget + " 以内";
+    $("budget-display").textContent = label;
+    slider.setAttribute("aria-valuetext", label);
+    const within = budget === null ? heroPrices.length
+      : heroPrices.filter(price => price <= budget).length;
+    $("budget-hint").textContent = budget === null
+      ? "主力 15 款都在考虑范围内，滑杆往左可以设上限。"
+      : "主力 15 款里有 " + within + " 款在这个预算内（按参考价）。";
+  }
   const lastValid = { ...(saved.fields || {}) };
   function persist() {
     try {
@@ -469,9 +493,8 @@
   });
 
   function syncChoices() {
-    for (const button of document.querySelectorAll("[data-choice], [data-budget]")) {
-      const id = button.dataset.choice || "budget";
-      button.setAttribute("aria-pressed", String($(id).value === (button.dataset.value ?? button.dataset.budget)));
+    for (const button of document.querySelectorAll("[data-choice]")) {
+      button.setAttribute("aria-pressed", String($(button.dataset.choice).value === button.dataset.value));
     }
   }
 
@@ -483,11 +506,6 @@
     if (action.getAttribute("href") === "#speed") speedBack = "home";
     if (data.choice) {
       $(data.choice).value = data.value;
-      syncChoices();
-      refresh();
-      persist();
-    } else if (data.budget !== undefined) {
-      $("budget").value = data.budget;
       syncChoices();
       refresh();
       persist();
@@ -593,7 +611,7 @@
   }
   for (const id of ["budget", "hours", "people", "sessions", "format", "used"]) {
     $(id).addEventListener("input", () => {
-      if (id === "budget") { syncChoices(); refresh(); }
+      if (id === "budget") { syncBudgetUI(); refresh(); }
       else {
         renderCompare();
         renderPurchase();
@@ -601,6 +619,13 @@
       persist();
     });
   }
+  $("budget-slider").addEventListener("input", () => {
+    const budget = Decision.budgetFromSlider($("budget-slider").value, budgetMin);
+    $("budget").value = budget === null ? "" : budget;
+    syncBudgetUI();
+    refresh();
+    persist();
+  });
   $("search").addEventListener("input", renderPicks);
   $("purchase-model").addEventListener("change", () => select($("purchase-model").value));
   $("quote-form").addEventListener("submit", e => {
@@ -628,5 +653,6 @@
   renderSpeed();
   refresh();
   syncChoices();
+  syncBudgetUI();
   showRoute(false);
 })();

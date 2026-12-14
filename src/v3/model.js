@@ -206,7 +206,36 @@ const Decision = (() => {
       .slice(0, limit).map(([, city]) => city);
   }
 
-  return { number, quote, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
+
+  /* 预算滑杆：节点按主力15款单筒参考价分布定（¥75–196，见 docs/HEROES.md）。
+     滑杆量程 60–215，215 为「不限」端；节点附近 ±3 元吸附。 */
+  const BUDGET_NODES = [80, 100, 120, 150, 180, 200];
+  const BUDGET_UNLIMITED = 215, BUDGET_SNAP = 3;
+  /* 滑杆下限 = 球库最低单筒参考价，数据驱动，随价格数据更新自动变化。 */
+  function lowestTubePrice(products) {
+    let best = null;
+    for (const product of products || []) {
+      const price = product?.rec?.single;
+      if (price > 0 && (!best || price < best.price)) best = { price, product };
+    }
+    return best;
+  }
+  function snapBudget(value, min = 60) {
+    const n = number(value, min, BUDGET_UNLIMITED);
+    if (n === null) return null;
+    if (n <= min) return min;
+    if (n >= BUDGET_UNLIMITED - BUDGET_SNAP) return null; // 不限
+    const node = BUDGET_NODES.find(x => Math.abs(x - n) <= BUDGET_SNAP);
+    return node ?? Math.round(n);
+  }
+  function budgetFromSlider(value, min) { return snapBudget(value, min); }
+  function sliderFromBudget(budget, min = 60) {
+    const n = number(budget, 0, 100000);
+    if (n === null) return BUDGET_UNLIMITED;
+    return Math.min(BUDGET_UNLIMITED, Math.max(min, n));
+  }
+
+  return { number, quote, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
     readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;

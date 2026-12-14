@@ -141,6 +141,25 @@ td button { margin-bottom: 4px }
 .scores-note { font-size: .76rem; color: var(--muted); margin: 2px 0 0 }
 .scores-note a { color: var(--green) }
 td .scores { grid-template-columns: 1fr; min-width: 130px }
+.budget-box { display: grid; gap: 4px }
+.budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px }
+.budget-head span { font-size: .9rem; font-weight: 700 }
+#budget-display { font-size: 1.5rem; font-weight: 850; color: var(--green); letter-spacing: -.03em }
+#budget-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 48px; min-height: 48px;
+  border: 0; padding: 0; background: transparent; cursor: pointer }
+#budget-slider::-webkit-slider-runnable-track { height: 10px; border-radius: 999px;
+  background: linear-gradient(90deg, #57b877, #155c43) }
+#budget-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -12px;
+  border-radius: 50%; background: white; border: 3px solid var(--green); box-shadow: 0 2px 8px rgba(16,60,48,.3) }
+#budget-slider::-moz-range-track { height: 10px; border-radius: 999px; background: linear-gradient(90deg, #57b877, #155c43) }
+#budget-slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: white;
+  border: 3px solid var(--green); box-shadow: 0 2px 8px rgba(16,60,48,.3) }
+.budget-ticks { position: relative; height: 20px; margin: 0 17px; font-size: .78rem; color: var(--muted); font-weight: 650 }
+.budget-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap }
+.budget-ticks .tick-end { right: -17px; left: auto; transform: none; color: var(--green) }
+#budget-hint { margin: 0; font-size: .84rem }
+.budget-exact { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; color: var(--muted) }
+.budget-exact input { width: 96px; min-height: 44px }
 </style>
 </head>
 <body>
@@ -197,8 +216,14 @@ td .scores { grid-template-columns: 1fr; min-width: 130px }
     <form id="preferences-form" class="panel stack">
       <fieldset><legend>打球场景</legend><div id="use-options" class="choice-grid"></div><input id="use" type="hidden" value="duel"></fieldset>
       <fieldset><legend>最看重什么</legend><div id="care-options" class="choice-grid"></div><input id="care" type="hidden" value="balanced"></fieldset>
-      <label>每筒预算（元，可选）<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限"></label>
-      <div class="chips"><button type="button" data-budget="100">¥100/筒</button><button type="button" data-budget="150">¥150/筒</button><button type="button" data-budget="">不限</button></div>
+      <div class="budget-box">
+        <div class="budget-head"><span>每筒预算</span><strong id="budget-display">不限预算</strong></div>
+        <input id="budget-slider" type="range" min="60" max="215" step="1" value="215" aria-label="每筒预算滑杆，滑到最右为不限">
+        <div class="budget-ticks" id="budget-ticks" aria-hidden="true"></div>
+        <p class="muted" id="budget-min-label"></p>
+        <p class="muted" id="budget-hint"></p>
+        <label class="budget-exact">想填准确数字？每筒 ¥<input id="budget" type="number" min="0" max="100000" step="0.01" placeholder="不限">元以内（留空 = 不限）</label>
+      </div>
       <div class="bottom"><button class="primary full">看推荐</button></div>
     </form>
   </section>
@@ -2420,7 +2445,36 @@ const Decision = (() => {
       .slice(0, limit).map(([, city]) => city);
   }
 
-  return { number, quote, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
+
+  /* 预算滑杆：节点按主力15款单筒参考价分布定（¥75–196，见 docs/HEROES.md）。
+     滑杆量程 60–215，215 为「不限」端；节点附近 ±3 元吸附。 */
+  const BUDGET_NODES = [80, 100, 120, 150, 180, 200];
+  const BUDGET_UNLIMITED = 215, BUDGET_SNAP = 3;
+  /* 滑杆下限 = 球库最低单筒参考价，数据驱动，随价格数据更新自动变化。 */
+  function lowestTubePrice(products) {
+    let best = null;
+    for (const product of products || []) {
+      const price = product?.rec?.single;
+      if (price > 0 && (!best || price < best.price)) best = { price, product };
+    }
+    return best;
+  }
+  function snapBudget(value, min = 60) {
+    const n = number(value, min, BUDGET_UNLIMITED);
+    if (n === null) return null;
+    if (n <= min) return min;
+    if (n >= BUDGET_UNLIMITED - BUDGET_SNAP) return null; // 不限
+    const node = BUDGET_NODES.find(x => Math.abs(x - n) <= BUDGET_SNAP);
+    return node ?? Math.round(n);
+  }
+  function budgetFromSlider(value, min) { return snapBudget(value, min); }
+  function sliderFromBudget(budget, min = 60) {
+    const n = number(budget, 0, 100000);
+    if (n === null) return BUDGET_UNLIMITED;
+    return Math.min(BUDGET_UNLIMITED, Math.max(min, n));
+  }
+
+  return { number, quote, BUDGET_NODES, BUDGET_UNLIMITED, lowestTubePrice, snapBudget, budgetFromSlider, sliderFromBudget, catalogue, reference, perTube, speed, scenario, estimate, cost, rank,
     readLegacy, encodeState, todayBeijing, daysBetween, heroFor, heroes, REFERENCE_TTL_DAYS, searchCities, metrics };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Decision;
@@ -2566,6 +2620,30 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   const play = () => Decision.scenario($("use").value, $("hours").value, $("people").value,
     $("sessions").value, $("format").value === "singles");
   const prefsBudget = () => Decision.number($("budget").value, 0, 100000);
+  const lowest = Decision.lowestTubePrice(products);
+  const budgetMin = lowest ? lowest.price : 60;
+  $("budget-slider").min = budgetMin;
+  $("budget-min-label").textContent = lowest
+    ? "滑杆最左是球库最低价：¥" + lowest.price + "（" + name(lowest.product.ball) + "，单筒参考价）。"
+    : "";
+  $("budget-ticks").innerHTML = Decision.BUDGET_NODES.map(node =>
+    '<span style="left:' + ((node - budgetMin) / (Decision.BUDGET_UNLIMITED - budgetMin) * 100).toFixed(1) +
+    '%">' + node + "</span>").join("") + '<span class="tick-end">不限</span>';
+  const heroPrices = products.filter(product => Decision.heroFor(product))
+    .map(product => Decision.reference(product)?.total).filter(price => price > 0);
+  function syncBudgetUI() {
+    const budget = prefsBudget();
+    const slider = $("budget-slider");
+    slider.value = Decision.sliderFromBudget(budget, budgetMin);
+    const label = budget === null ? "不限预算" : "每筒 ¥" + budget + " 以内";
+    $("budget-display").textContent = label;
+    slider.setAttribute("aria-valuetext", label);
+    const within = budget === null ? heroPrices.length
+      : heroPrices.filter(price => price <= budget).length;
+    $("budget-hint").textContent = budget === null
+      ? "主力 15 款都在考虑范围内，滑杆往左可以设上限。"
+      : "主力 15 款里有 " + within + " 款在这个预算内（按参考价）。";
+  }
   const lastValid = { ...(saved.fields || {}) };
   function persist() {
     try {
@@ -2896,9 +2974,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   });
 
   function syncChoices() {
-    for (const button of document.querySelectorAll("[data-choice], [data-budget]")) {
-      const id = button.dataset.choice || "budget";
-      button.setAttribute("aria-pressed", String($(id).value === (button.dataset.value ?? button.dataset.budget)));
+    for (const button of document.querySelectorAll("[data-choice]")) {
+      button.setAttribute("aria-pressed", String($(button.dataset.choice).value === button.dataset.value));
     }
   }
 
@@ -2910,11 +2987,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     if (action.getAttribute("href") === "#speed") speedBack = "home";
     if (data.choice) {
       $(data.choice).value = data.value;
-      syncChoices();
-      refresh();
-      persist();
-    } else if (data.budget !== undefined) {
-      $("budget").value = data.budget;
       syncChoices();
       refresh();
       persist();
@@ -3020,7 +3092,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   }
   for (const id of ["budget", "hours", "people", "sessions", "format", "used"]) {
     $(id).addEventListener("input", () => {
-      if (id === "budget") { syncChoices(); refresh(); }
+      if (id === "budget") { syncBudgetUI(); refresh(); }
       else {
         renderCompare();
         renderPurchase();
@@ -3028,6 +3100,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
       persist();
     });
   }
+  $("budget-slider").addEventListener("input", () => {
+    const budget = Decision.budgetFromSlider($("budget-slider").value, budgetMin);
+    $("budget").value = budget === null ? "" : budget;
+    syncBudgetUI();
+    refresh();
+    persist();
+  });
   $("search").addEventListener("input", renderPicks);
   $("purchase-model").addEventListener("change", () => select($("purchase-model").value));
   $("quote-form").addEventListener("submit", e => {
@@ -3055,6 +3134,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
   renderSpeed();
   refresh();
   syncChoices();
+  syncBudgetUI();
   showRoute(false);
 })();
 </script>
