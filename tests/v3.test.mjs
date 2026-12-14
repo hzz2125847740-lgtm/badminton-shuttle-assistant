@@ -400,10 +400,8 @@ test("移动端大数字布局防护（V4.0.1）：双档球速不挤压信息�
   const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
   const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
-  // 首页球速卡：信息区独立容器，移动端上下布局，宽屏才分栏且信息区有最小宽
-  assert.ok(tpl.includes('class="speed-info"'));
-  assert.ok(css.includes(".speedrow { display: grid; grid-template-columns: minmax(0, 1fr)"));
-  assert.ok(css.includes("grid-template-columns: minmax(180px, 1fr) auto"));
+  // V4.0.2 起首页去掉球速卡（见下一测试），旧挤压结构不得回归
+  assert.ok(!tpl.includes("speedcard") && !css.includes(".speedrow"));
   assert.ok(!css.includes("clamp(4rem, 20vw, 5.5rem)"), "旧超大字号不得回归");
   // 大数字一律 clamp 屏宽适配 + max-width，不溢出卡片
   for (const token of ["clamp(3.2rem, 16vw, 4.8rem)", "clamp(2.1rem, 10.5vw, 3.6rem)",
@@ -414,4 +412,26 @@ test("移动端大数字布局防护（V4.0.1）：双档球速不挤压信息�
   assert.ok(css.includes(".sharecard .row { display: grid; grid-template-columns: minmax(0, 1fr)"));
   assert.ok(!ui.includes('replace(/[^0-9]/g, "")'), "分享卡不得剥掉球速斜杠");
   assert.ok(ui.includes('replace(/\\s*\\/\\s*/g, "/")'));
+});
+
+test("首页入口一眼找到（V4.0.2）：唯一主入口、去掉快速查球速卡、次要入口降级", () => {
+  const tpl = readFileSync(new URL("../src/v3/template.html", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const home = tpl.slice(tpl.indexOf('id="home"'), tpl.indexOf('id="speed"'));
+  // 首页不再展示快速查球速卡/入口，不抢视觉
+  assert.ok(!home.includes("快速查球速") && !home.includes("speedcard") && !home.includes('href="#speed"'));
+  assert.ok(!ui.includes("home-speed") && !ui.includes("home-where"));
+  // 唯一主入口：大卡直达选球流程，文案说明 30 秒出建议
+  assert.equal((home.match(/class="home-cta"/g) || []).length, 1);
+  assert.ok(home.includes('<a class="home-cta" href="#preferences">'));
+  assert.ok(home.includes("下一筒买什么") && home.includes("30 秒出购买建议"));
+  assert.ok(home.indexOf("home-cta") < home.indexOf("home-heroes"), "主入口在主力款列表之前");
+  // 主入口够大够醒目：深色底、高 min-height、大标题字号
+  assert.ok(css.includes(".home-cta {") && css.includes("min-height: 104px"));
+  assert.ok(css.includes("background: var(--navy)") && css.includes("clamp(1.55rem, 7vw, 2rem)"));
+  // 次要入口降级为小字链接；快速查球速功能保留在菜单里
+  assert.ok(home.includes('class="home-secondary"') && home.includes('href="#compare"') && home.includes('href="#sources"'));
+  assert.ok(tpl.includes('<a href="#speed">快速查球速'), "菜单保留查球速功能");
+  assert.ok(tpl.includes('id="speed"'), "查球速页保留");
 });

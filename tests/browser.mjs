@@ -38,7 +38,8 @@ test("Chromium 端到端验收", async t => {
       await pageFor(browser, mobile, async page => {
         await page.goto(origin);
         await route(page, "home");
-        assert.equal(await page.locator(".launcher").count(), 2);
+        assert.equal(await page.locator(".home-cta").count(), 1);
+        assert.equal(await page.locator("#home .speedcard, #home a[href=\"#speed\"]").count(), 0);
         await page.getByRole("link", { name: /下一筒买什么/ }).tap();
         await route(page, "preferences");
         await page.getByRole("button", { name: "耐打", exact: true }).tap();
@@ -164,6 +165,7 @@ test("Chromium 端到端验收", async t => {
           const external = [];
           page.on("request", req => { if (/^https?:/.test(req.url())) external.push(req.url()); });
           await page.setContent(html);
+          await page.locator("#menu summary").click();
           await page.getByRole("link", { name: /快速查球速/ }).click();
           await route(page, "speed");
           await hasText(page, "#speed-result", /77 速/);

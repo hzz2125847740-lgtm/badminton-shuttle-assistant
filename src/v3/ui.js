@@ -220,12 +220,6 @@
     return Core.applyTest(system, tested, landing);
   }
   function renderHome() {
-    const result = speedFor("metric", null);
-    const city = $("city").value || "自填海拔";
-    $("home-where").textContent = city + " · 馆温 " + $("temp").value + "°C";
-    $("home-speed-note").textContent = "海拔约 " + $("alt").value + " 米 · 落点校验后再微调";
-    $("home-speed").innerHTML = result && result.options.length
-      ? escape(result.options.join(" / ")) + "<small> 速</small>" : "—";
     const heroes = products.filter(product => Decision.heroFor(product)).slice(0, 4);
     $("home-heroes").innerHTML = heroes.map(product => {
       const price = Decision.reference(product);

@@ -7,7 +7,7 @@
 <meta name="description" content="独立、专业、可信的羽毛球选球助手：选对球速、买对型号、算清真实球费。价格有出处，排序与佣金无关。">
 <link rel="icon" href="data:,">
 <title>羽毛球选球助手 · 选对球速，买对型号</title>
-<style>/* 羽毛球选球助手 V4.0.1 整站视觉系统「C+ 羽毛工坊」（含移动端大数字布局防护）
+<style>/* 羽毛球选球助手 V4.0.2 整站视觉系统「C+ 羽毛工坊」（含移动端大数字布局防护）
    纸色底 / 墨蓝 / 印章红 / 标题宋体正文黑体；借 A 线条秩序与数据网格，借 B 大数字冲击。
    印章只给信任标记；深色只用于球速卡与分享卡；零外部依赖。 */
 :root {
@@ -23,9 +23,9 @@
 html, body { max-width: 100%; overflow-x: clip }
 img, svg { max-width: 100% }
 p, h1, h2, h3, h4, li, dd, dt, summary, label, code { overflow-wrap: break-word }
-.speedrow > *, .sharecard .row > *, .listitem > *, .dc-head > *, .secthead > *,
+.sharecard .row > *, .listitem > *, .dc-head > *, .secthead > *,
 .budget-head > *, .score-head > *, .mast-inner > *, .menu nav a > *,
-.launcher > *, .pick-tools > *, .city-results button > * { min-width: 0 }
+.pick-tools > *, .city-results button > * { min-width: 0 }
 [hidden] { display: none !important }
 body { margin: 0; line-height: 1.55; -webkit-font-smoothing: antialiased;
   background: #e7ddc8; }
@@ -92,31 +92,26 @@ main section { padding: 26px 0 max(34px, env(safe-area-inset-bottom)); animation
 .chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px;
   font-size: .78rem; font-weight: 750; background: var(--paper2); border: 1px solid var(--line); color: var(--navy) }
 .chip.red { color: var(--red); border-color: rgba(179,64,42,.45) }
-.speedcard { margin: 22px 0; padding: 20px; background: var(--paper2); border: 1px solid var(--line);
-  border-radius: 18px; box-shadow: var(--shadow); position: relative; overflow: hidden }
-.speedcard::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--red) }
-.speedrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px }
-.speed-info { min-width: 0 }
-.speedcard .where { margin: 10px 0 4px; font-weight: 850; font-size: 1.05rem; line-height: 1.45 }
 .bignum { font-size: clamp(3.2rem, 16vw, 4.8rem); line-height: .95; font-weight: 900;
   letter-spacing: -.045em; color: var(--navy); white-space: nowrap; max-width: 100% }
-@media (min-width: 560px) {
-  .speedrow { grid-template-columns: minmax(180px, 1fr) auto; align-items: end; gap: 18px }
-}
 .bignum small { font-size: 1.15rem; letter-spacing: 0; color: var(--red); font-weight: 900 }
-.launchers { display: grid; gap: 11px }
-.launcher { display: grid; grid-template-columns: 45px minmax(0, 1fr) 14px; gap: 13px; align-items: center; min-height: 78px;
-  text-decoration: none; background: var(--paper2); border: 1px solid var(--line); color: var(--ink);
-  border-radius: 18px; padding: 14px 16px; transition: transform .15s }
-.launcher:active { transform: scale(.99) }
-.launcher strong { display: block; font-size: 1.05rem }
-.launcher small { display: block; font-size: .84rem; color: var(--muted); margin-top: 3px; line-height: 1.55 }
-.launcher > :last-child { color: var(--muted); font-size: 1.3rem }
-.launcher.featured { background: var(--navy); color: var(--paper); border-color: var(--navy) }
-.launcher.featured small, .launcher.featured > :last-child { color: rgba(246,240,226,.75) }
-.tile { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 50%;
-  border: 1.5px solid var(--navy); color: var(--navy) }
-.featured .tile { border-color: rgba(246,240,226,.6); color: var(--paper) }
+/* 首页主入口：一眼找到，唯一大按钮 */
+.home-cta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  margin: 24px 0 6px; padding: 22px 20px; min-height: 104px; text-decoration: none;
+  background: var(--navy); color: var(--paper); border: 2px solid var(--navy); border-radius: 20px;
+  box-shadow: 0 14px 30px rgba(36,52,71,.28); transition: transform .15s }
+.home-cta:active { transform: scale(.99) }
+.home-cta-seal { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px;
+  background: var(--red); color: #fff7ea; font-weight: 900; font-size: 1.05rem; letter-spacing: .08em;
+  transform: rotate(-4deg); box-shadow: inset 0 0 0 2px rgba(255,247,234,.55) }
+.home-cta-text { min-width: 0 }
+.home-cta-text strong { display: block; font-size: clamp(1.55rem, 7vw, 2rem); line-height: 1.2; letter-spacing: .01em }
+.home-cta-text small { display: block; margin-top: 6px; font-size: .92rem; line-height: 1.55; color: rgba(246,240,226,.82) }
+.home-cta-arrow { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1.5px solid rgba(246,240,226,.65); font-size: 1.7rem; line-height: 1; color: var(--paper) }
+.home-secondary { display: flex; gap: 10px; align-items: center; justify-content: center;
+  margin: 10px 0 2px; font-size: .88rem; color: var(--muted) }
+.home-secondary a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; padding: 6px 2px }
 .icon { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.6;
   stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px }
 .secthead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 30px 0 4px }
@@ -392,20 +387,17 @@ details.panel > summary, details.card > summary { list-style-position: outside }
   <section id="home" aria-labelledby="home-title">
     <div class="hero">
       <p class="eyebrow">羽毛工坊 · 下一筒买对球</p>
-      <h1 id="home-title">球速对不对，<br>先看<em>这一眼</em>。</h1>
-      <p class="sub">按城市、馆温和打法，算清球速、型号和真实球费。像翻一本球馆手记，每一步只问要紧的。</p>
-      <div class="meta-row"><span class="chip">分步选球</span><span class="chip">价格有出处</span><span class="chip red">排序与佣金无关</span></div>
+      <h1 id="home-title">下一筒，<br>买<em>什么球</em>？</h1>
+      <p class="sub">回答三个问题——怎么打、最看重什么、每筒预算多少——就给你一款能直接下单的建议：型号、球速、参考价和真实球费，一张卡说清。</p>
+      <div class="meta-row"><span class="chip">价格有出处</span><span class="chip red">排序与佣金无关</span></div>
     </div>
-    <div class="speedcard" aria-label="当前条件下的建议球速">
-      <div class="speedrow"><div class="speed-info">
-        <p class="eyebrow">快速查球速</p>
-        <p class="where" id="home-where">广州 · 馆温 18°C</p>
-        <p class="muted" id="home-speed-note">海拔约 20 米 · 落点校验后再微调</p>
-      </div><div class="bignum num" id="home-speed">77<small> 速</small></div></div>
-    </div>
-    <nav class="launchers" aria-label="主要工具">
-      <a class="launcher featured" href="#preferences"><span class="tile" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><span><strong>下一筒买什么</strong><small>按打法和预算，30 秒出购买建议</small></span><span aria-hidden="true">›</span></a>
-      <a class="launcher" href="#speed"><span class="tile" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><span><strong>快速查球速</strong><small>已经知道买哪款，只查几速</small></span><span aria-hidden="true">›</span></a>
+    <a class="home-cta" href="#preferences">
+      <span class="home-cta-seal" aria-hidden="true">开始</span>
+      <span class="home-cta-text"><strong>下一筒买什么</strong><small>按打法和预算选，30 秒出购买建议</small></span>
+      <span class="home-cta-arrow" aria-hidden="true">›</span>
+    </a>
+    <nav class="home-secondary" aria-label="其他入口">
+      <a href="#compare">对比这几款</a><span aria-hidden="true">·</span><a href="#sources">数据与依据</a>
     </nav>
     <div class="secthead"><h2>大家都在打</h2><span class="chip">按销量证据</span></div>
     <div id="home-heroes"></div>
@@ -3075,12 +3067,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     return Core.applyTest(system, tested, landing);
   }
   function renderHome() {
-    const result = speedFor("metric", null);
-    const city = $("city").value || "自填海拔";
-    $("home-where").textContent = city + " · 馆温 " + $("temp").value + "°C";
-    $("home-speed-note").textContent = "海拔约 " + $("alt").value + " 米 · 落点校验后再微调";
-    $("home-speed").innerHTML = result && result.options.length
-      ? escape(result.options.join(" / ")) + "<small> 速</small>" : "—";
     const heroes = products.filter(product => Decision.heroFor(product)).slice(0, 4);
     $("home-heroes").innerHTML = heroes.map(product => {
       const price = Decision.reference(product);
