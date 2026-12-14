@@ -357,6 +357,22 @@
     lines.push("先试一筒，确认球速再补货。");
     return lines.join("\n");
   }
+  const brandColors = { "尤尼克斯": "#1b4f9c", "胜利": "#155c43", "亚狮龙": "#b03a2e",
+    "李宁": "#c0392b", "超牌": "#7d3c98", "翎美": "#1a7f8e", "威肯": "#333333" };
+  function productArt(ball) {
+    const brand = ball.brand.split(" ")[0];
+    const color = brandColors[brand] || "#155c43";
+    const img = (typeof PRODUCT_IMAGES !== "undefined" && PRODUCT_IMAGES[brand + " " + ball.model]) || "";
+    if (img) return '<figure class="dc-art"><img src="' + img + '" alt="' + escape(name(ball)) +
+      ' 产品图" loading="lazy"></figure>';
+    return '<figure class="dc-art dc-art-ph" role="img" aria-label="' + escape(name(ball)) + '（暂无产品图）">' +
+      '<svg viewBox="0 0 72 96" aria-hidden="true"><rect x="22" y="6" width="28" height="84" rx="4" fill="#fff" stroke="' +
+      color + '" stroke-width="2"/><rect x="22" y="6" width="28" height="16" rx="4" fill="' + color + '"/>' +
+      '<text x="36" y="52" text-anchor="middle" font-size="11" font-weight="700" fill="' + color +
+      '" writing-mode="vertical-rl">' + escape(ball.model) + '</text>' +
+      '<circle cx="36" cy="80" r="4" fill="' + color + '"/></svg>' +
+      '<figcaption>' + escape(brand) + '</figcaption></figure>';
+  }
   function renderPurchase() {
     const current = pick();
     $("quote-panel").hidden = !current;
@@ -396,21 +412,34 @@
       ["人均每小时", costs ? range(costs.hourly, money) : "暂无"],
       ["先买几筒", tubes ? tubes.first + " 筒（月均约 " + range(tubes.monthly, count) + " 筒）" : "暂无"]
     ];
-    $("purchase-result").innerHTML = '<div class="result decision"><p class="meta">' + escape(name(ball)) +
-      " " + heroBadge(current) + '</p><p class="result-value">' + escape(speed.label) + '</p><p class="meta">' +
-      escape($("temp").value + "°C · 海拔 " + $("alt").value + " 米") + '</p>' +
-      (speed.note ? '<p class="meta">' + escape(speed.note) + '</p>' : "") + '</div><div class="decision-info"><h3>' +
-      escape(priceLine(current)) + " " + priceBadge(current) + '</h3>' +
-      scoreBars(current, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) +
-      (costs ? '<p class="meta">整场球费约 ' + range(costs.session, money) + ' · 人均每小时约 ' +
-        range(costs.hourly, money) + (observed ? "（实测）" : "（估算）") + '</p>' : "") +
-      '<p class="meta">先试一筒，确认球速再补货。</p>' +
+    const scene = uses[$("use").value] + " · " + cares[$("care").value] + "优先";
+    const place = ($("city").value || "自填海拔") + " · 馆温 " + $("temp").value + "°C";
+    const priceBig = !offer ? "价格待核实" : isQuote(current)
+      ? displayPrice(offer.total / offer.tubes) : displayPrice(offer.total);
+    const searchTerm = name(ball) + " " + speed.label.replace(/\s*\/\s*/g, " ");
+    $("purchase-result").innerHTML = '<article class="decision-card">' +
+      '<header class="dc-head"><div class="dc-title"><p class="dc-eyebrow">你的推荐球款 ' + heroBadge(current) +
+      '</p><h3>' + escape(name(ball)) + '</h3><p class="dc-scene">' + escape(scene) + '</p></div>' +
+      productArt(ball) + '</header>' +
+      '<div class="dc-grid">' +
+      '<div><p class="dc-label">建议球速</p><p class="dc-speed">' + escape(speed.label) + '</p>' +
+      '<p class="dc-sub">' + escape(place) + (speed.note ? " · " + escape(speed.note) : "") + '</p></div>' +
+      '<div><p class="dc-label">' + (isQuote(current) ? "你的实付价（每筒）" : "单筒参考价") + '</p>' +
+      '<p class="dc-price">' + escape(priceBig) + '</p><p class="dc-sub">' +
+      escape((offer ? offer.pack : (rec?.pack ?? 12)) + " 只装") + " " + priceBadge(current) + '</p></div>' +
+      '<div><p class="dc-label">预计人均每小时球费</p><p class="dc-num">' +
+      (costs ? escape(range(costs.hourly, v => "¥" + Number(v.toFixed(1)))) : "暂无") + '</p>' +
+      '<p class="dc-sub">' + (costs ? "整场约 " + escape(range(costs.session, money)) +
+        (observed ? "（按实测耗球）" : "（经验估算）") : "填了价格就能算") + '</p></div>' +
+      '<div><p class="dc-label">首次购买建议</p><p class="dc-num">' +
+      (tubes ? tubes.first + " 筒" : "1 筒") + '</p><p class="dc-sub">试打后再补货' +
+      (tubes ? " · 月均约 " + escape(range(tubes.monthly, count)) + " 筒" : "") + '</p></div></div>' +
       warnings.map(w => '<p class="notice">' + escape(w) + '</p>').join("") +
-      '<div class="actions"><button class="primary" type="button" data-share="text">复制购买建议</button>' +
-      '<button type="button" data-share="link">复制分享链接</button>' + compareButton(ball.id) + '</div>' +
-      '<p class="status" id="share-status" role="status"></p>' +
-      '<details><summary>购买明细</summary>' + metrics(fields) + '</details>' +
-      '<details><summary>价格来源与证据</summary>' +
+      (rec ? '<div class="dc-why"><h4>为什么推荐它？</h4><p>' + escape(rec.why) +
+        '</p><p class="dc-caveat">不足：' + escape(rec.caveat) + '</p></div>' : "") +
+      scoreBars(current, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) +
+      '<details class="dc-evidence"><summary>查看推荐依据及价格来源</summary>' +
+      metrics(fields) +
       (quote ? '<p class="meta">自录实付：' + escape((quote.source || "未填渠道") + " · " + quote.date) +
         (quote.url ? ' · <a href="' + escape(quote.url) + '" target="_blank" rel="noopener noreferrer">复核链接</a>' : "") + '</p>' : "") +
       (rec ? '<p class="meta">参考价依据：' + escape(rec.ptype + " · " + rec.chan + " · " + rec.checked +
@@ -419,8 +448,22 @@
       (Decision.heroFor(current) ? '<p class="meta">主力款销量信号：' +
         escape(Decision.heroFor(current).signal + "（" + Decision.heroFor(current).channel + "，" +
         Decision.heroFor(current).checked + "）") + '</p>' : "") +
-      '</details><div class="actions utility"><button type="button" data-speed="' + ball.id + '">复查球速与试球</button>' +
-      '<a class="button" href="#compare">看对比</a></div></div>';
+      '</details>' +
+      '<details class="dc-buy"><summary class="dc-buy-btn">🛍 查看购买渠道</summary><div class="dc-buy-body">' +
+      (rec ? '<p>参考价来自 <b>' + escape(rec.chan) + '</b>，' + escape(rec.ptype) + '，' +
+        escape(rec.checked) + ' 核查（可信度' + escape(rec.conf) + '）。' + escape(rec.basis) + '。</p>'
+        : '<p>这款暂时没有核实过的价格记录。</p>') +
+      '<p>还没接电商直达链接。去拼多多 / 淘宝 / 京东搜下面这串，认准型号和球速规格再下单，别买合并链接里的低配款：</p>' +
+      '<p class="dc-search"><code>' + escape(searchTerm) + '</code>' +
+      '<button type="button" data-copy="' + escape(searchTerm) + '">复制搜索词</button></p>' +
+      '<p class="meta">下单前复核实际价格；买到后可在下方「改成我的实付价」录入，球费会按你的价格算。</p>' +
+      '</div></details>' +
+      '<div class="dc-secondary"><a class="button" href="#picks">↻ 更换推荐</a>' +
+      '<button type="button" data-share="text">分享方案</button>' +
+      '<button type="button" data-share="link">复制链接</button>' + compareButton(ball.id) + '</div>' +
+      '<p class="status" id="share-status" role="status"></p>' +
+      '<div class="actions utility"><button type="button" data-speed="' + ball.id + '">复查球速与试球</button>' +
+      '<a class="button" href="#compare">看对比</a></div></article>';
     $("purchase-result").dataset.shareText = shareText(current, speed, offer, costs, observed);
   }
 
@@ -528,6 +571,13 @@
       updateSpeed();
       speedBack = "purchase";
       setLocation("speed");
+    } else if (data.copy !== undefined) {
+      const status = $("share-status");
+      const done = () => { if (status) status.textContent = "已复制搜索词，去电商 App 粘贴搜索。"; };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(data.copy).then(done, () => {
+        if (status) status.textContent = data.copy;
+      });
+      else if (status) status.textContent = data.copy;
     } else if (data.share !== undefined) {
       const status = $("share-status");
       const fields = Object.fromEntries(fieldIds.map(id => [id, $(id).value]));

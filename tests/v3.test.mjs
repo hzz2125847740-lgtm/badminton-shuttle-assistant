@@ -265,3 +265,20 @@ test("对比页无宽表格横滑，球费永不为负（截图回归）", () =>
     [{ total: 75, tubes: 1, pack: 6 }, [0.2, 0.5], { ...play, sessions: -1 }]
   ]) assert.equal(Decision.cost(...bad), null);
 });
+
+test("决策卡版式与数据完整性（V3.9 理想版式）", () => {
+  const ui = readFileSync(new URL("../src/v3/ui.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/v3/style.css", import.meta.url), "utf8");
+  for (const text of ["你的推荐球款", "建议球速", "单筒参考价", "预计人均每小时球费",
+    "首次购买建议", "试打后再补货", "为什么推荐它？", "查看推荐依据及价格来源",
+    "查看购买渠道", "更换推荐", "分享方案", "复制搜索词", "还没接电商直达链接"])
+    assert.ok(ui.includes(text), text);
+  for (const cls of [".decision-card", ".dc-grid", ".dc-speed", ".dc-price", ".dc-buy-btn", ".dc-art"])
+    assert.ok(css.includes(cls), cls);
+  // 决策卡数据真实接入：场景/城市温度/装量/理由/不足/价格证据
+  for (const expr of ["uses[$(\"use\").value]", "$(\"city\").value", "rec.why", "rec.caveat",
+    "rec.chan", "rec.checked", "tubes.first", "costs.hourly", "productArt(ball)"])
+    assert.ok(ui.includes(expr), expr);
+  // 主力款产品图占位优雅降级：无图时品牌色图形，不冒充产品图
+  assert.ok(ui.includes("暂无产品图") && ui.includes("PRODUCT_IMAGES"));
+});
