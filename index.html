@@ -3328,17 +3328,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
           : state.historical ? state.historical.date + "核查 · 历史参考价已过期" : "暂无"
       ], scores: scoreBars(product, costs ? (costs.hourly[0] + costs.hourly[1]) / 2 : null) };
     });
-    /* 第一次试打与预计月用量分开：没打过且有可核实的单筒条件才默认 1 筒；
-       单筒条件未知（无可用参考价、或价格类型没写单筒）先确认，不默认囤 2 筒。
-       月用量按球局参数独立估算，不依赖价格。 */
-    const tried = !!quote || $("landing").value !== "";
-    const singleVerified = !!offer && !quote && /单筒/.test((offer.ptype || "") + (offer.basis || ""));
-    const monthlyText = tubes ? "约 " + range(tubes.monthly, v => String(Number(v.toFixed(1)))) + " 筒/月（按球局估算）" : "暂无（先把球局参数填对）";
-    const advice = tried
-      ? { firstText: quote ? "已录入实付，按月用量补货" : "已记录试球，按月用量补货", monthlyText }
-      : singleVerified
-        ? { firstText: "先买 1 筒试打，确认球速和打感再补货", monthlyText }
-        : { firstText: "先确认支持单筒购买，再买 1 筒试打，不要先囤多筒", monthlyText };
     const fields = ["材质 / 定位", "价格与口径", "规格", "每筒折算", "单球成本", "场均耗球估算", "人均每小时估算", "耐打 / 打感分档", "价格日期 / 来源"];
     /* 对比页不用宽表格：手机上纵向逐款卡片，一屏宽内完整可读、无横向滚动；
        桌面宽屏三列并排。 */
@@ -3445,6 +3434,17 @@ if (typeof module !== "undefined" && module.exports) module.exports = Decision;
     const speed = purchaseSpeed(ball);
     const tubes = context ? Core.tubesAdvice(ball, rec, context.use, context.sessions,
       { hours: context.hours, players: context.people, singles: context.singles }) : null;
+    /* 第一次试打与预计月用量分开：没打过且有可核实的单筒条件才默认 1 筒；
+       单筒条件未知（无可用参考价、或价格类型没写单筒）先确认，不默认囤 2 筒。
+       月用量按球局参数独立估算，不依赖价格。 */
+    const tried = !!quote || $("landing").value !== "";
+    const singleVerified = !!offer && !quote && /单筒/.test((offer.ptype || "") + (offer.basis || ""));
+    const monthlyText = tubes ? "约 " + range(tubes.monthly, v => String(Number(v.toFixed(1)))) + " 筒/月（按球局估算）" : "暂无（先把球局参数填对）";
+    const advice = tried
+      ? { firstText: quote ? "已录入实付，按月用量补货" : "已记录试球，按月用量补货", monthlyText }
+      : singleVerified
+        ? { firstText: "先买 1 筒试打，确认球速和打感再补货", monthlyText }
+        : { firstText: "先确认支持单筒购买，再买 1 筒试打，不要先囤多筒", monthlyText };
     const warnings = [];
     if (!context) warnings.push("球局设置有填错的：时长填 0.5–6 小时、人数填 1–12 的整数、一周几场填 0–7。改对前球费和先买几筒先不算，你填的数字还留着。");
     if (usedInvalid) warnings.push("「一场打坏几只球」填错了：填 0–1000 之间的数字（可以是小数），或清空按经验估。");

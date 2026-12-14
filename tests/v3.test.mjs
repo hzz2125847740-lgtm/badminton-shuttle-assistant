@@ -529,6 +529,11 @@ test("过期报价不参与决策（固定时钟验收）：第45天可用、第
     "历史参考价", "不是分享者自己的价格", "不作当前报价", "priceStateFor"])
     assert.ok(ui.includes(token) || ui.includes(token.replace("不是分享者", "这是分享者")), token);
   assert.ok(!ui.includes("参考价已过期</span>"), "过期不再以参考价徽标冒充可用价");
+  // 购买建议代码块必须在 renderPurchase 内（quote/offer/tubes 作用域），不得落在 renderCompare
+  const compareAt = ui.indexOf("function renderCompare()");
+  const purchaseAt = ui.indexOf("function renderPurchase()");
+  const adviceAt = ui.indexOf("const advice = tried");
+  assert.ok(compareAt < purchaseAt && adviceAt > purchaseAt, "advice 作用域在决策卡函数内");
 });
 
 test("国标双档球速与窄屏数字防护：24°C、海拔20米出 76/77", () => {
